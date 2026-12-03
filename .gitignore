@@ -1,0 +1,8 @@
+# Downloaded toolchain (cc65, VICE) - re-download, see README
+tools/
+
+# Build output
+build/
+
+# Test screenshots
+shots/
