@@ -1,5 +1,7 @@
 ; ===========================================================================
-; C64 side-scroller engine - phase 1: 8-way smooth scrolling core
+; C64 side-scroller engine
+;   phase 1: 8-way smooth scrolling core
+;   phase 2: player physics + tile collision, camera follow, coins, sprite HUD
 ;
 ; How it works
 ;   * The level (2x2 meta-tiles) is expanded at start-up into a flat
@@ -14,10 +16,11 @@
 ;   * If the prepared buffer is not ready, the camera waits on that axis for a
 ;     frame instead of tearing.
 ;
-; Controls: joystick in port 2, or W A S D. Fire / SPACE = double speed.
+; Controls: joystick in port 2, or A / D to run, W or SPACE to jump.
 ; ===========================================================================
 
 .include "engine.inc"
+.include "macros.inc"
 
 .import level_tiles
 
@@ -53,8 +56,8 @@ newx:           .res 2
 newy:           .res 2
 cx:             .res 1      ; coarse position of the shown screen (chars)
 cy:             .res 1
-vx:             .res 1      ; signed speed this frame
-vy:             .res 1
+cvx:            .res 1      ; signed camera speed this frame
+cvy:            .res 1
 dx:             .res 1      ; coarse step needed (-1/0/1)
 dy:             .res 1
 tdx:            .res 1      ; target step for set_prep
@@ -76,7 +79,9 @@ prep_cy:        .res 1
 prep_row:       .res 1
 prep_budget:    .res 1
 
-colour_pending: .res 1
+colour_pending: .res 1      ; 0 none, 1 full rewrite, 2 shift by colour_off
+colour_off:     .res 1
+gen:            .res 2      ; code generator output pointer
 frame_ready:    .res 1      ; main loop -> IRQ: next_* registers are valid
 tick:           .res 1      ; IRQ -> main loop: registers applied, new frame
 next_d011:      .res 1
@@ -86,9 +91,62 @@ next_d018:      .res 1
 dbg_frames:     .res 2
 dbg_missed:     .res 2
 dbg_waits:      .res 2
+dbg_resets:     .res 2
+dbg_wtype:      .res 6      ; waits: diagonal remainder / prep unfinished / wrong prep
 auto_pos:       .res 1
 auto_left:      .res 1
 auto_joy:       .res 1
+
+; sprite registers for the next frame (applied by the IRQ)
+next_spr_x:     .res 1
+next_spr_y:     .res 1
+next_d010:      .res 1
+next_d015:      .res 1
+next_spr_ptr:   .res 1
+cam_reset:      .res 1      ; jump the camera to the player (after respawn)
+
+; player
+px:             .res 2
+pxf:            .res 1
+py:             .res 2
+pyf:            .res 1
+pvx:            .res 2
+pvy:            .res 2
+on_ground:      .res 1
+coyote:         .res 1
+jump_buf:       .res 1
+jump_now:       .res 1
+jump_prev:      .res 1
+facing:         .res 1      ; 0 right, 1 left
+anim:           .res 1
+oldbot:         .res 1
+lives:          .res 1      ; BCD
+coins:          .res 1      ; BCD
+score:          .res 3      ; BCD, low byte first
+hud_dirty:      .res 1
+
+; collision / helper scratch
+t16:            .res 2
+gptr:           .res 2
+gptr2:          .res 2
+gidx:           .res 1
+hslot:          .res 1
+ccol:           .res 1
+ccol0:          .res 1
+ccol1:          .res 1
+crow:           .res 1
+crow0:          .res 1
+crow1:          .res 1
+cidx:           .res 1
+ridx:           .res 1
+cmask:          .res 1
+sc_col:         .res 1
+sc_row:         .res 1
+sc_char:        .res 1
+sc_colour:      .res 1
+mtmp:           .res 1
+mout:           .res 1
+mrows:          .res 1
 zp_end:
 
 ; ---------------------------------------------------------------------------
@@ -144,14 +202,17 @@ start:
 
         jsr init_charset
         jsr expand_level
+        jsr init_sprites
+        jsr gen_colour_shifts
 
-        ; camera starts bottom-left
-        lda #<CAMY_MAX
-        sta camy
-        lda #>CAMY_MAX
-        sta camy+1
-        lda #CY_MAX
-        sta cy                  ; cx, camx already 0
+        lda #3
+        sta lives
+        jsr player_init
+
+        ; camera starts centred on the player
+        jsr cam_target
+        jsr store_cam
+        jsr coarse_from_cam
 
         ; draw the first screen straight into A
         lda #>SCREEN_A
@@ -172,6 +233,7 @@ start:
         jsr colour_update
 
         jsr calc_fine
+        jsr sprite_regs
         lda #D018_A
         sta next_d018
         sta $d018
@@ -179,6 +241,7 @@ start:
         sta $d016
         lda next_d011
         sta $d011
+        jsr hud_init
 
         lda #FLIP_LINE          ; raster IRQ in the bottom border
         sta $d012
@@ -200,13 +263,16 @@ main_loop:
         ; --- just after the flip: fix colour RAM if the screen moved -------
         lda colour_pending
         beq @nocol
-        lda #0
-        sta colour_pending
 .ifdef DEBUG
-        lda #2
-        sta $d020
+        ldx #2
+        stx $d020
 .endif
-        jsr colour_update
+        cmp #2
+        beq :+
+        jsr colour_apply        ; up or full rewrite: heavier
+        lda #PREP_ROWS_UP
+        bne @prep
+:       jsr colour_apply
         lda #PREP_ROWS_BUSY
         bne @prep
 @nocol: lda #PREP_ROWS_FREE
@@ -223,9 +289,20 @@ main_loop:
         sta $d020
 .endif
         jsr read_input
-        jsr speed_from_input
+        jsr player_update
+        lda cam_reset
+        beq @follow
+        jsr camera_reset
+        jmp @cam_done
+@follow:
+        jsr camera_follow
         jsr move_camera
-
+@cam_done:
+        jsr sprite_regs
+        lda hud_dirty
+        beq :+
+        jsr hud_update
+:
 .ifdef DEBUG
         lda #COL_BORDER
         sta $d020
@@ -244,6 +321,17 @@ irq:
         sta $d011
         lda next_d018
         sta $d018
+        lda next_spr_x
+        sta $d000
+        lda next_spr_y
+        sta $d001
+        lda next_d010
+        sta $d010
+        lda next_d015
+        sta $d015
+        lda next_spr_ptr
+        sta SCREEN_A + $3f8
+        sta SCREEN_B + $3f8
         lda #0
         sta frame_ready
         lda #1
@@ -282,7 +370,15 @@ copy40:
 ; against ~460 for the beam, with a ~6800-cycle head start).
 colour_update:
         ldx #0
-@row:   txa
+@row:   jsr colour_row
+        inx
+        cpx #SCR_ROWS
+        bne @row
+        rts
+
+; Rewrite colour RAM row X from the colour map. Keeps X.
+colour_row:
+        txa
         clc
         adc cy
         tay
@@ -299,11 +395,217 @@ colour_update:
         clc
         adc #>$d800
         sta dst+1
-        jsr copy40
+        jmp copy40
+
+; Apply the queued colour RAM change, just after the flip.
+colour_apply:
+        jsr @do
+        lda #0                  ; cleared only when done (tests rely on this)
+        sta colour_pending
+        rts
+@do:    lda colour_pending
+        cmp #1
+        beq colour_update
+        cmp #3
+        bne @shift
+        ; up: rows UP_SPLIT..24 shift from the row above (bottom-up, starts in
+        ; the border so the beam is far away), then rows 0..UP_SPLIT-1 from the
+        ; map ahead of the beam
+        ldx colour_off
+        jsr COLSHIFT_UP
+        ldx #0
+@top:   jsr colour_row
+        inx
+        cpx #UP_SPLIT
+        bne @top
+        rts
+@shift: ldx colour_off
+        cpx #$ff
+        bne :+
+        jsr COLSHIFT_LEFT       ; camera moved left: shift right within rows
+        rts
+:       jsr COLSHIFT_ASC        ; right / down: ascending copy from +X
+        lda cdy
+        beq :+
+        ldx #SCR_ROWS - 1       ; moved down: new bottom row from the map
+        jmp colour_row
+:       rts
+
+; Before the shift: the new left/right edge columns, from the colour map.
+edge_prep:
+        ldx #0
+@row:   txa
+        clc
+        adc cy
+        tay
+        lda maprow_lo,y
+        clc
+        adc cx
+        sta src
+        lda maprow_hi,y
+        adc #>COLMAP
+        sta src+1
+        ldy #0
+        lda (src),y
+        sta edge_left,x
+        ldy #SCR_COLS - 1
+        lda (src),y
+        sta edge_right,x
         inx
         cpx #SCR_ROWS
         bne @row
         rts
+
+; ---------------------------------------------------------------------------
+; Generate the two unrolled colour RAM shift routines (run once at start-up).
+;
+;   COLSHIFT_ASC  for each row r, each column c:  lda $d800+i,x / sta $d800+i
+;                 (i = r*40+c, X = offset) - then the row's two edge cells
+;   COLSHIFT_LEFT for each row r, columns 39..1:   lda $d800+i-1 / sta $d800+i
+;                 - then the row's two edge cells
+; Rows go top to bottom so the copy stays ahead of the beam. ~8.5 cycles/cell.
+gen_colour_shifts:
+        lda #<COLSHIFT_ASC
+        sta gen
+        lda #>COLSHIFT_ASC
+        sta gen+1
+        lda #0
+        sta trow
+@arow:  lda #0
+        sta tcol
+@acol:  jsr gen_cell_addr       ; src = $d800 + r*40 + c
+        lda #$bd                ; lda abs,x
+        jsr gen_op_src
+        lda #$8d                ; sta abs
+        jsr gen_op_src
+        inc tcol
+        lda tcol
+        cmp #SCR_COLS
+        bne @acol
+        jsr gen_edges
+        inc trow
+        lda trow
+        cmp #SCR_ROWS
+        bne @arow
+        lda #$60                ; rts
+        jsr gen_byte
+
+        lda #<COLSHIFT_LEFT
+        sta gen
+        lda #>COLSHIFT_LEFT
+        sta gen+1
+        lda #0
+        sta trow
+@lrow:  lda #SCR_COLS - 1
+        sta tcol
+@lcol:  dec tcol                ; source: column c-1
+        jsr gen_cell_addr
+        lda #$ad                ; lda abs
+        jsr gen_op_src
+        inc tcol                ; destination: column c
+        jsr gen_cell_addr
+        lda #$8d                ; sta abs
+        jsr gen_op_src
+        dec tcol
+        lda tcol
+        bne @lcol
+        jsr gen_edges
+        inc trow
+        lda trow
+        cmp #SCR_ROWS
+        bne @lrow
+        lda #$60
+        jsr gen_byte
+
+        ; COLSHIFT_UP: rows 24 down to UP_SPLIT, columns 39..0:
+        ;   lda $d800+i-41,x / sta $d800+i    (X = 0, 1, 2 for up-left/up/up-right)
+        lda #<COLSHIFT_UP
+        sta gen
+        lda #>COLSHIFT_UP
+        sta gen+1
+        lda #SCR_ROWS - 1
+        sta trow
+@urow:  lda #SCR_COLS - 1
+        sta tcol
+@ucol:  jsr gen_cell_addr
+        lda src
+        sec
+        sbc #41
+        sta src
+        bcs :+
+        dec src+1
+:       lda #$bd                ; lda abs,x
+        jsr gen_op_src
+        jsr gen_cell_addr
+        lda #$8d                ; sta abs
+        jsr gen_op_src
+        dec tcol
+        bpl @ucol
+        jsr gen_edges
+        dec trow
+        lda trow
+        cmp #UP_SPLIT - 1
+        bne @urow
+        lda #$60
+        jmp gen_byte
+
+; src = $d800 + trow*40 + tcol
+gen_cell_addr:
+        ldx trow
+        lda scrrow_lo,x
+        clc
+        adc tcol
+        sta src
+        lda scrrow_hi,x
+        adc #>$d800
+        sta src+1
+        rts
+
+; emit opcode A with operand src
+gen_op_src:
+        jsr gen_byte
+        lda src
+        jsr gen_byte
+        lda src+1
+        ; fall through
+gen_byte:
+        ldy #0
+        sta (gen),y
+        inc gen
+        bne :+
+        inc gen+1
+:       rts
+
+; emit: lda edge_left+r / sta $d800+r*40 / lda edge_right+r / sta $d800+r*40+39
+gen_edges:
+        lda trow
+        clc
+        adc #<edge_left
+        sta src
+        lda #>edge_left
+        adc #0
+        sta src+1
+        lda #$ad
+        jsr gen_op_src
+        lda #0
+        sta tcol
+        jsr gen_cell_addr
+        lda #$8d
+        jsr gen_op_src
+        lda trow
+        clc
+        adc #<edge_right
+        sta src
+        lda #>edge_right
+        adc #0
+        sta src+1
+        lda #$ad
+        jsr gen_op_src
+        lda #SCR_COLS - 1
+        sta tcol
+        jsr gen_cell_addr
+        lda #$8d
+        jmp gen_op_src
 
 ; ---------------------------------------------------------------------------
 ; Prepare up to A rows of the back buffer for (prep_cx, prep_cy).
@@ -416,17 +718,21 @@ read_input:
         rts
 
 .ifdef AUTOPILOT
-; joystick bits are active low: $f7 right, $fb left, $fe up, $fd down, $ef fire
+; joystick bits are active low: $f7 right, $fb left, $e7 right+jump, $eb left+jump
 auto_script:
-        .byte 120, $f7          ; right
-        .byte 60,  $f6          ; right + up (diagonal)
-        .byte 100, $e7          ; right fast
-        .byte 80,  $f5          ; right + down
-        .byte 120, $eb          ; left fast
-        .byte 40,  $fe          ; up
-        .byte 60,  $fa          ; left + up
-        .byte 60,  $ff          ; stop
-        .byte 100, $f9          ; left + down
+        .byte 40,  $f7          ; run right
+        .byte 25,  $e7          ; jump
+        .byte 30,  $f7
+        .byte 30,  $e7
+        .byte 60,  $f7
+        .byte 20,  $e7
+        .byte 80,  $f7
+        .byte 40,  $e7
+        .byte 100, $f7          ; may fall into the pit -> respawn
+        .byte 30,  $ff          ; stand still
+        .byte 30,  $eb          ; jump left
+        .byte 100, $fb          ; run left
+        .byte 25,  $ef          ; jump on the spot
         .byte 0
 .endif
 
@@ -435,48 +741,282 @@ key_row:  .byte $02, $20, $04, $04, $10
 key_clr:  .byte $fe, $fd, $fb, $f7, $ef
 
 ; ---------------------------------------------------------------------------
-speed_from_input:
-        ldx #1
-        lda joy
-        and #$10
-        bne :+
-        ldx #2
-:       stx tmp2
-        lda #0
-        sta vx
-        sta vy
-        lda joy
-        and #$01
-        bne :+
-        lda #0
+; Camera speed (cvx, cvy) to keep the player inside the dead zone.
+camera_follow:
+        ; x: player centre relative to the camera
+        lda px
+        clc
+        adc #PL_W / 2
+        sta t16
+        lda px+1
+        adc #0
+        sta t16+1
+        lda t16
         sec
-        sbc tmp2
-        sta vy
-:       lda joy
-        and #$02
-        bne :+
-        lda tmp2
-        sta vy
-:       lda joy
-        and #$04
-        bne :+
+        sbc camx
+        sta t16
+        lda t16+1
+        sbc camx+1
+        bmi @xfar_left
+        bne @xfar_right
+        lda t16
+        cmp #DZ_LEFT
+        bcc @xleft
+        cmp #DZ_RIGHT + 1
+        bcs @xright
         lda #0
+        beq @xset
+@xleft: sec
+        sbc #DZ_LEFT
+        cmp #<(-CAM_MAX)
+        bcs @xset
+@xfar_left:
+        lda #<(-CAM_MAX)
+        bne @xset
+@xright:
         sec
-        sbc tmp2
-        sta vx
-:       lda joy
-        and #$08
+        sbc #DZ_RIGHT
+        cmp #CAM_MAX + 1
+        bcc @xset
+@xfar_right:
+        lda #CAM_MAX
+@xset:  sta cvx
+
+        ; y: player centre relative to the camera
+        lda py
+        clc
+        adc #PL_H / 2
+        sta t16
+        lda py+1
+        adc #0
+        sta t16+1
+        lda t16
+        sec
+        sbc camy
+        sta t16
+        lda t16+1
+        sbc camy+1
+        bmi @yfar_up
+        bne @yfar_down
+        lda t16
+        cmp #DZ_TOP
+        bcc @yup
+        cmp #DZ_BOTTOM + 1
+        bcs @ydown
+        lda #0
+        beq @yset
+@yup:   sec
+        sbc #DZ_TOP
+        cmp #<(-CAM_MAX_Y)
+        bcs @yset
+@yfar_up:
+        lda #<(-CAM_MAX_Y)
+        bne @yset
+@ydown: sec
+        sbc #DZ_BOTTOM
+        cmp #CAM_MAX_Y + 1
+        bcc @yset
+@yfar_down:
+        lda #CAM_MAX_Y
+@yset:  sta cvy
+        rts
+
+; newx/newy = camera position that centres the player, clamped to the map
+cam_target:
+        lda px
+        sec
+        sbc #<(152 - PL_W / 2)
+        sta newx
+        lda px+1
+        sbc #>(152 - PL_W / 2)
+        sta newx+1
+        lda py
+        sec
+        sbc #<(100 - PL_H / 2)
+        sta newy
+        lda py+1
+        sbc #>(100 - PL_H / 2)
+        sta newy+1
+        jmp clamp_new
+
+; cx/cy from camx/camy
+coarse_from_cam:
+        lda camx+1
+        sta tmp
+        lda camx
+        lsr tmp
+        ror a
+        lsr tmp
+        ror a
+        lsr tmp
+        ror a
+        sta cx
+        lda camy+1
+        sta tmp
+        lda camy
+        lsr tmp
+        ror a
+        lsr tmp
+        ror a
+        lsr tmp
+        ror a
+        sta cy
+        rts
+
+; Jump the camera straight to the player: redraw the hidden screen in full
+; and flip to it. Takes more than a frame, so only used after a respawn.
+camera_reset:
+.ifdef DEBUG
+        inc dbg_resets
         bne :+
-        lda tmp2
-        sta vx
-:       rts
+        inc dbg_resets+1
+:
+.endif
+        lda #0
+        sta cam_reset
+        jsr cam_target
+        jsr store_cam
+        jsr coarse_from_cam
+        lda cx
+        sta prep_cx
+        lda cy
+        sta prep_cy
+        lda #0
+        sta prep_row
+        lda #1
+        sta prep_active
+        lda #SCR_ROWS
+        jsr prep_step
+        jsr flip_buffers
+        jmp calc_fine
+
+; Sprite 0 (player) position for the next frame
+sprite_regs:
+        ; x = px - 6 - camx + 31   (24 = left screen edge, +7 for XSCROLL,
+        ;                           sprite is 24 wide, hitbox 12 in the middle)
+        lda px
+        sec
+        sbc camx
+        sta t16
+        lda px+1
+        sbc camx+1
+        sta t16+1
+        lda t16
+        clc
+        adc #31 - (24 - PL_W) / 2
+        sta t16
+        lda t16+1
+        adc #0
+        bmi @hide
+        cmp #2
+        bcs @hide
+        sta next_d010
+        lda t16
+        sta next_spr_x
+        ; y = py - camy + 54   (55 = first visible line, -1 for the hitbox offset)
+        lda py
+        sec
+        sbc camy
+        sta t16
+        lda py+1
+        sbc camy+1
+        sta t16+1
+        lda t16
+        clc
+        adc #54
+        sta t16
+        lda t16+1
+        adc #0
+        bne @hide
+        lda t16
+        sta next_spr_y
+        lda #$ff
+        sta next_d015
+        rts
+@hide:  lda #$fe
+        sta next_d015
+        rts
 
 ; ---------------------------------------------------------------------------
-; Move the camera by (vx, vy), flip screens when a prepared step is ready,
+; Copy the player frames into sprite memory and make left-facing copies.
+init_sprites:
+        lda #0
+        tax
+@clr:   sta SPR_PLAYER,x
+        sta SPR_PLAYER + $100,x
+        sta SPR_PLAYER + $200,x
+        sta SPR_PLAYER + $300,x
+        inx
+        bne @clr
+        ldx #0
+@cp:    lda player_frames,x
+        sta SPR_PLAYER,x
+        inx                     ; 4 frames x 64 bytes = exactly 256
+        bne @cp
+        .assert player_frames_end - player_frames = 256, error, "expected 4 player frames"
+
+        ; mirror: reverse the 3 bytes of each row and the pixel pairs in each byte
+        ldy #0
+@frame: lda #21
+        sta mrows
+@row:   lda SPR_PLAYER,y
+        jsr mirror_byte
+        sta SPR_PLAYER + $102,y
+        lda SPR_PLAYER + 1,y
+        jsr mirror_byte
+        sta SPR_PLAYER + $101,y
+        lda SPR_PLAYER + 2,y
+        jsr mirror_byte
+        sta SPR_PLAYER + $100,y
+        iny
+        iny
+        iny
+        dec mrows
+        bne @row
+        iny                     ; skip the 64th byte
+        bne @frame
+
+        lda #$01                ; player multicolour, HUD hires
+        sta $d01c
+        lda #0
+        sta $d01b               ; sprites in front of the background
+        sta $d017
+        sta $d01d
+        lda #0                  ; black
+        sta $d025
+        lda #10                 ; skin: light red
+        sta $d026
+        lda #2                  ; red
+        sta $d027
+        lda #PTR_PLAYER
+        sta next_spr_ptr
+        rts
+
+; A = A with its four 2-bit pixels in reverse order. Keeps Y.
+mirror_byte:
+        sta mtmp
+        lda #0
+        sta mout
+        ldx #4
+@l:     asl mout
+        asl mout
+        lda mtmp
+        and #3
+        ora mout
+        sta mout
+        lsr mtmp
+        lsr mtmp
+        dex
+        bne @l
+        lda mout
+        rts
+
+; ---------------------------------------------------------------------------
+; Move the camera by (cvx, cvy), flip screens when a prepared step is ready,
 ; otherwise hold the camera at the edge of the current character for now.
 move_camera:
-        ; --- newx = clamp(camx + vx, 0, CAMX_MAX)
-        lda vx
+        ; --- newx = clamp(camx + cvx, 0, CAMX_MAX)
+        lda cvx
         bpl @xpos
         clc
         adc camx
@@ -507,8 +1047,8 @@ move_camera:
         lda #>CAMX_MAX
         sta newx+1
 @xok:
-        ; --- newy = clamp(camy + vy, 0, CAMY_MAX)
-        lda vy
+        ; --- newy = clamp(camy + cvy, 0, CAMY_MAX)
+        lda cvy
         bpl @ypos
         clc
         adc camy
@@ -596,17 +1136,20 @@ move_camera:
         sta dy
         ora dx
         beq @apply_predict
+        ldx #0
         jsr count_wait
         jsr clamp_axes
         jsr prep_needed
         jmp @apply
 
 @wait_prep:
+        ldx #2
         jsr count_wait
         jsr clamp_axes
         jmp @apply
 
 @retarget:
+        ldx #4
         jsr count_wait
         jsr clamp_axes
         jsr prep_needed
@@ -639,6 +1182,9 @@ count_wait:
         inc dbg_waits
         bne :+
         inc dbg_waits+1
+:       inc dbg_wtype,x
+        bne :+
+        inc dbg_wtype+1,x
 :
 .endif
         rts
@@ -712,6 +1258,28 @@ commit:
         clc
         adc cy
         sta cy
+        jsr flip_buffers
+        lda cdy
+        bmi @up
+        beq :+
+        lda #40
+:       clc
+        adc cdx
+        sta colour_off          ; +1, -1, +39, +40 or +41
+        lda #2
+        sta colour_pending
+        jmp edge_prep
+@up:    ; moving up: bottom half shifted bottom-up, top half from the map
+        lda cdx
+        clc
+        adc #1
+        sta colour_off          ; X for COLSHIFT_UP: 0, 1 or 2
+        lda #3
+        sta colour_pending
+        jmp edge_prep
+
+; Show the back buffer from the next IRQ on, and queue the colour RAM rewrite
+flip_buffers:
         lda front
         eor #1
         sta front
@@ -731,6 +1299,32 @@ commit:
         sta prep_active
         rts
 
+; Clamp newx/newy (signed) to 0..CAMX_MAX / 0..CAMY_MAX
+clamp_new:
+        lda newx+1
+        bpl :+
+        lda #0
+        sta newx
+        sta newx+1
+        beq @y
+:       BLT16S newx, CAMX_MAX + 1, @y
+        lda #<CAMX_MAX
+        sta newx
+        lda #>CAMX_MAX
+        sta newx+1
+@y:     lda newy+1
+        bpl :+
+        lda #0
+        sta newy
+        sta newy+1
+        rts
+:       BLT16S newy, CAMY_MAX + 1, @done
+        lda #<CAMY_MAX
+        sta newy
+        lda #>CAMY_MAX
+        sta newy+1
+@done:  rts
+
 ; Guess the next coarse step from the speed, so the back buffer is ready in
 ; time. Picks whichever axis reaches a character edge first (both if equal).
 predict:
@@ -741,9 +1335,17 @@ predict:
         sta tx
         sta ty
 
-        lda vx
+        lda cvx
+        bne @xgo
+        lda pvx+1               ; camera still: guess from the player's direction
+        bmi @xm1
+        ora pvx
         beq @y
-        bmi @xneg
+        lda #1
+        bne @xgo
+@xm1:   lda #$ff
+@xgo:   bmi @xneg
+        sta tmp                 ; speed
         lda cx
         cmp #CX_MAX
         bcs @y
@@ -752,35 +1354,30 @@ predict:
         eor #7
         clc
         adc #1                  ; pixels to the right edge: 8 - fx
-        ldx vx
-        cpx #1
-        beq :+
-        clc
-        adc #1
-        lsr a
-:       sta tx
+        jsr ceil_div
+        sta tx
         lda #1
         sta tdx
         bne @y
-@xneg:  lda cx
+@xneg:  eor #$ff
+        clc
+        adc #1
+        sta tmp
+        lda cx
         beq @y
         lda camx
         and #7
         clc
         adc #1                  ; pixels to the left edge: fx + 1
-        ldx vx
-        cpx #$ff
-        beq :+
-        clc
-        adc #1
-        lsr a
-:       sta tx
+        jsr ceil_div
+        sta tx
         lda #$ff
         sta tdx
 
-@y:     lda vy
+@y:     lda cvy
         beq @pick
         bmi @yneg
+        sta tmp
         lda cy
         cmp #CY_MAX
         bcs @pick
@@ -789,29 +1386,23 @@ predict:
         eor #7
         clc
         adc #1
-        ldx vy
-        cpx #1
-        beq :+
-        clc
-        adc #1
-        lsr a
-:       sta ty
+        jsr ceil_div
+        sta ty
         lda #1
         sta tdy
         bne @pick
-@yneg:  lda cy
+@yneg:  eor #$ff
+        clc
+        adc #1
+        sta tmp
+        lda cy
         beq @pick
         lda camy
         and #7
         clc
         adc #1
-        ldx vy
-        cpx #$ff
-        beq :+
-        clc
-        adc #1
-        lsr a
-:       sta ty
+        jsr ceil_div
+        sta ty
         lda #$ff
         sta tdy
 
@@ -830,6 +1421,17 @@ predict:
         sta tdy
 @set:   jmp set_prep
 @none:  rts
+
+; A = ceil(A / tmp), for A and tmp from 1 to 8
+ceil_div:
+        ldx #0
+@l:     inx
+        sec
+        sbc tmp
+        beq @d
+        bcs @l
+@d:     txa
+        rts
 
 ; ---------------------------------------------------------------------------
 ; Expand LEVEL_TW x LEVEL_TH meta-tiles into the char and colour maps.
@@ -927,8 +1529,13 @@ init_charset:
         bpl @cp
         rts
 
+.include "player.inc"
+.include "hud.inc"
+
 ; ---------------------------------------------------------------------------
 .segment "RODATA"
+
+.include "sprites.inc"
 
 scrrow_lo:
 .repeat SCR_ROWS, i

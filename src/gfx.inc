@@ -39,15 +39,80 @@ charset_data:
         .byte %11111000,%10100000,%00000000,%00000000
 ; 10 platform
         .byte %11111111,%11101110,%10101010,0,0,0,0,0
+
+; Characters drawn as text: 4 double-wide pixels per row.
+;   .  sky   b  brown ($D022)   g  grey ($D023)   Y  colour RAM
+.macro CROW s
+        .assert .strlen(s) = 4, error, "char row must be 4 pixels"
+        .local v0, v1, v2, v3, p0, p1, p2, p3
+        v0 = .strat(s, 0)
+        v1 = .strat(s, 1)
+        v2 = .strat(s, 2)
+        v3 = .strat(s, 3)
+        p0 = (v0 = 'b') + (v0 = 'g') * 2 + (v0 = 'Y') * 3
+        p1 = (v1 = 'b') + (v1 = 'g') * 2 + (v1 = 'Y') * 3
+        p2 = (v2 = 'b') + (v2 = 'g') * 2 + (v2 = 'Y') * 3
+        p3 = (v3 = 'b') + (v3 = 'g') * 2 + (v3 = 'Y') * 3
+        .byte p0 << 6 | p1 << 4 | p2 << 2 | p3
+.endmacro
+; 11-14 coin (top-left, top-right, bottom-left, bottom-right)
+        CROW "...."
+        CROW "...."
+        CROW "...b"
+        CROW "..bY"
+        CROW ".bYY"
+        CROW ".bYg"
+        CROW ".bYg"
+        CROW ".bYg"
+
+        CROW "...."
+        CROW "...."
+        CROW "b..."
+        CROW "Yb.."
+        CROW "YYb."
+        CROW "YYb."
+        CROW "YYb."
+        CROW "YYb."
+
+        CROW ".bYg"
+        CROW ".bYg"
+        CROW ".bYY"
+        CROW "..bY"
+        CROW "...b"
+        CROW "...."
+        CROW "...."
+        CROW "...."
+
+        CROW "YYb."
+        CROW "YYb."
+        CROW "YYb."
+        CROW "Yb.."
+        CROW "b..."
+        CROW "...."
+        CROW "...."
+        CROW "...."
 charset_end:
 
-; Meta-tiles: 2x2 characters each.   sky speck grass dirt brick block cloud platf
-tile_tl:  .byte                         0,   1,    2,   3,    4,    5,    6,   10
-tile_tr:  .byte                         0,   0,    2,   3,    4,    5,    7,   10
-tile_bl:  .byte                         0,   0,    3,   3,    4,    5,    8,    0
-tile_br:  .byte                         0,   0,    3,   3,    4,    5,    9,    0
+; What each character does (ATTR_* in engine.inc); characters not listed are empty
+char_attr:
+        .byte 0, 0                                      ; 0-1   sky
+        .byte ATTR_SOLID, ATTR_SOLID                    ; 2-3   grass, dirt
+        .byte ATTR_SOLID, ATTR_SOLID                    ; 4-5   brick, block
+        .byte 0, 0, 0, 0                                ; 6-9   cloud
+        .byte ATTR_ONEWAY                               ; 10    platform
+        .byte ATTR_COIN, ATTR_COIN, ATTR_COIN, ATTR_COIN ; 11-14 coin
+        .res 256 - 15, 0
+
+CHAR_SKY        = 0
+COLOUR_SKY      = 9
+
+; Meta-tiles: 2x2 characters each.   sky speck grass dirt brick block cloud platf coin
+tile_tl:  .byte                         0,   1,    2,   3,    4,    5,    6,   10,  11
+tile_tr:  .byte                         0,   0,    2,   3,    4,    5,    7,   10,  12
+tile_bl:  .byte                         0,   0,    3,   3,    4,    5,    8,    0,  13
+tile_br:  .byte                         0,   0,    3,   3,    4,    5,    9,    0,  14
 ; Colour RAM per character of each tile (8 + colour 0-7)
-tile_ctl: .byte                         9,   9,   13,  13,   10,   15,    9,   11
-tile_ctr: .byte                         9,   9,   13,  13,   10,   15,    9,   11
-tile_cbl: .byte                         9,   9,   13,  13,   10,   15,    9,    9
-tile_cbr: .byte                         9,   9,   13,  13,   10,   15,    9,    9
+tile_ctl: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15
+tile_ctr: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15
+tile_cbl: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15
+tile_cbr: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15
