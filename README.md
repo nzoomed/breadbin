@@ -8,8 +8,8 @@ in a PC editor without writing code. This repository holds the 6502 engine. The 
 1. **Scrolling core** - done: 8-way smooth scrolling at 50 fps, test level, runs in VICE
 2. **Player and level** - done: run/jump physics, tile collision, one-way platforms, coins,
    camera follow, respawn, sprite status bar
-3. Sprite multiplexer, enemies and behaviours
-4. Editor: sprites, tiles, maps, objects, with C64 colour rules enforced
+3. **Sprites and enemies** - done: sprite multiplexer (16 sprites on 8), 4 enemy behaviours from a type
+   table, enemies placed by a level object list, stomping, losing a life, blinking invulnerability4. Editor: sprites, tiles, maps, objects, with C64 colour rules enforced
 5. One-click build: export, pack, launch in VICE
 6. Music and sound, EasyFlash cartridge output, polish
 
@@ -19,8 +19,8 @@ in a PC editor without writing code. This repository holds the 6502 engine. The 
 .\build.ps1 -Run          # build and start in VICE
 .\build.ps1 -Debug -Run   # border colours show CPU time: red = colour RAM, green = screen prep, blue = logic
 .\build.ps1 -Auto -Run    # the player follows a scripted test run instead of the joystick
-.\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, respawns
-.\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
+.\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites
+.\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work.\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
 .\tests\peek.ps1 -Labels px,py   # print engine variables from a running build
 ```
 
@@ -35,10 +35,11 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/main.s` | start-up, main loop, raster IRQ, scroller, camera |
 | `src/player.inc` | player physics, tile collision, coins, respawn, changing level cells |
 | `src/hud.inc` | status bar (lives, coins, score) drawn into 7 sprites |
-| `src/engine.inc` | memory map, physics and camera settings (future editor sliders) |
+| `src/mux.inc` | sprite multiplexer and the raster IRQ chain (flip, sprite reuse, status bar) |
+| `src/enemies.inc` | enemy behaviours, enemy type table, stomp and damage || `src/engine.inc` | memory map, physics and camera settings (future editor sliders) |
 | `src/gfx.inc` | test charset, tile definitions, what each character does (solid, platform, coin) |
-| `src/sprites.inc` | player sprite frames and status-bar font, drawn as text |
-| `src/level.s` | test level, drawn as text |
+| `src/sprites.inc` | player and enemy sprite frames and status-bar font, drawn as text |
+| `src/level.s` | test level drawn as text, and its list of enemies |
 
 ## How it works
 
@@ -64,15 +65,36 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
   coyote time (jump just after walking off a ledge), jump buffering (press just before landing).
 * Camera follows with a dead zone. A respawn jumps the camera straight to the start, which costs one frame.
 
-**Status bar:** 7 hires sprites over the bottom of the playfield, so no raster split is needed.
+**Sprites**
+* Each frame the game adds up to 16 sprites to a list. The multiplexer sorts them top to bottom and
+  hands out the 8 hardware sprites in turn. A hardware sprite is reused further down once its previous
+  sprite has been drawn, by a raster IRQ timed just after it. If there isn't time, the sprite is left
+  out for that frame (counted in debug builds).
+* The list is double-buffered: the game builds the next one while the IRQs show the current one.
+* One IRQ chain per frame: the flip (bottom border, scroll registers + first 8 sprites), sprite reuse
+  as needed, then at line 228 sprites 0-6 become the status bar (7 hires sprites).
 
-## Measured (VICE, PAL, autopilot run with jumps, coins and falls into the pit)
+**Enemies**
+* An enemy type is one row of a table: behaviour (walk, hop, fly, chase), flags (gravity, turns at
+  ledges, can be stomped), speed, colour, score. The level has a list of (type, tile X, tile Y).
+  The editor will write both.
+* Enemies near the screen are updated every second frame, half of them each frame, moving twice as
+  far. They look for walls and ledges only when their front edge enters a new 8x8 cell.
+* Jumping on a stompable enemy squashes it and bounces you (higher if you hold jump). Any other
+  touch costs a life; you then blink for 2 seconds and the enemies go back to their start.
 
-* 13,283 frames: **1 missed frame** in play. There were also 11 respawns, which cost one frame each by design.
-* Camera waits: 8.6% of frames. The camera held one axis for a frame, mostly during jumps when the vertical
-  direction keeps changing. It catches up in the next frames.
-* Colour RAM checked cell by cell against the map at random moments: correct whenever no update was in progress.
+**Frame budget:** colour RAM first (it races the beam), then the game logic, then screen preparation
+with whatever time is left, until the next flip starts. Frames with no colour work also prepare
+before the logic, so a finished screen can be used in the same frame. Frames that shift colour RAM
+are the busiest, so enemy moves are held back from them and the next frame catches up.
+## Measured (VICE, PAL, autopilot run through the level with 9 enemies)
 
+* 20,374 frames: **18 missed frames** (0.09%). Respawns redraw the whole screen and are counted apart.
+* Worst frame: the logic ended 296 raster lines after the flip (a frame is 312).
+* Camera waits: 14.6% of frames (8.6% in phase 2). The enemies take CPU time from screen preparation,
+  so the camera more often holds one axis for a frame, mostly in diagonal moves. It catches up after.
+* No sprites had to be dropped. Colour RAM checked cell by cell: correct.
+* The autopilot isn't hurt by enemies, so it gets through the level; stomps and pit deaths still count.
 ## Known limits / next optimisations
 
 * Frames that move the camera up are near the limit (about 11,000 cycles of colour work).
@@ -81,3 +103,7 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 * The flat maps limit levels to 256 characters wide and 8 KB each. Larger levels will stream from tiles.
 * PAL only so far. NTSC has fewer cycles per frame and needs its own timing check.
 * Placeholder art. The `?` blocks are solid but don't react yet.
+* Camera waits went up with the enemies. The next gain is a faster screen preparation (generated copy
+  code, which needs memory to be rearranged).
+* Sprites must end above the status bar (Y 206). An enemy lower on screen is hidden.
+* Enemies far from the screen are frozen, not simulated. No game over yet: lives go back to 3.

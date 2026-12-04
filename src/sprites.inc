@@ -2,7 +2,8 @@
 ; sprites.inc - player sprite frames and status-bar font (placeholder art)
 ; ---------------------------------------------------------------------------
 
-; Multicolour sprite rows: 12 double-wide pixels per row.
+; Multicolour sprite rows: 12 double-wide pixels per row (bit pairs:
+; 01 = $D025, 10 = the sprite's own colour $D027+n, 11 = $D026).
 ;   .  transparent   K  black ($D025)   S  skin ($D026)   R  sprite colour ($D027)
 ; one byte = 4 pixels of string s, starting at index i
 .macro SPRBYTE s, i
@@ -11,10 +12,10 @@
         v1 = .strat(s, i + 1)
         v2 = .strat(s, i + 2)
         v3 = .strat(s, i + 3)
-        p0 = (v0 = 'K') + (v0 = 'S') * 2 + (v0 = 'R') * 3
-        p1 = (v1 = 'K') + (v1 = 'S') * 2 + (v1 = 'R') * 3
-        p2 = (v2 = 'K') + (v2 = 'S') * 2 + (v2 = 'R') * 3
-        p3 = (v3 = 'K') + (v3 = 'S') * 2 + (v3 = 'R') * 3
+        p0 = (v0 = 'K') + (v0 = 'R') * 2 + (v0 = 'S') * 3
+        p1 = (v1 = 'K') + (v1 = 'R') * 2 + (v1 = 'S') * 3
+        p2 = (v2 = 'K') + (v2 = 'R') * 2 + (v2 = 'S') * 3
+        p3 = (v3 = 'K') + (v3 = 'R') * 2 + (v3 = 'S') * 3
         .byte p0 << 6 | p1 << 4 | p2 << 2 | p3
 .endmacro
 
@@ -89,6 +90,161 @@ player_frames:
         SROW "............"
         .byte 0
 player_frames_end:
+
+; Enemies: 16x16 hitbox at the bottom middle of the sprite, so 5 empty rows
+; on top and 16 rows of art. All face right; left-facing copies are made at
+; start-up. Order: type 0 frames A/B, type 1 A/B, type 2 A/B, type 3 A/B.
+.macro ETOP
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "............"
+.endmacro
+
+.macro BEETLE_BODY
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "....KKKK...."
+        SROW "...KRRRRK..."
+        SROW "..KRRSRRRK.."
+        SROW ".KRRRRSRKSSK"
+        SROW ".KRRRRRSKSKK"
+        SROW ".KRRRRRRKSSK"
+        SROW ".KRRRRRRRKK."
+        SROW "..KRRRRRRK.."
+        SROW "..KKKKKKKK.."
+.endmacro
+
+.macro HOPPER_HEAD
+        SROW "............"
+        SROW "............"
+        SROW "...KK..KK..."
+        SROW "..KSSKKSSK.."
+        SROW "..KSKKKSKK.."
+        SROW ".KRRRRRRRRK."
+        SROW ".KRRRRRRRRK."
+        SROW ".KRKKKKKKRK."
+        SROW ".KRRRRRRRRK."
+.endmacro
+
+.macro CHASER_BODY
+        SROW "............"
+        SROW "............"
+        SROW "....K..K...."
+        SROW "...KRK.KRK.."
+        SROW ".K.KRRKRRK.."
+        SROW ".KRKRRRRRRK."
+        SROW "..KRRRRRRRK."
+        SROW ".KRRRRRSSSK."
+        SROW "KRRRRRRSKSK."
+        SROW ".KRRRRRSSSK."
+        SROW "KRRRRRRRRRK."
+        SROW ".KRRRRKKKK.."
+        SROW "..KRRRRRRK.."
+        SROW "...KKKKKK..."
+.endmacro
+
+enemy_frames:
+; 0 walker (beetle) A
+        ETOP
+        SROW "............"
+        BEETLE_BODY
+        SROW "..K.K..K.K.."
+        SROW ".K..K..K..K."
+        .byte 0
+; 0 walker B
+        ETOP
+        SROW "............"
+        BEETLE_BODY
+        SROW "...K.KK.K..."
+        SROW "...K.KK.K..."
+        .byte 0
+; 1 hopper (frog) A: sitting
+        ETOP
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        HOPPER_HEAD
+        SROW "..KRRRRRRK.."
+        SROW "..KRRKKRRK.."
+        SROW ".KRRK..KRRK."
+        SROW ".KKKK..KKKK."
+        .byte 0
+; 1 hopper B: legs out
+        ETOP
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        HOPPER_HEAD
+        SROW "..KRRRRRRK.."
+        SROW "..KRK..KRK.."
+        SROW ".KRK....KRK."
+        SROW ".KK......KK."
+        .byte 0
+; 2 flyer (winged eye) A: wings up
+        ETOP
+        SROW "............"
+        SROW "............"
+        SROW "K..........K"
+        SROW "RK........KR"
+        SROW "RRK.KKKK.KRR"
+        SROW ".RRKSSSSKRR."
+        SROW "..KSSSSKSK.."
+        SROW "..KSSSKKKK.."
+        SROW "..KSSSKKKK.."
+        SROW "..KSSSSKSK.."
+        SROW "...KSSSSK..."
+        SROW "....KKKK...."
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        .byte 0
+; 2 flyer B: wings down
+        ETOP
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "....KKKK...."
+        SROW "...KSSSSK..."
+        SROW "..KSSSSKSK.."
+        SROW "RRKSSSKKKKRR"
+        SROW "RKKSSSKKKKKR"
+        SROW "K.KSSSSKSK.K"
+        SROW "...KSSSSK..."
+        SROW "....KKKK...."
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        .byte 0
+; 3 chaser (spiky) A
+        ETOP
+        CHASER_BODY
+        SROW "...KK..KK..."
+        SROW "..KKK..KKK.."
+        .byte 0
+; 3 chaser B
+        ETOP
+        CHASER_BODY
+        SROW "..KK....KK.."
+        SROW ".KKK...KKK.."
+        .byte 0
+enemy_frames_end:
+
+squash_frame:
+        ETOP
+.repeat 13
+        SROW "............"
+.endrepeat
+        SROW "..KKKKKKKK.."
+        SROW ".KRRRRRRRRK."
+        SROW "KKKKKKKKKKKK"
+        .byte 0
 
 ; Status-bar font: 8x8 hires glyphs.  X = pixel set.
 .macro GROW s

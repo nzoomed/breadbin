@@ -59,3 +59,18 @@ level_tiles:
 level_end:
 
 .assert level_end - level_tiles = LEVEL_TW * LEVEL_TH, error, "level size does not match LEVEL_TW x LEVEL_TH"
+
+; Objects: enemy type, tile X, tile Y (the tile the enemy stands in).
+;   0 walker   1 hopper   2 flyer   3 chaser (can't be stomped)
+.export level_objects
+level_objects:
+        .byte 0, 12, 19         ; walker on the first stretch of ground
+        .byte 1, 16, 16         ; hopper on the first platform
+        .byte 0, 23, 13         ; walker on the brick ledge
+        .byte 1, 24, 18
+        .byte 2, 34, 15         ; flyer over the coin dip
+        .byte 0, 41, 19         ; walker that turns at the pit
+        .byte 3, 55, 17         ; chaser on the raised ground
+        .byte 0, 66, 19
+        .byte 2, 73, 16
+        .byte $ff

@@ -1,6 +1,8 @@
 ; ---------------------------------------------------------------------------
 ; hud.inc - status bar made of 7 hires sprites over the bottom of the screen
 ;
+; Sprites 0-6 are switched to the status bar by a raster IRQ at HUD_IRQ_LINE
+; (game sprites use them above that line).
 ; 21 glyph slots (3 per sprite, 8x8 each):
 ;   0 heart  1 lives  4 coin icon  5-6 coins  15-20 score
 ; ---------------------------------------------------------------------------
@@ -9,27 +11,8 @@ HUD_SLOT_LIVES  = 1
 HUD_SLOT_COINS  = 5
 HUD_SLOT_SCORE  = 15
 
+; (the sprite registers are set each frame by hud_irq in mux.inc)
 hud_init:
-        ; sprite positions, colours, pointers for sprites 1-7
-        ldx #0
-        ldy #0
-@spr:   lda hud_x,x
-        sta $d002,y
-        lda #HUD_Y
-        sta $d003,y
-        lda hud_colour,x
-        sta $d028,x
-        txa
-        clc
-        adc #PTR_HUD
-        sta SCREEN_A + $3f9,x
-        sta SCREEN_B + $3f9,x
-        iny
-        iny
-        inx
-        cpx #7
-        bne @spr
-
         ldx #0
         lda #GLYPH_HEART
         jsr draw_glyph

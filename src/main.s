@@ -2,6 +2,8 @@
 ; C64 side-scroller engine
 ;   phase 1: 8-way smooth scrolling core
 ;   phase 2: player physics + tile collision, camera follow, coins, sprite HUD
+;   phase 3: sprite multiplexer, enemies from a type table, stomp/damage,
+;            screen preparation budgeted by raster time
 ;
 ; How it works
 ;   * The level (2x2 meta-tiles) is expanded at start-up into a flat
@@ -22,7 +24,8 @@
 .include "engine.inc"
 .include "macros.inc"
 
-.import level_tiles
+.import level_tiles, level_objects
+.import __BSS_RUN__, __BSS_SIZE__
 
 ; ---------------------------------------------------------------------------
 .segment "LOADADDR"
@@ -93,17 +96,62 @@ dbg_missed:     .res 2
 dbg_waits:      .res 2
 dbg_resets:     .res 2
 dbg_wtype:      .res 6      ; waits: diagonal remainder / prep unfinished / wrong prep
+dbg_tmax:       .res 2      ; most raster lines from the flip to the end of the logic
+dbg_drops:      .res 2      ; sprites the multiplexer had to leave out
 auto_pos:       .res 1
 auto_left:      .res 1
 auto_joy:       .res 1
 
-; sprite registers for the next frame (applied by the IRQ)
-next_spr_x:     .res 1
-next_spr_y:     .res 1
-next_d010:      .res 1
-next_d015:      .res 1
-next_spr_ptr:   .res 1
+next_spr_ptr:   .res 1      ; player animation frame
 cam_reset:      .res 1      ; jump the camera to the player (after respawn)
+no_prep:        .res 1      ; flipped this frame: the back buffer is still shown
+anim_tick:      .res 1
+invul:          .res 1      ; frames of blinking left after losing a life
+
+; multiplexer (mux.inc)
+irq_a:          .res 1
+irq_x:          .res 1
+irq_y:          .res 1
+build_half:     .res 1
+show_half:      .res 1
+mux_pos:        .res 1
+mux_end:        .res 1
+mux_n8:         .res 1
+v_count:        .res 1
+mv_xl:          .res 1
+mv_xh:          .res 1
+mv_y:           .res 1
+mv_ptr:         .res 1
+mv_col:         .res 1
+ms_i:           .res 1
+ms_key:         .res 1
+ms_ky:          .res 1
+mb_out:         .res 1
+mb_n:           .res 1
+mb_k:           .res 1
+mb_d010:        .res 1
+mb_est:         .res 1
+mb_irq:         .res 1
+mb_h:           .res 1
+
+; enemies (enemies.inc)
+ei:             .res 1
+eflags:         .res 1
+espeed:         .res 1
+et:             .res 1
+eo:             .res 1
+eyo:            .res 1
+ecol:           .res 1
+eext:           .res 1
+eox:            .res 3
+ekcol:          .res 1
+ekrow:          .res 1
+enew:           .res 1
+e_owed:         .res 1
+e_half:         .res 1
+had_colour:     .res 1
+dcx:            .res 2
+dcy:            .res 2
 
 ; player
 px:             .res 2
@@ -147,6 +195,11 @@ sc_colour:      .res 1
 mtmp:           .res 1
 mout:           .res 1
 mrows:          .res 1
+mframes:        .res 1
+dbg_hadcol:     .res 1
+dbg_inreset:    .res 1      ; frames after a respawn whose misses don't count
+dbg_resetmiss:  .res 1
+mpos:           .res 1
 zp_end:
 
 ; ---------------------------------------------------------------------------
@@ -164,9 +217,9 @@ start:
         lda $dc0d
         lda $dd0d
 
-        lda #<irq
+        lda #<flip_irq
         sta $fffe
-        lda #>irq
+        lda #>flip_irq
         sta $ffff
         lda #<nmi
         sta $fffa
@@ -178,10 +231,25 @@ start:
         sta $d015               ; sprites off
         sta $d011               ; screen off while we set up
 
-        ldx #zp_end - zp_start - 1
-@clr:   sta zp_start,x
+        ldx #zp_end - zp_start
+@clr:   sta zp_start - 1,x
         dex
-        bpl @clr
+        bne @clr
+        .assert zp_end - zp_start < 256, error, "zero page variables overflow"
+
+        ldx #0                  ; clear BSS (multiplexer + enemy tables)
+@bss:   sta __BSS_RUN__,x
+        sta __BSS_RUN__ + $100,x
+        sta __BSS_RUN__ + $200,x
+        inx
+        bne @bss
+        .assert __BSS_SIZE__ <= $300, error, "BSS is larger than its $300 bytes"
+.ifdef DEBUG
+        ldx #160
+@hst:   sta DBG_HIST - 1,x
+        dex
+        bne @hst
+.endif
 
         lda $dd02               ; VIC bank 1 ($4000-$7FFF)
         ora #$03
@@ -208,6 +276,9 @@ start:
         lda #3
         sta lives
         jsr player_init
+        jsr enemies_init
+        lda #1
+        sta build_half          ; IRQs show half 0 (empty) until the first frame
 
         ; camera starts centred on the player
         jsr cam_target
@@ -233,7 +304,6 @@ start:
         jsr colour_update
 
         jsr calc_fine
-        jsr sprite_regs
         lda #D018_A
         sta next_d018
         sta $d018
@@ -249,47 +319,58 @@ start:
         sta $d01a
         lda #$ff
         sta $d019
+        lda #1
+        sta frame_ready
         cli
 
 ; ---------------------------------------------------------------------------
 main_loop:
-        lda #1
-        sta frame_ready
 @wait:  lda tick
         beq @wait
         lda #0
         sta tick
+        sta no_prep
 
         ; --- just after the flip: fix colour RAM if the screen moved -------
         lda colour_pending
-        beq @nocol
+        sta had_colour
+.ifdef DEBUG
+        sta dbg_hadcol
+.endif
+        lda colour_pending
+        beq @early
 .ifdef DEBUG
         ldx #2
         stx $d020
 .endif
-        cmp #2
-        beq :+
-        jsr colour_apply        ; up or full rewrite: heavier
-        lda #PREP_ROWS_UP
-        bne @prep
-:       jsr colour_apply
-        lda #PREP_ROWS_BUSY
-        bne @prep
-@nocol: lda #PREP_ROWS_FREE
+        jsr colour_apply
+        jmp @logic
 
-@prep:
+        ; --- no colour work: prepare first, so a screen that gets finished
+        ; can be taken (committed) by this frame's logic
+@early:
 .ifdef DEBUG
-        ldx #5
-        stx $d020
+        lda #5
+        sta $d020
 .endif
-        jsr prep_step
+        jsr prep_early
 
+        ; --- game logic ----------------------------------------------------
+@logic:
 .ifdef DEBUG
         lda #6
         sta $d020
 .endif
+        inc anim_tick
+.ifdef DEBUG
+        lda cam_reset
+        bne :+
+        sta dbg_inreset
+:
+.endif
         jsr read_input
         jsr player_update
+        jsr enemies_update
         lda cam_reset
         beq @follow
         jsr camera_reset
@@ -298,10 +379,29 @@ main_loop:
         jsr camera_follow
         jsr move_camera
 @cam_done:
-        jsr sprite_regs
+        jsr mux_begin
+        jsr draw_player
+        jsr draw_enemies
+        jsr mux_finish
         lda hud_dirty
         beq :+
         jsr hud_update
+:
+        ; --- whatever time is left: prepare the hidden screen ---------------
+        ; The registers for the next flip are ready. Prep only writes to the
+        ; hidden screen, which stays hidden at the flip unless this frame
+        ; committed (no_prep), so it can run on across the flip until the IRQ
+        ; starts the next frame.
+.ifdef DEBUG
+        jsr measure_logic
+        lda #5
+        sta $d020
+.endif
+        lda #1
+        sta frame_ready
+        lda no_prep
+        bne :+
+        jsr prep_timed
 :
 .ifdef DEBUG
         lda #COL_BORDER
@@ -309,49 +409,98 @@ main_loop:
 .endif
         jmp main_loop
 
-; ---------------------------------------------------------------------------
-; Raster IRQ at FLIP_LINE: apply the registers the main loop prepared.
-irq:
-        pha
-        lda frame_ready
-        beq @skip
-        lda next_d016
-        sta $d016
-        lda next_d011
-        sta $d011
-        lda next_d018
-        sta $d018
-        lda next_spr_x
-        sta $d000
-        lda next_spr_y
-        sta $d001
-        lda next_d010
-        sta $d010
-        lda next_d015
-        sta $d015
-        lda next_spr_ptr
-        sta SCREEN_A + $3f8
-        sta SCREEN_B + $3f8
-        lda #0
-        sta frame_ready
+; Prepare back-buffer rows before the logic, until PREP_EARLY_LINE (it leaves
+; the logic at least ~180 raster lines before the flip).
+prep_early:
+@row:   lda prep_active
+        beq @done
+        lda prep_row
+        cmp #SCR_ROWS
+        bcs @done
+        lda $d011
+        bmi @go                 ; lines 256-311
+        lda $d012
+        cmp #FLIP_LINE
+        bcs @go                 ; lines 250-255
+        cmp #PREP_EARLY_LINE
+        bcs @done
+@go:    lda #1
+        jsr prep_step
+        jmp @row
+@done:  rts
+
+; Prepare back-buffer rows until the flip IRQ starts the next frame (tick).
+prep_timed:
+@row:   lda prep_active
+        beq @done
+        lda prep_row
+        cmp #SCR_ROWS
+        bcs @done
+        lda tick
+        bne @done
         lda #1
-        sta tick
+        jsr prep_step
+        jmp @row
+@done:  rts
+
 .ifdef DEBUG
-        inc dbg_frames
+; dbg_tmax = most raster lines from the flip to the end of the logic
+measure_logic:
+        lda tick
+        beq :+
+        lda #39 * 2             ; overran the frame: last histogram bucket
+        jmp hist_add
+:
+        lda #0
+        sta t16+1
+        lda $d011
+        bmi @hi
+        lda $d012
+        cmp #FLIP_LINE
+        bcc @wrap
+        sbc #FLIP_LINE
+        sta t16
+        jmp @cmp
+@wrap:  clc
+        adc #312 - FLIP_LINE
+        sta t16
+        bcc @cmp
+        inc t16+1
+        bne @cmp
+@hi:    lda $d012
+        clc
+        adc #256 - FLIP_LINE
+        sta t16
+@cmp:   lda dbg_tmax
+        cmp t16
+        lda dbg_tmax+1
+        sbc t16+1
+        bcs @hist
+        lda t16
+        sta dbg_tmax
+        lda t16+1
+        sta dbg_tmax+1
+@hist:  lda t16+1               ; bucket = lines / 8, 2 bytes each
+        lsr a
+        lda t16
+        ror a
+        lsr a
+        lsr a
+        asl a
+        ; fall through
+; Count a frame in histogram bucket A (byte offset). Frames that started
+; with colour RAM work go in the second table.
+hist_add:
+        ldx dbg_hadcol
+        beq :+
+        clc
+        adc #80
+:       tax
+        inc DBG_HIST,x
         bne :+
-        inc dbg_frames+1
-:       jmp @ack
-@skip:  inc dbg_missed
-        bne @ack
-        inc dbg_missed+1
-@ack:
-.else
-@skip:
+        inc DBG_HIST + 1,x
+:       rts
 .endif
-        lda #$ff
-        sta $d019
-        pla
-nmi:    rti
 
 ; ---------------------------------------------------------------------------
 ; Copy 40 bytes (src),y -> (dst),y. Keeps X. 13 cycles per byte.
@@ -870,7 +1019,8 @@ camera_reset:
         inc dbg_resets
         bne :+
         inc dbg_resets+1
-:
+:       lda #1
+        sta dbg_inreset
 .endif
         lda #0
         sta cam_reset
@@ -890,8 +1040,11 @@ camera_reset:
         jsr flip_buffers
         jmp calc_fine
 
-; Sprite 0 (player) position for the next frame
-sprite_regs:
+; Queue the player sprite for the multiplexer
+draw_player:
+        lda invul               ; blink after losing a life
+        and #4
+        bne @hide
         ; x = px - 6 - camx + 31   (24 = left screen edge, +7 for XSCROLL,
         ;                           sprite is 24 wide, hitbox 12 in the middle)
         lda px
@@ -910,9 +1063,9 @@ sprite_regs:
         bmi @hide
         cmp #2
         bcs @hide
-        sta next_d010
+        sta mv_xh
         lda t16
-        sta next_spr_x
+        sta mv_xl
         ; y = py - camy + 54   (55 = first visible line, -1 for the hitbox offset)
         lda py
         sec
@@ -929,13 +1082,17 @@ sprite_regs:
         adc #0
         bne @hide
         lda t16
-        sta next_spr_y
-        lda #$ff
-        sta next_d015
-        rts
-@hide:  lda #$fe
-        sta next_d015
-        rts
+        cmp #SPR_Y_MIN
+        bcc @hide
+        cmp #SPR_Y_MAX + 1
+        bcs @hide
+        sta mv_y
+        lda next_spr_ptr
+        sta mv_ptr
+        lda #COL_PLAYER
+        sta mv_col
+        jmp mux_add
+@hide:  rts
 
 ; ---------------------------------------------------------------------------
 ; Copy the player frames into sprite memory and make left-facing copies.
@@ -951,33 +1108,30 @@ init_sprites:
         ldx #0
 @cp:    lda player_frames,x
         sta SPR_PLAYER,x
+        lda enemy_frames,x
+        sta SPR_ENEMY,x
+        lda enemy_frames + $100,x
+        sta SPR_ENEMY + $100,x
         inx                     ; 4 frames x 64 bytes = exactly 256
         bne @cp
         .assert player_frames_end - player_frames = 256, error, "expected 4 player frames"
+        .assert enemy_frames_end - enemy_frames = 512, error, "expected 8 enemy frames"
+        ldx #63
+@sq:    lda squash_frame,x
+        sta SPR_SQUASH,x
+        dex
+        bpl @sq
 
-        ; mirror: reverse the 3 bytes of each row and the pixel pairs in each byte
-        ldy #0
-@frame: lda #21
-        sta mrows
-@row:   lda SPR_PLAYER,y
-        jsr mirror_byte
-        sta SPR_PLAYER + $102,y
-        lda SPR_PLAYER + 1,y
-        jsr mirror_byte
-        sta SPR_PLAYER + $101,y
-        lda SPR_PLAYER + 2,y
-        jsr mirror_byte
-        sta SPR_PLAYER + $100,y
-        iny
-        iny
-        iny
-        dec mrows
-        bne @row
-        iny                     ; skip the 64th byte
-        bne @frame
+        ; left-facing copies of the player (4 frames) and the enemies (8)
+        lda #<SPR_PLAYER
+        ldx #>SPR_PLAYER
+        ldy #4
+        jsr mirror_frames
+        lda #<SPR_ENEMY
+        ldx #>SPR_ENEMY
+        ldy #8
+        jsr mirror_frames
 
-        lda #$01                ; player multicolour, HUD hires
-        sta $d01c
         lda #0
         sta $d01b               ; sprites in front of the background
         sta $d017
@@ -986,10 +1140,59 @@ init_sprites:
         sta $d025
         lda #10                 ; skin: light red
         sta $d026
-        lda #2                  ; red
-        sta $d027
         lda #PTR_PLAYER
         sta next_spr_ptr
+        rts
+
+; Mirror Y frames starting at A/X (low/high) into the frames that follow
+; them (frame k -> frame k + Y): reverse the 3 bytes of each row and the
+; pixel pairs in each byte.
+mirror_frames:
+        sta gptr
+        stx gptr+1
+        sty mframes
+        tya                     ; destination = source + Y * 64
+        lsr a
+        lsr a
+        clc
+        adc gptr+1
+        sta gptr2+1
+        lda gptr
+        sta gptr2
+@frame: lda #0
+        sta mpos
+@row:   ldy mpos
+        lda (gptr),y
+        jsr mirror_byte
+        iny
+        iny
+        sta (gptr2),y
+        dey
+        lda (gptr),y
+        jsr mirror_byte
+        sta (gptr2),y
+        iny
+        lda (gptr),y
+        jsr mirror_byte
+        dey
+        dey
+        sta (gptr2),y
+        lda mpos
+        clc
+        adc #3
+        sta mpos
+        cmp #63
+        bne @row
+        lda gptr
+        clc
+        adc #64
+        sta gptr
+        sta gptr2
+        bcc :+
+        inc gptr+1
+        inc gptr2+1
+:       dec mframes
+        bne @frame
         rts
 
 ; A = A with its four 2-bit pixels in reverse order. Keeps Y.
@@ -1295,6 +1498,7 @@ flip_buffers:
         sta back_hi
 @done:  lda #1
         sta colour_pending
+        sta no_prep             ; the new back buffer is shown until the flip
         lda #0
         sta prep_active
         rts
@@ -1530,6 +1734,8 @@ init_charset:
         rts
 
 .include "player.inc"
+.include "enemies.inc"
+.include "mux.inc"
 .include "hud.inc"
 
 ; ---------------------------------------------------------------------------

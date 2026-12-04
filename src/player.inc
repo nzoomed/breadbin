@@ -29,6 +29,10 @@ player_init:
 
 ; ---------------------------------------------------------------------------
 player_update:
+        lda invul               ; blinking after losing a life
+        beq :+
+        dec invul
+:
         ; --- jump button: up or fire (a new press is remembered for a few frames)
         lda joy
         and #$11
@@ -275,6 +279,25 @@ respawn:
 :       lda #1
         sta hud_dirty
         sta cam_reset
+        lda #INVUL_FRAMES
+        sta invul
+        jmp enemies_init
+
+; Add A (BCD) to the score
+add_score:
+        sed
+        clc
+        adc score
+        sta score
+        lda score+1
+        adc #0
+        sta score+1
+        lda score+2
+        adc #0
+        sta score+2
+        cld
+        lda #1
+        sta hud_dirty
         rts
 
 ; ---------------------------------------------------------------------------
@@ -594,20 +617,9 @@ collect_coin:
         clc
         adc #1
         sta coins
-        lda score
-        clc
-        adc #$10
-        sta score
-        lda score+1
-        adc #0
-        sta score+1
-        lda score+2
-        adc #0
-        sta score+2
         cld
-        lda #1
-        sta hud_dirty
-        rts
+        lda #$10
+        jmp add_score
 
 ; ---------------------------------------------------------------------------
 ; Change one cell of the level: maps, the shown screen + colour RAM, and the
