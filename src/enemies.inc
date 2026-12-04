@@ -759,6 +759,7 @@ draw_enemies:
         cmp #2
         bcs @next
         sta v_xh,y
+        cmp #0                  ; (sta keeps the flags of the cmp #2 above)
         beq :+
         lda v_xl,y              ; X 344+ is off the right edge
         cmp #<344

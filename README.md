@@ -111,7 +111,8 @@ are the busiest, so enemy moves are held back from them and the next frame catch
 * A sprite only partly above the status strip isn't shown (it pops in/out at the strip edge, like
   at the sides). The bottom 3 character rows of the map (1.5 tiles) are below the view at the lowest
   camera position; the editor should mark them.
-* After the black status strip: a 25-second run gave 12 missed frames in 10,875 (the version before
-  gave 10 in 11,119), camera waits 9.6% (was 15.2%), worst logic frame 310 lines (was 296). The status
+* After the black status strip (and fixing enemies that were wrongly culled in the middle of the
+  screen): a 25-second run gave 11 missed frames in 10,694 (the version before gave 10 in 11,119),
+  camera waits 9.1% (was 15.2%), worst logic frame 307 lines (was 296), no sprites dropped. The status
   IRQ waits about 1.5 lines to time the blanking.
 * Enemies far from the screen are frozen, not simulated. No game over yet: lives go back to 3.
