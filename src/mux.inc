@@ -11,7 +11,8 @@
 ; the raster IRQs show the other. The IRQ chain per frame:
 ;   flip_irq (line FLIP_LINE)  scroll registers, swap list halves, first 8 sprites
 ;   mux_irq  (as needed)       reuse hardware sprites further down the screen
-;   hud_irq  (HUD_IRQ_LINE)    sprites 0-6 become the status bar
+;   hud_irq  (HUD_IRQ_LINE)    black strip from STRIP_LINE, sprites 0-6 become
+;                              the status bar
 ; ---------------------------------------------------------------------------
 
 MUX_COST        = 2     ; raster lines allowed for writing one reused sprite
@@ -226,7 +227,9 @@ flip_irq:
         inc dbg_frames+1
 .endif
         jmp @spr
-@skip:
+@skip:  lda $d011               ; same scroll, but end the blank status strip
+        and #$3f
+        sta $d011
 .ifdef DEBUG
         lda dbg_inreset         ; respawn redraw: counted separately
         beq :+
@@ -329,6 +332,38 @@ hud_irq:
         stx irq_x
         sty irq_y
 hud_body:
+        ; Blank the strip: ECM + multicolour text is an invalid mode, which
+        ; the VIC shows as black (sprites still show over it). The write must
+        ; land in the right border of line STRIP_LINE - 1, after its last
+        ; pixel and before the first pixel of STRIP_LINE.
+        lda $d011
+        and #7
+        cmp #(STRIP_LINE - 1) & 7
+        beq @bad
+        lda $d011
+        ora #$40
+        and #$7f
+        ldx #STRIP_LINE - 2
+@w1:    cpx $d012               ; wait for line STRIP_LINE - 1 ...
+        bcs @w1
+        ldy #10                 ; ... then about 50 cycles to its right border
+@dly:   dey
+        bne @dly
+        sta $d011
+        jmp @regs
+@bad:   lda $d011               ; that line is a bad line: the VIC stops the
+        ora #$40                ; CPU from cycle 12 to 54, so run into the stop
+        and #$7f                ; and write straight after it
+        ldx #STRIP_LINE - 2
+@w2:    cpx $d012
+        bcs @w2
+        nop
+        nop
+        nop
+        nop
+        nop
+        sta $d011
+@regs:
         lda #0
         sta $d01c
         sta $d010

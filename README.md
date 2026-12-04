@@ -72,7 +72,10 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
   out for that frame (counted in debug builds).
 * The list is double-buffered: the game builds the next one while the IRQs show the current one.
 * One IRQ chain per frame: the flip (bottom border, scroll registers + first 8 sprites), sprite reuse
-  as needed, then at line 228 sprites 0-6 become the status bar (7 hires sprites).
+  as needed, then the status strip: from line 232 the screen is blanked to black (an invalid VIC mode,
+  switched in the right border of the line before so the edge is clean) and sprites 0-6 become the
+  status bar (7 hires sprites). The playfield is the 177 lines above the strip; every sprite in it is
+  shown. An enemy that isn't on screen can't hurt the player.
 
 **Enemies**
 * An enemy type is one row of a table: behaviour (walk, hop, fly, chase), flags (gravity, turns at
@@ -105,5 +108,10 @@ are the busiest, so enemy moves are held back from them and the next frame catch
 * Placeholder art. The `?` blocks are solid but don't react yet.
 * Camera waits went up with the enemies. The next gain is a faster screen preparation (generated copy
   code, which needs memory to be rearranged).
-* Sprites must end above the status bar (Y 206). An enemy lower on screen is hidden.
+* A sprite only partly above the status strip isn't shown (it pops in/out at the strip edge, like
+  at the sides). The bottom 3 character rows of the map (1.5 tiles) are below the view at the lowest
+  camera position; the editor should mark them.
+* After the black status strip: a 25-second run gave 12 missed frames in 10,875 (the version before
+  gave 10 in 11,119), camera waits 9.6% (was 15.2%), worst logic frame 310 lines (was 296). The status
+  IRQ waits about 1.5 lines to time the blanking.
 * Enemies far from the screen are frozen, not simulated. No game over yet: lives go back to 3.

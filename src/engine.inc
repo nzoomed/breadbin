@@ -61,9 +61,11 @@ FLIP_LINE       = 250
 PREP_EARLY_LINE = 40
 ; Sprite multiplexer
 MAXV            = 16    ; virtual sprites per frame (player + enemies)
-HUD_IRQ_LINE    = 228   ; raster line where sprites 0-6 switch to the status bar
+STRIP_LINE      = 232   ; the playfield ends here: lines 232-246 are a black status strip
+HUD_IRQ_LINE    = STRIP_LINE - 2 ; IRQ waits for the line before the strip, blanks, then sets up the status bar
 SPR_Y_MIN       = 30    ; game sprites are shown with Y from here...
-SPR_Y_MAX       = 206   ; ...to here (they must end before the status bar)
+SPR_Y_MAX       = STRIP_LINE - 22 ; ...to here (they must end before the strip)
+VIEW_H          = STRIP_LINE - 55 ; visible playfield height in pixels (177)
 
 ; Sprites ($5000+ in VIC bank 1; pointer = offset in bank / 64)
 SPR_PLAYER      = $5000             ; 4 frames facing right, then 4 facing left
@@ -75,7 +77,7 @@ PTR_HUD         = (SPR_HUD & $3FFF) / 64
 PTR_ENEMY       = (SPR_ENEMY & $3FFF) / 64
 PTR_SQUASH      = (SPR_SQUASH & $3FFF) / 64
 COL_PLAYER      = 2                 ; red
-HUD_Y           = 236               ; raster line of the status bar digits
+HUD_Y           = 238               ; raster line of the status bar digits (8 lines tall)
 HUD_X           = 100               ; sprite X of the first status sprite
 
 ; Character attributes (what a tile does when the player touches it)
@@ -121,8 +123,8 @@ CAM_MAX         = 4     ; max camera speed, pixels per frame (horizontal)
 CAM_MAX_Y       = 3     ; vertical: a new screen every 3 frames is sustainable
 DZ_LEFT         = 136
 DZ_RIGHT        = 168
-DZ_TOP          = 84
-DZ_BOTTOM       = 116
+DZ_TOP          = VIEW_H / 2 - 14
+DZ_BOTTOM       = VIEW_H / 2 + 14
 
 ; Colours
 COL_BORDER      = 0     ; black

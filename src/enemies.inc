@@ -44,6 +44,7 @@ e_hyl:   .res MAXE
 e_hyh:   .res MAXE
 e_ccol:  .res MAXE      ; last front cell that passed the wall/ledge checks
 e_crow:  .res MAXE
+e_vis:   .res MAXE      ; drawn last frame (only a visible enemy can touch the player)
 .popseg
 
 ; ---------------------------------------------------------------------------
@@ -641,7 +642,10 @@ e_gravity:
 ; ---------------------------------------------------------------------------
 ; Player against enemy X: stomp it, or get hurt.
 enemy_touch:
-        ; x overlap: px - ex + (PL_W - 1) in 0 .. PL_W + E_W - 2
+        lda e_vis,x             ; not on screen: can't be seen, so can't hurt
+        bne :+
+        rts
+:       ; x overlap: px - ex + (PL_W - 1) in 0 .. PL_W + E_W - 2
         lda px
         sec
         sbc e_xl,x
@@ -736,13 +740,15 @@ draw_enemies:
         sbc #0
         sta dcy+1
         ldx #MAXE - 1
-@loop:  lda e_act,x
+@loop:  lda #0
+        sta e_vis,x
+        lda e_act,x
         beq @next
         lda e_state,x
         beq @next
         ldy v_count
         cpy #MAXV
-        bcs @done
+        bcs @next
         lda e_xl,x
         sec
         sbc dcx
@@ -802,6 +808,8 @@ draw_enemies:
 @sq:    lda #PTR_SQUASH
 @ptr:   sta v_ptr,y
         inc v_count
+        lda #1
+        sta e_vis,x
         jmp @next
 ; ---------------------------------------------------------------------------
 ; Enemy types (the editor will generate these)

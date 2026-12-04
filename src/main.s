@@ -981,10 +981,10 @@ cam_target:
         sta newx+1
         lda py
         sec
-        sbc #<(100 - PL_H / 2)
+        sbc #<(VIEW_H / 2 - PL_H / 2)
         sta newy
         lda py+1
-        sbc #>(100 - PL_H / 2)
+        sbc #>(VIEW_H / 2 - PL_H / 2)
         sta newy+1
         jmp clamp_new
 
