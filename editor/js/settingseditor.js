@@ -1,0 +1,271 @@
+// settingseditor.js - the Settings view: player physics, enemy types, coins.
+var SettingsEditor = (function () {
+    'use strict';
+    var $ = function (id) { return document.getElementById(id); };
+    var E = null, p = null;
+
+    // Physics sliders. neg: stored negative (upwards), shown positive.
+    var SLIDERS = [
+        { key: 'maxRun', label: 'Top running speed', min: 128, max: 1024, step: 8 },
+        { key: 'accel', label: 'Speeding up', min: 4, max: 256, step: 1 },
+        { key: 'friction', label: 'Slowing down', min: 4, max: 256, step: 1 },
+        { key: 'jumpVel', label: 'Jump strength', min: 256, max: 1792, step: 8, neg: true },
+        { key: 'jumpCut', label: 'Short jump (button let go early)', min: 0, max: 1792, step: 8, neg: true },
+        { key: 'gravity', label: 'Gravity', min: 8, max: 128, step: 1 },
+        { key: 'maxFall', label: 'Top falling speed', min: 256, max: 1792, step: 8 },
+        { key: 'stompBounce', label: 'Bounce after a stomp', min: 0, max: 1792, step: 8, neg: true },
+        { key: 'coyote', label: 'Late jump allowance', min: 0, max: 20, step: 1 },
+        { key: 'jumpBuffer', label: 'Early jump press remembered', min: 0, max: 20, step: 1 }
+    ];
+    var BEHAVIOUR_HELP = [
+        'Walks, and turns at walls.',
+        'Hops forward once a second.',
+        'Flies back and forth up to 4 tiles from where it starts, bobbing.',
+        'Walks towards the player when the player is within 8 tiles.'
+    ];
+
+    function visible() { return !$('view-settings').hidden; }
+
+    function init(editor) {
+        E = editor;
+        var sel = $('ph-preset');
+        SettingsOps.PRESETS.forEach(function (pr, i) {
+            var o = document.createElement('option');
+            o.value = i; o.textContent = pr.name;
+            sel.appendChild(o);
+        });
+        $('ph-apply').onclick = function () {
+            var i = +sel.value;
+            commit('Use ' + SettingsOps.PRESETS[i].name.toLowerCase() + ' physics', function () { SettingsOps.applyPreset(p, i); }, 'settings');
+        };
+        var box = $('ph-sliders');
+        SLIDERS.forEach(function (s) {
+            var row = document.createElement('div');
+            row.className = 'slider';
+            row.innerHTML = '<label for="ph-' + s.key + '">' + s.label + '</label><input type="range" id="ph-' + s.key + '" min="' + s.min +
+                '" max="' + s.max + '" step="' + s.step + '"><span class="val" id="ph-' + s.key + '-v"></span><div class="desc" id="ph-' + s.key + '-d"></div>';
+            box.appendChild(row);
+            var inp = row.querySelector('input');
+            inp.oninput = function () { showPhysics(trial(s, +inp.value)); };
+            inp.onchange = function () {
+                var v = +inp.value;
+                commit('Change ' + s.label.toLowerCase(), function () {
+                    p.physics[s.key] = s.neg ? -v : v;
+                    // the short jump can't be stronger than the full one
+                    if (p.physics.jumpCut < p.physics.jumpVel) p.physics.jumpCut = p.physics.jumpVel;
+                }, 'settings');
+            };
+        });
+        $('et-add').onclick = function () {
+            commit('Add enemy type', function () { SettingsOps.addEnemyType(p, p.enemyTypes.length - 1); }, 'sprites');
+        };
+    }
+
+    function load(project) { p = project; refresh(); }
+
+    function commit(label, f, what) {
+        E.before(label);
+        try { f(); E.changed(what); } catch (e) { E.nothingChanged(); E.status(e.message, 'error'); }
+    }
+
+    // Physics with one slider's value changed (while it is being dragged).
+    function trial(s, v) {
+        var ph = JSON.parse(JSON.stringify(p.physics));
+        ph[s.key] = s.neg ? -v : v;
+        if (ph.jumpCut < ph.jumpVel) ph.jumpCut = ph.jumpVel;
+        return ph;
+    }
+
+    // ---- physics ----------------------------------------------------------------
+    function showPhysics(ph) {
+        var d = SettingsOps.describe(ph);
+        SLIDERS.forEach(function (s) {
+            var v = s.neg ? -ph[s.key] : ph[s.key];
+            var inp = $('ph-' + s.key);
+            if (document.activeElement !== inp) inp.value = v;
+            $('ph-' + s.key + '-v').textContent = v;
+            $('ph-' + s.key + '-d').textContent = d[s.key];
+        });
+        drawJump(ph);
+    }
+
+    // The jump arcs over a tile grid: a full jump (held) and a quick tap, running at top speed.
+    function drawJump(ph) {
+        var c = $('ph-jump'), ctx = c.getContext('2d'), S = 2;
+        var full = SettingsOps.simulateJump(ph, 400), hop = SettingsOps.simulateJump(ph, 1);
+        var ground = c.height - 24, x0 = 16;
+        ctx.fillStyle = C64.css(p.colours.background);
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (var x = x0; x < c.width; x += 16 * S) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, ground); }
+        for (var y = ground; y > 0; y -= 16 * S) { ctx.moveTo(0, y + 0.5); ctx.lineTo(c.width, y + 0.5); }
+        ctx.stroke();
+        ctx.fillStyle = C64.css(p.colours.mc1);
+        ctx.fillRect(0, ground, c.width, c.height - ground);
+        function path(j, colour, dash) {
+            ctx.strokeStyle = colour;
+            ctx.lineWidth = 2;
+            ctx.setLineDash(dash);
+            ctx.beginPath();
+            j.path.forEach(function (pt, i) {
+                var px = x0 + (pt[0] + 6) * S, py = ground - (pt[1] + 10) * S;   // the middle of the player
+                if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+            });
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+        path(hop, 'rgba(255,255,255,0.8)', [6, 4]);
+        path(full, '#fff', []);
+        // the player, 12 x 20, at the start and at the top of the full jump
+        ctx.strokeStyle = C64.css(p.colours.player);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x0, ground - 20 * S, 12 * S, 20 * S);
+        var topPt = full.path.reduce(function (a, b) { return b[1] > a[1] ? b : a; });
+        ctx.strokeRect(x0 + topPt[0] * S, ground - (topPt[1] + 20) * S, 12 * S, 20 * S);
+        ctx.fillStyle = '#fff';
+        ctx.font = '12px Segoe UI, sans-serif';
+        ctx.fillText('Each square is one tile. Solid line: jump held; dashed: a quick tap.', 8, c.height - 7);
+    }
+
+    // ---- enemy types -------------------------------------------------------------
+    function showEnemies() {
+        var box = $('et-cards');
+        box.innerHTML = '';
+        p.enemyTypes.forEach(function (et, t) {
+            var card = document.createElement('div');
+            card.className = 'et-card';
+            var head = document.createElement('div');
+            head.className = 'et-head';
+            var cv = Render.spriteCanvas(p.sprites.enemies[t][0], et.colour, p.colours);
+            cv.className = 'et-sprite';
+            head.appendChild(cv);
+            var title = document.createElement('div');
+            var n = SettingsOps.enemyCount(p, t);
+            title.innerHTML = '<b>Enemy ' + (t + 1) + '</b><br><span class="hint">' + n + ' on the map</span>';
+            head.appendChild(title);
+            var rm = document.createElement('button');
+            rm.textContent = 'Remove';
+            rm.className = 'et-remove';
+            rm.disabled = p.enemyTypes.length <= 1;
+            rm.title = 'Remove this enemy type (and its enemies on the map)';
+            rm.onclick = function () {
+                if (n && !confirm('Enemy type ' + (t + 1) + ' has ' + n + ' enemies on the map. Remove the type and them?')) return;
+                commit('Remove enemy type', function () { SettingsOps.removeEnemyType(p, t); }, 'sprites');
+            };
+            head.appendChild(rm);
+            card.appendChild(head);
+
+            function field(label, el, help) {
+                var row = document.createElement('label');
+                row.className = 'et-field';
+                var s = document.createElement('span');
+                s.textContent = label;
+                row.appendChild(s);
+                row.appendChild(el);
+                card.appendChild(row);
+                if (help) {
+                    var h = document.createElement('div');
+                    h.className = 'hint et-help';
+                    h.textContent = help;
+                    card.appendChild(h);
+                }
+                return el;
+            }
+
+            var beh = document.createElement('select');
+            LF.BEHAVIOURS.forEach(function (b, i) {
+                var o = document.createElement('option');
+                o.value = i; o.textContent = b.charAt(0).toUpperCase() + b.slice(1);
+                beh.appendChild(o);
+            });
+            beh.value = et.behaviour;
+            beh.onchange = function () { commit('Change enemy behaviour', function () { et.behaviour = +beh.value; }, 'sprites'); };
+            field('Behaviour', beh, BEHAVIOUR_HELP[et.behaviour]);
+
+            [['gravity', 'Falls (gravity)'], ['ledge', 'Turns at ledges'], ['stomp', 'Can be stomped']].forEach(function (f) {
+                var row = document.createElement('label');
+                row.className = 'et-check';
+                var cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = et[f[0]];
+                cb.onchange = function () { commit('Change enemy: ' + f[1].toLowerCase(), function () { et[f[0]] = cb.checked; }, 'sprites'); };
+                row.appendChild(cb);
+                row.appendChild(document.createTextNode(' ' + f[1]));
+                card.appendChild(row);
+            });
+
+            var sp = document.createElement('input');
+            sp.type = 'range'; sp.min = 0; sp.max = SettingsOps.ENEMY_SPEED_LIMIT; sp.value = Math.min(et.speed, SettingsOps.ENEMY_SPEED_LIMIT);
+            var spv = document.createElement('div');
+            spv.className = 'hint et-help';
+            function spText(v) { return Math.round(v / 32 * 50) + ' pixels a second' + (v ? '' : ' (stands still)'); }
+            spv.textContent = spText(et.speed);
+            sp.oninput = function () { spv.textContent = spText(+sp.value); };
+            sp.onchange = function () { commit('Change enemy speed', function () { et.speed = +sp.value; }, 'sprites'); };
+            field('Speed', sp);
+            card.appendChild(spv);
+
+            var col = document.createElement('select');
+            col.className = 'swatch';
+            C64.names.forEach(function (nm, i) {
+                var o = document.createElement('option');
+                o.value = i; o.textContent = i + '  ' + nm;
+                col.appendChild(o);
+            });
+            col.value = et.colour;
+            col.style.backgroundImage = 'linear-gradient(' + C64.css(et.colour) + ',' + C64.css(et.colour) + ')';
+            col.onchange = function () { commit('Change enemy colour', function () { et.colour = +col.value; }, 'sprites'); };
+            field('Own colour', col);
+
+            var pts = document.createElement('input');
+            pts.type = 'number'; pts.min = 0; pts.max = 99; pts.value = et.score;
+            pts.onchange = function () {
+                var v = Math.max(0, Math.min(99, Math.round(+pts.value) || 0));
+                commit('Change enemy points', function () { et.score = v; }, 'settings');
+            };
+            field('Points for a stomp', pts);
+            box.appendChild(card);
+        });
+        $('et-add').disabled = p.enemyTypes.length >= LF.MAX_ETYPES;
+    }
+
+    // ---- coins ---------------------------------------------------------------------
+    function showCoins() {
+        var sel = $('coin-left'), cur = SettingsOps.coinLeftoverTile(p);
+        sel.innerHTML = '';
+        if (cur < 0) {
+            var o0 = document.createElement('option');
+            o0.value = -1; o0.textContent = 'Character ' + p.coin.char + ' (no tile starts with it)';
+            sel.appendChild(o0);
+        }
+        p.tiles.forEach(function (t, i) {
+            var o = document.createElement('option');
+            o.value = i; o.textContent = 'Tile ' + i + ' (' + MapOps.tileWords(p, i) + ')';
+            sel.appendChild(o);
+        });
+        sel.value = cur;
+        sel.onchange = function () {
+            var i = +sel.value;
+            if (i >= 0) commit('Change what a coin leaves', function () { SettingsOps.setCoinLeftover(p, i); }, 'settings');
+        };
+        // the 8x8 cell a collected coin turns into, scaled up
+        var c = $('coin-cell'), ctx = c.getContext('2d');
+        var px = Render.charPixels(LevelIO.unhex(p.chars[p.coin.char]), p.coin.colour, p.colours), img = ctx.createImageData(8, 8);
+        for (var i = 0; i < 64; i++) {
+            var v = C64.rgb[px[i]];
+            img.data[i * 4] = v[0]; img.data[i * 4 + 1] = v[1]; img.data[i * 4 + 2] = v[2]; img.data[i * 4 + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+    }
+
+    function refresh() {
+        if (!p || !visible()) return;
+        showPhysics(p.physics);
+        showEnemies();
+        showCoins();
+    }
+
+    return { init: init, load: load, refresh: refresh, key: function () { return false; } };
+})();

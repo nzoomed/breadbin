@@ -74,13 +74,29 @@ per enemy type, and the squashed enemy shared by all types.
 * **In the game** previews the frames as the engine shows them: animated at its speed (a new
   running or enemy frame every 8 game frames) and mirrored for facing left.
 
+## Settings
+
+* **Player movement:** sliders for running speed, speeding up and slowing down, jump strength, the
+  short jump when the button is let go early, gravity, top falling speed, the bounce after a stomp,
+  and the two forgiveness timers (jumping just after walking off a ledge, pressing jump just before
+  landing). Each says in plain words what it means ("3.7 tiles high, 5.6 tiles across").
+  **Start from** sets them all from a preset: Test level, Floaty, Snappy or Heavy.
+* The **jump picture** draws a full jump and a quick tap over a grid of tiles, worked out exactly the
+  way the engine moves the player, so you can see which gaps and ledges can be reached.
+* **Enemy types** (up to 4): behaviour (walk, hop, fly, chase), falls, turns at ledges, can be stomped,
+  speed, own colour, points for a stomp. **Add** copies the last type; **Remove** also removes its
+  enemies from the map (after asking).
+* **Coins:** what a collected coin turns into (the top-left cell of a tile, usually the sky).
+* Problems lists settings that won't play well: running or falling faster than the camera scrolls
+  (4 pixels a frame), enemies faster than 2 pixels a frame, a short jump stronger than the full one.
+
 ## Plan
 
 1. Foundation: project files, import, export, checks - **done**
 2. Map editor: paint tiles, place the player start and enemies - **done**
 3. Tile editor: drawing, cell colours and behaviour, animations - **done**
 4. Sprite editor - **done**
-5. Enemy types, physics and colour panels
+5. Settings: player movement, enemy types, coins - **done**
 6. Autosave, help text, polish (undo/redo came with step 2)
 
 ## Code
@@ -99,6 +115,8 @@ per enemy type, and the squashed enemy shared by all types.
 | `editor/js/tileeditor.js` | the tile view |
 | `editor/js/spriteops.js` | sprite frame changes: pixels, flip, move, clear |
 | `editor/js/spriteeditor.js` | the sprite view and its previews |
+| `editor/js/settingsops.js` | presets, the jump simulation, enemy types, coin leftover, settings warnings |
+| `editor/js/settingseditor.js` | the settings view |
 
 The project format is described at the top of `levelio.js`. Plain scripts, no modules, so the page
 works when opened from disk.
@@ -115,7 +133,8 @@ the engine plus the exported level must equal `build\engine.prg`. It also checks
 caught, that a level too big for memory is refused, the map renders, and the map operations
 (fill, rectangle, the enemy rules, placement warnings) and tile operations (character sharing
 and tidying, hires cells, per-cell behaviour, new/delete tiles, animation frames) and sprite
-operations (pixels, flip, move, clear, frames exported to the right place). Last, it writes `build\editor-edited.prg`:
+operations (pixels, flip, move, clear, frames exported to the right place) and settings (the
+jump simulation against a hand calculation, presets, warnings, adding and removing enemy types). Last, it writes `build\editor-edited.prg`:
 the test level edited by the editor's code (a brick wall above the start, an extra walker, blinking
-? blocks, a hat on the player), to
+? blocks, a hat on the player, floaty physics, fast yellow walkers, coins that leave a speck), to
 play in VICE.

@@ -13,6 +13,7 @@
 <script src="../../editor/js/mapops.js"></script>
 <script src="../../editor/js/tileops.js"></script>
 <script src="../../editor/js/spriteops.js"></script>
+<script src="../../editor/js/settingsops.js"></script>
 <script src="../../editor/generated/engine.js"></script>
 <script src="../../editor/generated/example.js"></script>
 <!-- written by tests/editor_roundtrip.ps1: build\engine.prg from the assembler build -->
@@ -251,6 +252,50 @@
             'sprite frames by ref: ' + l.length + ' frames listed, a change exports to the right place');
     });
 
+    // ---- settings (settingsops.js) ----
+    attempt('jump simulation', function () {
+        // by hand: v = -1088, +38 a frame; the peak is the sum of the upward steps
+        var v = -1088, y = 0, top = 0;
+        for (;;) { v += 38; y -= v; if (y > top) top = y; if (v >= 0) break; }
+        var full = SettingsOps.simulateJump(p.physics, 400), hop = SettingsOps.simulateJump(p.physics, 1);
+        log(Math.abs(full.height - top / 256) < 0.01 && hop.height < full.height && full.distance > 0,
+            'jump simulation: a full jump is ' + (full.height / 16).toFixed(2) + ' tiles high, a tap ' + (hop.height / 16).toFixed(2) +
+            ', ' + full.frames + ' frames');
+    });
+    attempt('presets', function () {
+        var q = fresh(), heights = [];
+        SettingsOps.PRESETS.forEach(function (pr, i) {
+            SettingsOps.applyPreset(q, i);
+            heights.push(pr.name + ' ' + (SettingsOps.simulateJump(q.physics, 400).height / 16).toFixed(1));
+            if (LevelIO.check(q).errors.length || SettingsOps.physicsWarnings(q).length) throw new Error(pr.name + ' has problems');
+        });
+        SettingsOps.applyPreset(q, 0);
+        log(!same(LevelIO.exportLevel(q), level), 'presets have no problems, and the first is the test level', heights.join(', ') + ' tiles');
+    });
+    attempt('physics warnings', function () {
+        var q = fresh();
+        q.physics.maxRun = 1200; q.physics.jumpCut = q.physics.jumpVel - 10; q.enemyTypes[0].speed = 100;
+        log(SettingsOps.physicsWarnings(q).length === 3, 'physics warnings', SettingsOps.physicsWarnings(q).join(' | '));
+    });
+    attempt('enemy types: add and remove', function () {
+        var q = fresh();
+        var full = false;
+        try { SettingsOps.addEnemyType(q, 0); } catch (e) { full = true; }       // already 4
+        var gone = SettingsOps.removeEnemyType(q, 1);                             // the hoppers
+        var t = SettingsOps.addEnemyType(q, 0);
+        var ok = full && gone === 2 && q.enemyTypes.length === 4 && t === 3 &&
+            q.objects.every(function (o) { return o.type < 4; }) && q.objects.filter(function (o) { return o.type === 1; }).length === 2;
+        log(ok && LevelIO.check(q).errors.length === 0 && exportsCleanly(q), 'enemy types: add (copies) and remove (with their enemies)',
+            gone + ' hoppers removed, ' + q.objects.length + ' enemies left');
+    });
+    attempt('coin leftover', function () {
+        var q = fresh();
+        var before = SettingsOps.coinLeftoverTile(q);
+        SettingsOps.setCoinLeftover(q, 3);
+        log(before === 0 && q.coin.char === q.tiles[3].chars[0] && q.coin.colour === q.tiles[3].colours[0] &&
+            SettingsOps.coinLeftoverTile(q) === 3, 'coin leftover is a tile\'s top-left cell');
+    });
+
     // An edited level to try in VICE (written to build\editor-edited.prg by the script):
     // a brick wall above the start, a walker next to the player, the start one tile right.
     attempt('edited game', function () {
@@ -266,6 +311,11 @@
                     if ((k & 1 ? x < 6 : x > 0) && (k & 2 ? y < 6 : y > 1)) TileOps.setPixel(q, 5, k, 1, x, y, 0);
         q.anims[a].delay = 25;
         TileOps.tidy(q);
+        // settings: floaty physics, faster yellow walkers, coins leave a speck
+        SettingsOps.applyPreset(q, 1);
+        q.enemyTypes[0].speed = 40;
+        q.enemyTypes[0].colour = 7;
+        SettingsOps.setCoinLeftover(q, 1);
         // the player wears a light red (sprite colour 2) hat in every frame
         for (var i = 0; i < 4; i++) {
             var h = q.sprites.player[i];

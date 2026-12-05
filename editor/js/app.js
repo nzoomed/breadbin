@@ -44,6 +44,7 @@ var Editor = (function () {
         if (what === 'colours' || what === 'tiles' || what === 'sprites') MapEditor.rebuild();
         TileEditor.refresh(true);
         SpriteEditor.refresh();
+        SettingsEditor.refresh();
         refreshOverview();
     };
     function step(from, to, verb) {
@@ -57,6 +58,7 @@ var Editor = (function () {
         MapEditor.load(E.project, true);
         TileEditor.load(E.project);
         SpriteEditor.load(E.project);
+        SettingsEditor.load(E.project);
         refreshOverview();
         showUndo();
         E.status(verb + ': ' + s.label + '.', 'ok');
@@ -94,6 +96,7 @@ var Editor = (function () {
         MapEditor.load(p, false);
         TileEditor.load(p);
         SpriteEditor.load(p);
+        SettingsEditor.load(p);
         refreshOverview();
         E.status(msg, 'ok');
     }
@@ -185,7 +188,7 @@ var Editor = (function () {
     // Exports the level to measure it and lists any problems.
     function showChecks() {
         var res = LevelIO.check(E.project);
-        res.warnings = res.warnings.concat(MapOps.placementWarnings(E.project));
+        res.warnings = res.warnings.concat(MapOps.placementWarnings(E.project), SettingsOps.physicsWarnings(E.project));
         var list = $('problems');
         list.innerHTML = '';
         var bar = $('gauge-bar'), text = $('gauge-text');
@@ -257,7 +260,7 @@ var Editor = (function () {
             var k = e.key.toLowerCase();
             if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.shiftKey) { E.undo(); e.preventDefault(); }
             else if ((e.ctrlKey || e.metaKey) && (k === 'y' || (k === 'z' && e.shiftKey))) { E.redo(); e.preventDefault(); }
-            else if (!e.ctrlKey && !e.metaKey && !e.altKey && ({ map: MapEditor, tiles: TileEditor, sprites: SpriteEditor })[view].key(k)) e.preventDefault();
+            else if (!e.ctrlKey && !e.metaKey && !e.altKey && ({ map: MapEditor, tiles: TileEditor, sprites: SpriteEditor, settings: SettingsEditor })[view].key(k)) e.preventDefault();
         });
         window.addEventListener('beforeunload', function (e) {
             if (dirty) { e.preventDefault(); e.returnValue = ''; }
@@ -275,6 +278,8 @@ var Editor = (function () {
         $('view-tiles').hidden = name !== 'tiles';
         $('view-sprites').hidden = name !== 'sprites';
         if (name === 'sprites') SpriteEditor.refresh();
+        $('view-settings').hidden = name !== 'settings';
+        if (name === 'settings') SettingsEditor.refresh();
         if (name === 'tiles') TileEditor.select(MapEditor.currentTile());
     };
 
@@ -286,6 +291,7 @@ var Editor = (function () {
         MapEditor.init(E);
         TileEditor.init(E);
         SpriteEditor.init(E);
+        SettingsEditor.init(E);
         wire();
         showUndo();
         if (window.EXAMPLE_LEVEL_B64) {

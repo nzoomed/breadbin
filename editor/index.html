@@ -49,6 +49,7 @@
       <button data-view="map" class="selected" title="Paint the map, place the player and enemies">Map</button>
       <button data-view="tiles" title="Draw tiles, set their colours, behaviour and animation">Tiles</button>
       <button data-view="sprites" title="Draw the player and the enemies">Sprites</button>
+      <button data-view="settings" title="How the player moves, what the enemies do, coins">Settings</button>
       <div class="tools undo">
         <button id="btn-undo">Undo</button>
         <button id="btn-redo">Redo</button>
@@ -149,6 +150,36 @@
         </div>
       </div>
     </div>
+
+    <div id="view-settings" class="view" hidden>
+      <div class="settings-view">
+        <section class="set-col">
+          <h2>Player movement</h2>
+          <div class="preset">
+            <label for="ph-preset">Start from</label>
+            <select id="ph-preset"></select>
+            <button id="ph-apply" title="Set all the values below to this preset">Use these</button>
+          </div>
+          <canvas id="ph-jump" width="460" height="210"></canvas>
+          <div id="ph-sliders" class="sliders"></div>
+          <p class="hint">The game runs at 50 frames a second. The camera scrolls at most 4 pixels a frame, so
+            faster running or falling is flagged under Problems.</p>
+        </section>
+        <section class="set-col">
+          <h2>Enemy types</h2>
+          <div id="et-cards" class="et-cards"></div>
+          <button id="et-add" title="Add a new type, copied from the last one (draw it in Sprites)">Add enemy type</button>
+          <p class="hint">Up to 4 types. Place enemies on the map with the Enemies tool; draw them in Sprites.</p>
+          <h2>Coins</h2>
+          <div class="coin-row">
+            <label for="coin-left">A collected coin leaves</label>
+            <select id="coin-left"></select>
+            <canvas id="coin-cell" width="8" height="8" title="What each 8x8 cell of a coin turns into"></canvas>
+          </div>
+          <p class="hint">Each 8x8 cell of a coin turns into the top-left cell of this tile, usually the sky.</p>
+        </section>
+      </div>
+    </div>
   </div>
 </main>
 
@@ -162,6 +193,7 @@
 <script src="js/mapops.js"></script>
 <script src="js/tileops.js"></script>
 <script src="js/spriteops.js"></script>
+<script src="js/settingsops.js"></script>
 <!-- made by build.ps1: the prebuilt engine and the example level -->
 <script src="generated/engine.js"></script>
 <script src="generated/example.js"></script>
@@ -169,6 +201,7 @@
 <script src="js/mapeditor.js"></script>
 <script src="js/tileeditor.js"></script>
 <script src="js/spriteeditor.js"></script>
+<script src="js/settingseditor.js"></script>
 <script>Editor.start();</script>
 </body>
 </html>

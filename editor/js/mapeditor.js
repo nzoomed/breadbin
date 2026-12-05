@@ -62,6 +62,8 @@ var MapEditor = (function () {
 
     // Redraw everything (after colours or graphics changed).
     function rebuild() {
+        if (etype >= p.enemyTypes.length) etype = 0;
+        if (tile >= p.tiles.length) tile = 0;
         tiles = Render.tileCanvases(p);
         sprites.player = Render.spriteCanvas(p.sprites.player[0], p.colours.player, p.colours);
         sprites.enemies = p.enemyTypes.map(function (et, i) {
