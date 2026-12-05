@@ -557,7 +557,7 @@ colour_apply:
         beq colour_update
         cmp #3
         bne @shift
-        ; up: rows UP_SPLIT..24 shift from the row above (bottom-up, starts in
+        ; up: rows UP_SPLIT..SCR_ROWS-1 shift from the row above (bottom-up, starts in
         ; the border so the beam is far away), then rows 0..UP_SPLIT-1 from the
         ; map ahead of the beam
         ldx colour_off
@@ -666,7 +666,7 @@ gen_colour_shifts:
         lda #$60
         jsr gen_byte
 
-        ; COLSHIFT_UP: rows 24 down to UP_SPLIT, columns 39..0:
+        ; COLSHIFT_UP: rows SCR_ROWS-1 down to UP_SPLIT, columns 39..0:
         ;   lda $d800+i-41,x / sta $d800+i    (X = 0, 1, 2 for up-left/up/up-right)
         lda #<COLSHIFT_UP
         sta gen

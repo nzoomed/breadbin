@@ -12,7 +12,7 @@ MAP_H           = LEVEL_TH * 2      ; 50
 
 ; Visible playfield in characters
 SCR_COLS        = 40
-SCR_ROWS        = 25
+SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the status strip
 
 ; Camera limits
 CX_MAX          = MAP_W - SCR_COLS  ; last coarse column
@@ -30,15 +30,15 @@ CAMY_MAX        = CY_MAX * 8
 ; $5400-$57FF  enemy sprites (8 frames + mirrored), $5800 squashed enemy
 ; $8000-$9F3F  expanded character map (MAP_W x MAP_H)
 ; $A000-$BF3F  expanded colour map    (under BASIC ROM, which is banked out)
-; $6700-$7F06  generated colour shift routine (camera moving left)
-; $C000-$CBD0  generated colour shift routine (up, bottom half of the screen)
+; $6700-$7D1A  generated colour shift routine (camera moving left)
+; $C000-$C9D8  generated colour shift routine (up, bottom half of the screen)
 ; $CC00-$CEFF  BSS: multiplexer lists + enemy tables
 ; $CF00-$CF3F  edge buffers ($CF40-$CFDF: debug histogram)
-; $E000-$F89C  generated colour shift routine (right / down), under KERNAL ROM
+; $E000-$F6A4  generated colour shift routine (right / down), under KERNAL ROM
 COLSHIFT_LEFT   = $6700
 COLSHIFT_ASC    = $E000
 COLSHIFT_UP     = $C000
-UP_SPLIT        = 13    ; moving up: rows 13-24 shifted, rows 0-12 from the map
+UP_SPLIT        = 13    ; moving up: rows 13-22 shifted, rows 0-12 from the map
 edge_left       = $CF00
 edge_right      = $CF20
 DBG_HIST        = $CF40 ; debug builds: logic-time histogram, 2 x 40 buckets x 2 bytes

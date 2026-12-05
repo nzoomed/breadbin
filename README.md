@@ -109,10 +109,13 @@ are the busiest, so enemy moves are held back from them and the next frame catch
 * Camera waits went up with the enemies. The next gain is a faster screen preparation (generated copy
   code, which needs memory to be rearranged).
 * A sprite only partly above the status strip isn't shown (it pops in/out at the strip edge, like
-  at the sides). The bottom 3 character rows of the map (1.5 tiles) are below the view at the lowest
-  camera position; the editor should mark them.
-* After the black status strip (and fixing enemies that were wrongly culled in the middle of the
-  screen): a 25-second run gave 11 missed frames in 10,694 (the version before gave 10 in 11,119),
-  camera waits 9.1% (was 15.2%), worst logic frame 307 lines (was 296), no sprites dropped. The status
-  IRQ waits about 1.5 lines to time the blanking.
+  at the sides).
+* Only screen rows 0-22 are kept up to date (`SCR_ROWS` = 23): rows 23-24 are always under the
+  status strip, so screen preparation and colour shifting skip them (about 8% less scrolling work),
+  and the camera can go two rows lower, so the whole map can be seen.
+* After the black status strip, the mid-screen culling fix and skipping the hidden rows: a 25-second
+  run gave 1 missed frame in 10,590 (11 before skipping the rows), worst logic frame 299 lines (307
+  before), no sprites dropped, colour RAM correct. Camera waits 11.9%: the autopilot route now
+  scrolls further down, so this isn't directly comparable. The status IRQ waits about 1.5 lines to
+  time the blanking.
 * Enemies far from the screen are frozen, not simulated. No game over yet: lives go back to 3.

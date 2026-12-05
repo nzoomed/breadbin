@@ -1,5 +1,5 @@
 # Check that colour RAM matches the level's colour map at the shown position.
-# Runs the autopilot build, stops it at several points and compares all 1000 cells.
+# Runs the autopilot build, stops it at several points and compares every cell of the rows the engine keeps (23 x 40).
 #   .\tests\check_colour.ps1 [-Samples 6]
 param([int]$Samples = 6)
 $ErrorActionPreference = 'Stop'
@@ -42,7 +42,7 @@ try {
         $cmap = Save-Mem $w $c.GetStream() 'cmap.bin' 0xa000 0xbf3f
         $w.WriteLine('x'); $c.Close()
         $wrong = 0; $where = @()
-        for ($r = 0; $r -lt 25; $r++) {
+        for ($r = 0; $r -lt 23; $r++) {
             for ($cc = 0; $cc -lt 40; $cc++) {
                 $got = $col[$r * 40 + $cc] -band 15; $exp = $cmap[($cy + $r) * 160 + $cx + $cc] -band 15
                 if ($got -ne $exp) { $wrong++; if ($where.Count -lt 8) { $where += "r$r c$cc got $got want $exp" } }
