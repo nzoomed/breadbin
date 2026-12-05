@@ -297,9 +297,10 @@ var MapEditor = (function () {
 
     // ---- overlay --------------------------------------------------------------
     // Sprites stand in their tile: bottom of the sprite on the bottom of the tile.
+    // The enemy hitbox (16 wide) starts 4 pixels into its sprite, the player's (12 wide) 6.
     function drawSpriteAt(ctx, img, x, y, alpha) {
         ctx.globalAlpha = alpha || 1;
-        ctx.drawImage(img, x * 16 - 4, (y + 1) * 16 - 21);
+        ctx.drawImage(img, x * 16 - (img === sprites.player ? 6 : 4), (y + 1) * 16 - 21);
         ctx.globalAlpha = 1;
     }
 

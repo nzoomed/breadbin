@@ -58,12 +58,28 @@ in a tile never changes another tile (a shared character is copied first), and c
 end up identical are shared again automatically. The only exception is an animation shared by
 several tiles, which the editor points out.
 
+## Sprites
+
+The **Sprites** tab holds every frame: the player (standing, running A and B, jumping), two frames
+per enemy type, and the squashed enemy shared by all types.
+
+* **Colours to draw with** (keys 1-4): transparent, sprite colour 1, the sprite's own colour and
+  sprite colour 2. Sprite colours 1 and 2 are shared by all sprites (Colours panel); the own colour
+  is set beside the drawing (the player's, or that enemy type's). Pixels are twice as wide as tall.
+* **Flip**, **move** (arrows; what leaves one edge comes back at the other), **Copy/Paste** between
+  frames, **Clear**.
+* **Other frame faintly** shows the frame's partner in its animation behind it, to line them up.
+* **Hitbox** shows the part that touches walls, coins and enemies: 12 x 20 in the middle for the
+  player, 16 x 16 at the bottom for enemies.
+* **In the game** previews the frames as the engine shows them: animated at its speed (a new
+  running or enemy frame every 8 game frames) and mirrored for facing left.
+
 ## Plan
 
 1. Foundation: project files, import, export, checks - **done**
 2. Map editor: paint tiles, place the player start and enemies - **done**
 3. Tile editor: drawing, cell colours and behaviour, animations - **done**
-4. Sprite editor
+4. Sprite editor - **done**
 5. Enemy types, physics and colour panels
 6. Autosave, help text, polish (undo/redo came with step 2)
 
@@ -81,6 +97,8 @@ several tiles, which the editor points out.
 | `editor/js/mapeditor.js` | the map view and its tools |
 | `editor/js/tileops.js` | tile changes: pixels, cells, sharing characters, animations |
 | `editor/js/tileeditor.js` | the tile view |
+| `editor/js/spriteops.js` | sprite frame changes: pixels, flip, move, clear |
+| `editor/js/spriteeditor.js` | the sprite view and its previews |
 
 The project format is described at the top of `levelio.js`. Plain scripts, no modules, so the page
 works when opened from disk.
@@ -96,7 +114,8 @@ through a saved project file), and both must give the assembler's `level.bin` by
 the engine plus the exported level must equal `build\engine.prg`. It also checks that problems are
 caught, that a level too big for memory is refused, the map renders, and the map operations
 (fill, rectangle, the enemy rules, placement warnings) and tile operations (character sharing
-and tidying, hires cells, per-cell behaviour, new/delete tiles, animation frames). Last, it writes `build\editor-edited.prg`:
+and tidying, hires cells, per-cell behaviour, new/delete tiles, animation frames) and sprite
+operations (pixels, flip, move, clear, frames exported to the right place). Last, it writes `build\editor-edited.prg`:
 the test level edited by the editor's code (a brick wall above the start, an extra walker, blinking
-? blocks), to
+? blocks, a hat on the player), to
 play in VICE.

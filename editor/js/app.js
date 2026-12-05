@@ -41,8 +41,9 @@ var Editor = (function () {
     E.changed = function (what) {
         dirty = true;
         version++;
-        if (what === 'colours' || what === 'tiles') MapEditor.rebuild();
+        if (what === 'colours' || what === 'tiles' || what === 'sprites') MapEditor.rebuild();
         TileEditor.refresh(true);
+        SpriteEditor.refresh();
         refreshOverview();
     };
     function step(from, to, verb) {
@@ -55,6 +56,7 @@ var Editor = (function () {
         $('name').value = E.project.name || '';
         MapEditor.load(E.project, true);
         TileEditor.load(E.project);
+        SpriteEditor.load(E.project);
         refreshOverview();
         showUndo();
         E.status(verb + ': ' + s.label + '.', 'ok');
@@ -91,6 +93,7 @@ var Editor = (function () {
         version++;
         MapEditor.load(p, false);
         TileEditor.load(p);
+        SpriteEditor.load(p);
         refreshOverview();
         E.status(msg, 'ok');
     }
@@ -209,33 +212,8 @@ var Editor = (function () {
         $('btn-level').disabled = res.errors.length > 0;
     }
 
-    function showSprites() {
-        var box = $('sprites'), p = E.project;
-        box.innerHTML = '';
-        function add(hexBytes, own, label) {
-            var d = document.createElement('div');
-            d.className = 'sprite';
-            var c = document.createElement('canvas');
-            c.width = 24; c.height = 21;
-            var ctx = c.getContext('2d');
-            ctx.fillStyle = C64.css(p.colours.background);
-            ctx.fillRect(0, 0, 24, 21);
-            Render.drawSprite(ctx, hexBytes, own, p.colours, 0, 0);
-            d.appendChild(c);
-            d.appendChild(document.createTextNode(label));
-            box.appendChild(d);
-        }
-        ['idle', 'run A', 'run B', 'jump'].forEach(function (n, i) { add(p.sprites.player[i], p.colours.player, 'Player: ' + n); });
-        p.enemyTypes.forEach(function (et, i) {
-            (p.sprites.enemies[i] || []).forEach(function (f, k) {
-                add(f, et.colour, 'Enemy ' + (i + 1) + ' (' + LF.BEHAVIOURS[et.behaviour] + ') ' + (k + 1));
-            });
-        });
-        add(p.sprites.squash, p.enemyTypes[0] ? p.enemyTypes[0].colour : 1, 'Squashed');
-    }
-
     function refreshOverview() {
-        showColours(); showCounts(); showChecks(); showSprites();
+        showColours(); showCounts(); showChecks();
     }
 
     // ---- buttons and keys -----------------------------------------------------
@@ -279,7 +257,7 @@ var Editor = (function () {
             var k = e.key.toLowerCase();
             if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.shiftKey) { E.undo(); e.preventDefault(); }
             else if ((e.ctrlKey || e.metaKey) && (k === 'y' || (k === 'z' && e.shiftKey))) { E.redo(); e.preventDefault(); }
-            else if (!e.ctrlKey && !e.metaKey && !e.altKey && (view === 'map' ? MapEditor : TileEditor).key(k)) e.preventDefault();
+            else if (!e.ctrlKey && !e.metaKey && !e.altKey && ({ map: MapEditor, tiles: TileEditor, sprites: SpriteEditor })[view].key(k)) e.preventDefault();
         });
         window.addEventListener('beforeunload', function (e) {
             if (dirty) { e.preventDefault(); e.returnValue = ''; }
@@ -295,6 +273,8 @@ var Editor = (function () {
         });
         $('view-map').hidden = name !== 'map';
         $('view-tiles').hidden = name !== 'tiles';
+        $('view-sprites').hidden = name !== 'sprites';
+        if (name === 'sprites') SpriteEditor.refresh();
         if (name === 'tiles') TileEditor.select(MapEditor.currentTile());
     };
 
@@ -305,6 +285,7 @@ var Editor = (function () {
         });
         MapEditor.init(E);
         TileEditor.init(E);
+        SpriteEditor.init(E);
         wire();
         showUndo();
         if (window.EXAMPLE_LEVEL_B64) {

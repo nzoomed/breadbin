@@ -12,6 +12,7 @@
 <script src="../../editor/js/render.js"></script>
 <script src="../../editor/js/mapops.js"></script>
 <script src="../../editor/js/tileops.js"></script>
+<script src="../../editor/js/spriteops.js"></script>
 <script src="../../editor/generated/engine.js"></script>
 <script src="../../editor/generated/example.js"></script>
 <!-- written by tests/editor_roundtrip.ps1: build\engine.prg from the assembler build -->
@@ -222,6 +223,34 @@
         log(mv && synced && !!refuse && q.anims.length === 0 && exportsCleanly(q), 'frames: move, delete (2 at least), stop animating');
     });
 
+    // ---- sprites (spriteops.js) ----
+    attempt('sprite pixels', function () {
+        var h = p.sprites.player[0], keep = h.substr(126, 2);
+        var a = SpriteOps.setPixel(h, 11, 20, 3), b = SpriteOps.setPixel(a, 0, 0, 2);
+        log(SpriteOps.pixel(b, 11, 20) === 3 && SpriteOps.pixel(b, 0, 0) === 2 && b.length === 128 && b.substr(126, 2) === keep &&
+            SpriteOps.setPixel(b, 0, 0, 2) === b, 'sprite pixels: set, read, unused 64th byte kept');
+    });
+    attempt('flip, move and clear', function () {
+        var h = p.sprites.enemies[0][0];
+        var twice = SpriteOps.flip(SpriteOps.flip(h)) === h;
+        var mirrored = SpriteOps.pixel(SpriteOps.flip(h), 0, 10) === SpriteOps.pixel(h, 11, 10);
+        var round = SpriteOps.shift(SpriteOps.shift(h, 3, -5), -3, 5) === h;
+        var moved = SpriteOps.pixel(SpriteOps.shift(h, 1, 1), 5, 12) === SpriteOps.pixel(h, 4, 11);
+        var c = SpriteOps.clear(h), empty = true;
+        for (var y = 0; y < 21; y++) for (var x = 0; x < 12; x++) if (SpriteOps.pixel(c, x, y)) empty = false;
+        log(twice && mirrored && round && moved && empty, 'flip, move (wrapping round) and clear');
+    });
+    attempt('sprite frames by ref', function () {
+        var q = fresh(), l = SpriteOps.list(q);
+        var r = { kind: 'enemy', t: 2, f: 1 };
+        SpriteOps.set(q, r, SpriteOps.clear(SpriteOps.get(q, r)));
+        SpriteOps.setOwnColour(q, r, 13);
+        var out = LevelIO.exportLevel(q), back = LevelIO.importLevel(out);
+        log(l.length === 4 + q.enemyTypes.length * 2 + 1 && back.sprites.enemies[2][1] === SpriteOps.get(q, r) &&
+            back.enemyTypes[2].colour === 13 && back.sprites.enemies[2][0] === p.sprites.enemies[2][0],
+            'sprite frames by ref: ' + l.length + ' frames listed, a change exports to the right place');
+    });
+
     // An edited level to try in VICE (written to build\editor-edited.prg by the script):
     // a brick wall above the start, a walker next to the player, the start one tile right.
     attempt('edited game', function () {
@@ -237,6 +266,12 @@
                     if ((k & 1 ? x < 6 : x > 0) && (k & 2 ? y < 6 : y > 1)) TileOps.setPixel(q, 5, k, 1, x, y, 0);
         q.anims[a].delay = 25;
         TileOps.tidy(q);
+        // the player wears a light red (sprite colour 2) hat in every frame
+        for (var i = 0; i < 4; i++) {
+            var h = q.sprites.player[i];
+            for (var x = 3; x < 9; x++) { h = SpriteOps.setPixel(h, x, 0, 3); h = SpriteOps.setPixel(h, x, 1, 3); }
+            q.sprites.player[i] = h;
+        }
         var g = LevelIO.buildGame(engine, LevelIO.exportLevel(q)), s = '';
         for (var i = 0; i < g.length; i++) s += String.fromCharCode(g[i]);
         document.getElementById('game').textContent = btoa(s);

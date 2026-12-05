@@ -139,3 +139,17 @@ footer.ok { color: #8bd49b; }
 .frame.selected { outline: 2px solid #6f9bff; outline-offset: 1px; background: #2f3d5c; }
 .anim-buttons { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 .speed input { width: 60px; padding: 2px 4px; background: #1e1f22; border: 1px solid #45474e; border-radius: 4px; }
+
+/* ---- sprite view ---- */
+.spr-list-box { width: 250px; flex-shrink: 0; }
+.spr-group { font-size: 12px; color: #c7c9ce; margin: 10px 0 4px; }
+.spr-group:first-child { margin-top: 0; }
+.spr-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.spr-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px; font-size: 11px; line-height: 1.2; width: 58px; }
+.spr-item canvas { width: 48px; height: 42px; image-rendering: pixelated; }
+.spr-item.selected { outline: 2px solid #6f9bff; outline-offset: 1px; background: #2f3d5c; }
+#spr-canvas { display: block; width: 384px; height: 336px; cursor: crosshair; border: 1px solid #45474e; }
+.tile-draw .row-buttons label { display: flex; align-items: center; gap: 4px; color: #c7c9ce; font-size: 13px; }
+.spr-preview { display: flex; gap: 12px; flex-wrap: wrap; }
+.pv { text-align: center; font-size: 12px; color: #9a9ca3; }
+.pv canvas { display: block; width: 72px; height: 63px; image-rendering: pixelated; border: 1px solid #45474e; margin-bottom: 3px; }
