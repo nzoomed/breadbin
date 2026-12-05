@@ -44,7 +44,8 @@ LF_OFS_ENEMY    = 34    ; -> enemy sprite frames: NUM_ETYPES x 2 x 64 bytes
                         ;    (2 animation frames per type, facing right)
 LF_OFS_SQUASH   = 36    ; -> squashed enemy: 64 bytes
 LF_OFS_PHYSICS  = 38    ; -> player physics (PH_* below)
-LF_HEADER_SIZE  = 40
+LF_OFS_ANIMS    = 40    ; -> animated characters (AN_* below); 0 = none
+LF_HEADER_SIZE  = 42
 
 ; physics block (velocities in 1/256 pixel per frame, signed 16-bit)
 PH_ACCEL        = 0
@@ -60,6 +61,17 @@ PH_JUMPBUF      = 17    ; 1 byte: frames a jump press is remembered before landi
 PH_SIZE         = 18
 
 MAX_ETYPES      = 4     ; enemy sprite memory holds 4 types x 2 frames (+ mirrored)
+
+; animated characters: a count byte (0-MAX_ANIMS), then for each animation
+; a 4-byte entry followed by its frames: NUM_FRAMES x NUM_CHARS x 8 bytes
+; (the characters of frame 0, then of frame 1, ...)
+AN_FIRST_CHAR   = 0     ; first character of the run
+AN_NUM_CHARS    = 1     ; characters in the run, 1-AN_MAX_CHARS
+AN_NUM_FRAMES   = 2     ; frames, 2-255
+AN_DELAY        = 3     ; game frames per animation frame, 1-255
+AN_ENTRY        = 4
+MAX_ANIMS       = 8
+AN_MAX_CHARS    = 8     ; 64 bytes per frame
 
 ; enemy type flags
 ET_GRAV         = 1     ; falls, lands on solid ground and platforms

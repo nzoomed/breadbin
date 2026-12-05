@@ -14,7 +14,7 @@ prebuilt engine and append its level block. The engine and the level together mu
 All 16-bit values are little-endian. Offsets are counted from the start of the block.
 The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is a complete example.
 
-## Header (40 bytes)
+## Header (42 bytes)
 
 | Offset | Size | Meaning |
 |---|---|---|
@@ -46,6 +46,7 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 34 | 2 | offset of the enemy sprite frames |
 | 36 | 2 | offset of the squashed-enemy sprite frame |
 | 38 | 2 | offset of the physics block |
+| 40 | 2 | offset of the animated characters, or 0 for none |
 
 If the block doesn't start with `"LVL"` and version 1, the engine stops with a red border.
 
@@ -99,6 +100,23 @@ The 16x16 hitbox is the bottom middle of the sprite (5 empty rows on top).
 | 16 | 1 | coyote time: frames a jump still works after leaving a ledge | 6 |
 | 17 | 1 | jump buffer: frames a jump press is remembered before landing | 6 |
 
+**Animated characters**: a count byte (0-8), then for each animation a 4-byte entry followed
+directly by its frames:
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 1 | first character of the run |
+| 1 | 1 | number of characters in the run, 1-8 |
+| 2 | 1 | number of frames, 2-255 |
+| 3 | 1 | game frames per animation frame, 1-255 (50 = one second) |
+| 4 | frames x characters x 8 | the characters of frame 0, then of frame 1, ... |
+
+Every copy of those characters on screen changes at once, so an animation costs the same however
+much of the screen uses it. The engine copies a due frame into the character set in the bottom
+border, on frames without colour RAM work, so a frame can show up to a frame or so late.
+Frame 0 should match the characters in the character set, which are shown until the first change.
+The test level spins its coins: characters 11-14, 4 frames, a new one every 6 game frames.
+
 ## Not in version 1 yet
 
-Animated tiles, the status panel, music, several levels per game, and maps of other sizes.
+The status panel, music, several levels per game, and maps of other sizes.

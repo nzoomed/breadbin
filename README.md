@@ -41,11 +41,12 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/hud.inc` | status bar (lives, coins, score) drawn into 7 sprites |
 | `src/mux.inc` | sprite multiplexer and the raster IRQ chain (flip, sprite reuse, status bar) |
 | `src/enemies.inc` | enemy behaviours, stomp and damage |
+| `src/anim.inc` | animated characters: timers, and copying frames into the character set |
 | `src/level.inc` | reads the level block at start-up: colours, physics, enemy types, characters, sprites |
-| `src/level_format.inc` | the level block layout: header offsets, physics, enemy flags, character behaviour bits |
+| `src/level_format.inc` | the level block layout: header offsets, physics, enemy flags, character behaviour bits, animations |
 | `src/engine.inc` | memory map, screen layout, enemy and camera settings |
 | `src/font.inc` | status-bar font, drawn as text |
-| `levels/test/level.s` | the test level: colours, characters, tiles, map, enemies, sprite frames, physics |
+| `levels/test/level.s` | the test level: colours, characters, tiles, map, enemies, sprite frames, physics, coin animation |
 | `levels/level.cfg` | linker config that turns a level source into a level block |
 
 The game file is the engine with a **level block** appended: `engine.prg = engine + level.bin`.
@@ -101,6 +102,12 @@ never needs the engine rebuilt. The format is described in [docs/level-format.md
 with whatever time is left, until the next flip starts. Frames with no colour work also prepare
 before the logic, so a finished screen can be used in the same frame. Frames that shift colour RAM
 are the busiest, so enemy moves are held back from them and the next frame catches up.
+
+**Animated characters**
+* A level can list up to 8 runs of characters with frames (waterfalls, water, spinning coins). The
+  engine copies a due frame into the character set right after the flip, on frames without colour
+  RAM work, so every copy on screen changes at once and the cost doesn't depend on how many there are.
+
 ## Measured (VICE, PAL, autopilot run through the level with 9 enemies)
 
 * 20,374 frames: **18 missed frames** (0.09%). Respawns redraw the whole screen and are counted apart.
@@ -129,4 +136,5 @@ are the busiest, so enemy moves are held back from them and the next frame catch
   before), no sprites dropped, colour RAM correct. Camera waits 11.9%: the autopilot route now
   scrolls further down, so this isn't directly comparable. The status IRQ waits about 1.5 lines to
   time the blanking.
+* With the spinning coins (animated characters): 1 missed frame in 10,805, worst logic frame 302 lines.
 * Enemies far from the screen are frozen, not simulated. No game over yet: lives go back to 3.

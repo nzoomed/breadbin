@@ -267,6 +267,7 @@ start:
         sta $dd00
 
         jsr level_init          ; colours, physics, enemy types from the level
+        jsr anims_init
         jsr init_charset
         jsr expand_level
         jsr init_sprites
@@ -352,6 +353,7 @@ main_loop:
         lda #5
         sta $d020
 .endif
+        jsr anims_copy          ; animated characters (the beam is in the border)
         jsr prep_early
 
         ; --- game logic ----------------------------------------------------
@@ -361,6 +363,7 @@ main_loop:
         sta $d020
 .endif
         inc anim_tick
+        jsr anims_tick
 .ifdef DEBUG
         lda cam_reset
         bne :+
@@ -1799,6 +1802,7 @@ init_charset:
 .include "mux.inc"
 .include "hud.inc"
 .include "level.inc"
+.include "anim.inc"
 
 ; ---------------------------------------------------------------------------
 .segment "RODATA"

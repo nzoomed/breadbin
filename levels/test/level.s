@@ -35,6 +35,7 @@ start:
         .word enemy_frames - start
         .word squash_frame - start
         .word physics - start
+        .word anims - start
         .assert * - start = LF_HEADER_SIZE, error, "header size does not match the format"
 
 ; --- player physics (velocities in 1/256 pixel per frame) -----------------
@@ -143,6 +144,68 @@ charset_data:
         CROW "...."
         CROW "...."
 charset_end:
+
+; --- animated characters ------------------------------------------------------
+; 4 pixels (one character row) from position o of an 8-pixel string
+.macro CROW8 s, o
+        .assert .strlen(s) = 8, error, "row must be 8 pixels"
+        .local v0, v1, v2, v3
+        v0 = .strat(s, o)
+        v1 = .strat(s, o + 1)
+        v2 = .strat(s, o + 2)
+        v3 = .strat(s, o + 3)
+        .byte ((v0 = 'b') + (v0 = 'g') * 2 + (v0 = 'Y') * 3) << 6 | ((v1 = 'b') + (v1 = 'g') * 2 + (v1 = 'Y') * 3) << 4 | ((v2 = 'b') + (v2 = 'g') * 2 + (v2 = 'Y') * 3) << 2 | ((v3 = 'b') + (v3 = 'g') * 2 + (v3 = 'Y') * 3)
+.endmacro
+
+; One frame of a 2x2-character tile drawn as 16 rows of 8 pixels:
+; emits top-left, top-right, bottom-left, bottom-right (8 bytes each)
+.macro TILE16 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15
+        CROW8 r0, 0
+        CROW8 r1, 0
+        CROW8 r2, 0
+        CROW8 r3, 0
+        CROW8 r4, 0
+        CROW8 r5, 0
+        CROW8 r6, 0
+        CROW8 r7, 0
+        CROW8 r0, 4
+        CROW8 r1, 4
+        CROW8 r2, 4
+        CROW8 r3, 4
+        CROW8 r4, 4
+        CROW8 r5, 4
+        CROW8 r6, 4
+        CROW8 r7, 4
+        CROW8 r8, 0
+        CROW8 r9, 0
+        CROW8 r10, 0
+        CROW8 r11, 0
+        CROW8 r12, 0
+        CROW8 r13, 0
+        CROW8 r14, 0
+        CROW8 r15, 0
+        CROW8 r8, 4
+        CROW8 r9, 4
+        CROW8 r10, 4
+        CROW8 r11, 4
+        CROW8 r12, 4
+        CROW8 r13, 4
+        CROW8 r14, 4
+        CROW8 r15, 4
+.endmacro
+
+anims:
+        .byte 1                 ; one animation
+        ; spinning coin: characters 11-14, 4 frames, a new frame every 6 game frames
+        .byte 11, 4, 4, 6
+        ; frame 0: face on (the same as characters 11-14 above)
+        TILE16 "........", "........", "...bb...", "..bYYb..", ".bYYYYb.", ".bYgYYb.", ".bYgYYb.", ".bYgYYb.", ".bYgYYb.", ".bYgYYb.", ".bYYYYb.", "..bYYb..", "...bb...", "........", "........", "........"
+        ; frame 1: turning
+        TILE16 "........", "........", "...bb...", "..bYYb..", "..bYYb..", "..bgYb..", "..bgYb..", "..bgYb..", "..bgYb..", "..bgYb..", "..bYYb..", "..bYYb..", "...bb...", "........", "........", "........"
+        ; frame 2: edge on
+        TILE16 "........", "........", "...bb...", "...bg...", "...bg...", "...bg...", "...bg...", "...bg...", "...bg...", "...bg...", "...bg...", "...bg...", "...bb...", "........", "........", "........"
+        ; frame 3: turning back
+        TILE16 "........", "........", "...bb...", "..bYYb..", "..bYYb..", "..bgYb..", "..bgYb..", "..bgYb..", "..bgYb..", "..bgYb..", "..bYYb..", "..bYYb..", "...bb...", "........", "........", "........"
 
 ; What each character does (ATTR_* in level_format.inc); characters not listed are empty
 char_attr:
