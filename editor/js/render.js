@@ -55,6 +55,20 @@ var Render = (function () {
         });
     }
 
+    // One tile in a given animation frame, as a 16x16 canvas (uses TileOps).
+    function tileCanvasAt(p, t, frame) {
+        var c = document.createElement('canvas');
+        c.width = 16; c.height = 16;
+        var ctx = c.getContext('2d'), img = ctx.createImageData(16, 16), tl = p.tiles[t];
+        for (var k = 0; k < 4; k++) {
+            var cp = charPixels(TileOps.cellBytes(p, t, k, frame), tl.colours[k], p.colours);
+            var ox = (k & 1) * 8, oy = (k >> 1) * 8;
+            for (var i = 0; i < 64; i++) plot(img, ox + (i & 7), oy + (i >> 3), cp[i]);
+        }
+        ctx.putImageData(img, 0, 0);
+        return c;
+    }
+
     // The whole map onto a canvas, one canvas pixel per C64 pixel.
     // tiles: from tileCanvases (made here if not given).
     function drawMap(canvas, p, tiles) {
@@ -100,6 +114,6 @@ var Render = (function () {
 
     return {
         charPixels: charPixels, tilePixels: tilePixels, tileCanvases: tileCanvases,
-        drawMap: drawMap, drawTile: drawTile, drawSprite: drawSprite, spriteCanvas: spriteCanvas
+        drawMap: drawMap, drawTile: drawTile, drawSprite: drawSprite, spriteCanvas: spriteCanvas, tileCanvasAt: tileCanvasAt
     };
 })();

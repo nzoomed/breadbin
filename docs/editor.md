@@ -9,6 +9,10 @@ which it opens as the example. Rebuild after changing the engine so the editor u
 
 ## Files
 
+* **New level** starts an empty map with ground along the bottom, using the example's tiles,
+  sprites and settings. **Help** (F1) explains everything; it opens by itself the first time.
+* Your work is kept in the browser after every change (the title shows • until it is saved to a
+  file) and is back when the editor is opened again. **Save project** (Ctrl+S) makes the real copy.
 * **Open example** opens the test level. **Import level.bin** reads any level block made by the
   assembler build.
 * **Save project** saves everything as a `.c64proj` file (JSON, readable, one map row per line);
@@ -35,6 +39,7 @@ which it opens as the example. Rebuild after changing the engine so the editor u
 * **Undo / Redo** (Ctrl+Z, Ctrl+Y) cover every change, 200 steps back.
 * **Screen size** shows a dashed frame of what fits on the C64 screen (38 x 22 characters) around
   the mouse.
+* **Animate** plays animated tiles on the map at game speed.
 * A level can have 16 enemies. The line above the map says what is under the mouse.
 
 ## Tiles
@@ -97,7 +102,7 @@ per enemy type, and the squashed enemy shared by all types.
 3. Tile editor: drawing, cell colours and behaviour, animations - **done**
 4. Sprite editor - **done**
 5. Settings: player movement, enemy types, coins - **done**
-6. Autosave, help text, polish (undo/redo came with step 2)
+6. Autosave, help text, polish (undo/redo came with step 2) - **done**
 
 ## Code
 
@@ -117,6 +122,7 @@ per enemy type, and the squashed enemy shared by all types.
 | `editor/js/spriteeditor.js` | the sprite view and its previews |
 | `editor/js/settingsops.js` | presets, the jump simulation, enemy types, coin leftover, settings warnings |
 | `editor/js/settingseditor.js` | the settings view |
+| `editor/js/help.js` | the built-in help (Help button, F1) |
 
 The project format is described at the top of `levelio.js`. Plain scripts, no modules, so the page
 works when opened from disk.
@@ -137,4 +143,4 @@ operations (pixels, flip, move, clear, frames exported to the right place) and s
 jump simulation against a hand calculation, presets, warnings, adding and removing enemy types). Last, it writes `build\editor-edited.prg`:
 the test level edited by the editor's code (a brick wall above the start, an extra walker, blinking
 ? blocks, a hat on the player, floaty physics, fast yellow walkers, coins that leave a speck), to
-play in VICE.
+play in VICE. Finally it opens `editor\index.html` itself and checks that every script ran.

@@ -16,11 +16,52 @@ var Editor = (function () {
     }
     var engine = window.ENGINE_PRG_B64 ? b64bytes(window.ENGINE_PRG_B64) : null;
 
+    // A message in the bar at the bottom; it fades after a while (errors stay longer).
+    var statusTimer = null;
     E.status = function (msg, kind) {
         var f = $('status');
         f.textContent = msg;
         f.className = kind || '';
+        clearTimeout(statusTimer);
+        statusTimer = setTimeout(function () { f.textContent = ''; f.className = ''; }, kind === 'error' ? 15000 : 8000);
     };
+
+    // ---- autosave ---------------------------------------------------------------
+    // The project is kept in the browser's storage after every change, so closing
+    // the page loses nothing. It is put back when the editor opens.
+    var AUTOSAVE_KEY = 'c64-level-editor-autosave';
+    var autosaveTimer = null, autosaveOk = true;
+    function autosaveNow() {
+        clearTimeout(autosaveTimer);
+        autosaveTimer = null;
+        try {
+            localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ savedAt: Date.now(), dirty: dirty, project: E.project }));
+            if (!autosaveOk) E.status('Your work is being kept in the browser again.', 'ok');
+            autosaveOk = true;
+        } catch (e) {
+            if (autosaveOk) E.status('The browser would not keep a copy of your work (' + e.name + '). Save the project to a file.', 'error');
+            autosaveOk = false;
+        }
+    }
+    function scheduleAutosave() {
+        if (!autosaveTimer) autosaveTimer = setTimeout(autosaveNow, 400);
+    }
+    function readAutosave() {
+        try {
+            var s = JSON.parse(localStorage.getItem(AUTOSAVE_KEY));
+            if (s && s.project && s.project.map && LevelIO.check(s.project).errors.length === 0) return s;
+        } catch (e) { /* nothing kept, or unreadable: start fresh */ }
+        return null;
+    }
+
+    function markDirty() {
+        dirty = true;
+        showTitle();
+        scheduleAutosave();
+    }
+    function showTitle() {
+        document.title = (dirty ? '• ' : '') + (E.project && E.project.name || 'level') + ' - C64 Level Editor';
+    }
 
     // ---- undo -----------------------------------------------------------------
     // Call before changing the project; label says what the change is.
@@ -39,7 +80,7 @@ var Editor = (function () {
     var version = 0;
     E.version = function () { return version; };   // counts changes, so views can tell they're stale
     E.changed = function (what) {
-        dirty = true;
+        markDirty();
         version++;
         if (what === 'colours' || what === 'tiles' || what === 'sprites') MapEditor.rebuild();
         TileEditor.refresh(true);
@@ -52,7 +93,7 @@ var Editor = (function () {
         if (!s) return;
         to.push({ label: s.label, state: JSON.stringify(E.project) });
         E.project = JSON.parse(s.state);
-        dirty = true;
+        markDirty();
         version++;
         $('name').value = E.project.name || '';
         MapEditor.load(E.project, true);
@@ -86,9 +127,12 @@ var Editor = (function () {
         return (E.project.name || 'level').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') || 'level';
     }
 
-    function setProject(p, msg) {
+    // wasDirty: the project has changes not saved to a file (a restored autosave)
+    function setProject(p, msg, wasDirty) {
         E.project = p;
-        dirty = false;
+        dirty = !!wasDirty;
+        showTitle();
+        autosaveNow();
         undoStack = []; redoStack = [];
         showUndo();
         $('name').value = p.name || '';
@@ -110,8 +154,22 @@ var Editor = (function () {
         setProject(LevelIO.importLevel(b64bytes(window.EXAMPLE_LEVEL_B64), 'Test level'), 'Opened the example level.');
     }
 
+    // A new level: the example's tiles, sprites and settings with an empty map:
+    // sky, and ground along the bottom (grass on dirt). No enemies.
+    function newLevel() {
+        if (!window.EXAMPLE_LEVEL_B64 || !confirmDiscard()) return;
+        var p = LevelIO.importLevel(b64bytes(window.EXAMPLE_LEVEL_B64), 'New level');
+        var w = p.map.width, h = p.map.height;
+        p.map.rows = [];
+        for (var y = 0; y < h; y++) p.map.rows.push(new Array(w).fill(y === h - 3 ? 2 : y > h - 3 ? 3 : 0));
+        p.objects = [];
+        p.start = { x: 2, y: h - 4 };
+        setProject(p, 'A new level: draw the map, then add enemies with the Enemies tool.');
+    }
+
     function confirmDiscard() {
-        return !dirty || confirm('Your changes to "' + E.project.name + '" are not saved. Open another level anyway?');
+        return !dirty || confirm('Your changes to "' + E.project.name + '" are not saved to a file. ' +
+            'Opening another level replaces them. Open it anyway?');
     }
 
     function readFile(input, asText, then) {
@@ -220,7 +278,16 @@ var Editor = (function () {
     }
 
     // ---- buttons and keys -----------------------------------------------------
+    function saveProject() {
+        download(fileBase() + '.c64proj', Project.save(E.project), 'application/json');
+        dirty = false;
+        showTitle();
+        autosaveNow();
+        E.status('Saved ' + fileBase() + '.c64proj (look in your Downloads folder).', 'ok');
+    }
+
     function wire() {
+        $('btn-new').onclick = newLevel;
         $('btn-example').onclick = openExample;
         $('btn-open').onclick = function () { if (confirmDiscard()) $('file-project').click(); };
         $('btn-import').onclick = function () { if (confirmDiscard()) $('file-level').click(); };
@@ -232,11 +299,7 @@ var Editor = (function () {
                 setProject(LevelIO.importLevel(new Uint8Array(buf), name.replace(/\.[^.]*$/, '')), 'Imported ' + name + '.');
             });
         };
-        $('btn-save').onclick = function () {
-            download(fileBase() + '.c64proj', Project.save(E.project), 'application/json');
-            dirty = false;
-            E.status('Saved ' + fileBase() + '.c64proj (look in your Downloads folder).', 'ok');
-        };
+        $('btn-save').onclick = saveProject;
         $('btn-game').onclick = function () {
             try {
                 var game = LevelIO.buildGame(engine, LevelIO.exportLevel(E.project));
@@ -253,17 +316,23 @@ var Editor = (function () {
         };
         $('btn-undo').onclick = E.undo;
         $('btn-redo').onclick = E.redo;
-        $('name').oninput = function () { E.project.name = this.value; dirty = true; };
+        $('btn-help').onclick = function () { Help.toggle(); };
+        $('name').oninput = function () { E.project.name = this.value; markDirty(); };
         document.addEventListener('keydown', function (e) {
-            var tag = (e.target.tagName || '').toLowerCase();
-            if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
             var k = e.key.toLowerCase();
+            if ((e.ctrlKey || e.metaKey) && k === 's') { saveProject(); e.preventDefault(); return; }
+            if (k === 'escape' && Help.isOpen()) { Help.toggle(false); e.preventDefault(); return; }
+            if (k === 'f1') { Help.toggle(); e.preventDefault(); return; }
+            var tag = (e.target.tagName || '').toLowerCase();
+            if (tag === 'input' || tag === 'select' || tag === 'textarea' || Help.isOpen()) return;
             if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.shiftKey) { E.undo(); e.preventDefault(); }
             else if ((e.ctrlKey || e.metaKey) && (k === 'y' || (k === 'z' && e.shiftKey))) { E.redo(); e.preventDefault(); }
             else if (!e.ctrlKey && !e.metaKey && !e.altKey && ({ map: MapEditor, tiles: TileEditor, sprites: SpriteEditor, settings: SettingsEditor })[view].key(k)) e.preventDefault();
         });
+        // Work is kept in the browser after every change; warn only if that failed.
         window.addEventListener('beforeunload', function (e) {
-            if (dirty) { e.preventDefault(); e.returnValue = ''; }
+            if (autosaveTimer) autosaveNow();
+            if (dirty && !autosaveOk) { e.preventDefault(); e.returnValue = ''; }
         });
     }
 
@@ -294,15 +363,25 @@ var Editor = (function () {
         SettingsEditor.init(E);
         wire();
         showUndo();
-        if (window.EXAMPLE_LEVEL_B64) {
+        var kept = readAutosave();
+        if (kept) {
+            var when = new Date(kept.savedAt);
+            setProject(kept.project, 'Welcome back: "' + (kept.project.name || 'level') + '" is as you left it (' +
+                when.toLocaleDateString() + ' ' + when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ').', kept.dirty);
+            if (!engine) E.status('The engine is missing: run .\\build.ps1 once, then reload this page.', 'error');
+        } else if (window.EXAMPLE_LEVEL_B64) {
             openExample();
             if (!engine) E.status('The engine is missing: run .\\build.ps1 once, then reload this page.', 'error');
+            else if (!localStorage.getItem('c64-level-editor-seen-help')) {
+                try { localStorage.setItem('c64-level-editor-seen-help', '1'); } catch (e) { /* fine */ }
+                Help.toggle(true);
+            }
         } else {
             document.querySelector('.work').innerHTML =
                 '<p class="hint" style="margin-top:20px">Run <b>.\\build.ps1</b> in the project folder once, then reload this page. ' +
                 'It makes editor\\generated\\, which holds the engine and the example level.</p>';
             E.status('The engine and the example level are missing.', 'error');
-            ['btn-example', 'btn-open', 'btn-import', 'btn-save', 'btn-game', 'btn-level'].forEach(function (id) { $(id).disabled = true; });
+            ['btn-new', 'btn-example', 'btn-open', 'btn-import', 'btn-save', 'btn-game', 'btn-level'].forEach(function (id) { $(id).disabled = true; });
         }
     }
 

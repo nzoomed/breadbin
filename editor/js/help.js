@@ -1,0 +1,89 @@
+// help.js - the built-in help (the Help button, F1; Esc closes it).
+var Help = (function () {
+    'use strict';
+    var HTML = [
+        '<h2>Getting started</h2>',
+        '<ol>',
+        '<li><b>New level</b> gives you an empty map with ground along the bottom; <b>Open example</b> opens the test level.',
+        '<li>Draw your tiles in <b>Tiles</b>, paint them onto the map in <b>Map</b>, and place the player start and enemies there.',
+        '<li>Draw the player and enemies in <b>Sprites</b>; decide how they move in <b>Settings</b>.',
+        '<li><b>Export game.prg</b> and drop the file onto VICE (or put it on a disk for a real C64) to play.',
+        '</ol>',
+        '<p>Your work is kept in this browser after every change, so closing the page loses nothing; it is back when you',
+        'open the editor again. To keep a copy for good, or to move it to another computer, use <b>Save project</b>',
+        '(Ctrl+S). It goes to your Downloads folder.</p>',
+
+        '<h2>The C64’s rules, and how the editor keeps to them</h2>',
+        '<ul>',
+        '<li><b>16 colours.</b> The background, shared colour 1 and shared colour 2 are the same everywhere on the map.',
+        'On top of those, every 8x8 cell of a tile has one colour of its own, from the first 8 (black to yellow).',
+        'Use the shared colours for what appears everywhere (outlines, grass, shading) and the cell colour for the rest.',
+        '<li><b>Multicolour or hires.</b> A multicolour cell has wide pixels (4 across) and can use all four colours.',
+        'A hires cell has thin pixels (8 across) but only the background and its own colour.',
+        '<li><b>256 characters.</b> Tiles are built from 8x8 characters, and a level has room for 256. The editor shares',
+        'identical ones between tiles for you; the count is shown in Tiles.',
+        '<li><b>Sprites</b> have three colours: their own, and sprite colours 1 and 2, shared by every sprite.',
+        'Their pixels are wide too (12 across, 21 down).',
+        '<li><b>Memory.</b> The level must fit next to the engine; the Memory bar shows how much is left.',
+        'Animation frames and characters use the most.',
+        '<li><b>Limits:</b> a map of 80 x 25 tiles, 16 enemies, 4 enemy types, 8 animations.',
+        '</ul>',
+
+        '<h2>Map</h2>',
+        '<table>',
+        '<tr><td>B</td><td>Paint</td><td>drag to paint; right-click picks up the tile under the mouse</td></tr>',
+        '<tr><td>F</td><td>Fill</td><td>fills the connected area of the same tile</td></tr>',
+        '<tr><td>R</td><td>Rectangle</td><td>drag out a rectangle</td></tr>',
+        '<tr><td>I</td><td>Pick</td><td>click a tile on the map to paint with it</td></tr>',
+        '<tr><td>P</td><td>Player start</td><td>click or drag</td></tr>',
+        '<tr><td>E</td><td>Enemies</td><td>click to place the chosen type, drag to move, right-click to remove</td></tr>',
+        '</table>',
+        '<p>The dashed frame shows how much fits on one C64 screen. Double-click a tile on the right to draw it.</p>',
+
+        '<h2>Tiles</h2>',
+        '<p>Keys 1-4 choose background, shared colour 1, shared colour 2 or the cell colour; the right mouse button draws',
+        'background. Each cell has its own colour, mode and behaviour: <i>empty</i>, <i>solid</i>, <i>platform</i> (you can',
+        'jump up through it and stand on it) or <i>coin</i>. <b>Animate this tile</b> adds frames; the preview plays at',
+        'game speed, and so does the map.</p>',
+
+        '<h2>Sprites</h2>',
+        '<p>Keys 1-4 choose transparent, sprite colour 1, the own colour or sprite colour 2. The faint picture behind is',
+        'the other frame of the animation; the dashed box is the hitbox, the part that touches walls and enemies.',
+        'Draw everything facing right: the game mirrors it.</p>',
+
+        '<h2>Settings</h2>',
+        '<p>Move the sliders and watch the jump picture: it shows exactly how high and far the player can jump.',
+        'Not sure? Pick a preset under <b>Start from</b> and adjust from there.</p>',
+
+        '<h2>Keys everywhere</h2>',
+        '<table>',
+        '<tr><td>Ctrl+Z</td><td>Undo</td><td>200 steps back</td></tr>',
+        '<tr><td>Ctrl+Y</td><td>Redo</td><td></td></tr>',
+        '<tr><td>Ctrl+S</td><td>Save project</td><td></td></tr>',
+        '<tr><td>F1</td><td>Help</td><td>Esc closes it</td></tr>',
+        '</table>',
+
+        '<h2>Problems</h2>',
+        '<p>The list on the left checks the level all the time. <span class="err">Red</span> problems stop the export;',
+        '<span class="warn">yellow</span> ones are warnings (the game works, but maybe not as you want).</p>'
+    ].join('\n');
+
+    var box = null;
+    function build() {
+        box = document.createElement('div');
+        box.id = 'help';
+        box.className = 'help';
+        box.hidden = true;
+        box.innerHTML = '<div class="help-panel" role="dialog" aria-label="Help"><div class="help-head"><h1>How to use the editor</h1>' +
+            '<button id="help-close" title="Close (Esc)">Close</button></div><div class="help-body">' + HTML + '</div></div>';
+        document.body.appendChild(box);
+        box.addEventListener('mousedown', function (e) { if (e.target === box) toggle(false); });
+        document.getElementById('help-close').onclick = function () { toggle(false); };
+    }
+    function toggle(show) {
+        if (!box) build();
+        box.hidden = show === undefined ? !box.hidden : !show;
+    }
+    function isOpen() { return !!box && !box.hidden; }
+    return { toggle: toggle, isOpen: isOpen };
+})();

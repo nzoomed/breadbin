@@ -10,12 +10,14 @@
   <h1>C64 Level Editor</h1>
   <label class="name">Level name <input id="name" type="text" spellcheck="false"></label>
   <div class="actions">
+    <button id="btn-new" title="Start a level with an empty map (the example's tiles and sprites)">New level</button>
     <button id="btn-example" title="Open the test level that comes with the engine">Open example</button>
     <button id="btn-open" title="Open a project file (.c64proj)">Open project…</button>
     <button id="btn-import" title="Read a level block (level.bin) made by the assembler build">Import level.bin…</button>
     <button id="btn-save" title="Save everything as a project file">Save project</button>
     <button id="btn-game" class="primary" title="Make a game file to drop into VICE">Export game.prg</button>
     <button id="btn-level" title="Only the level block, for the assembler build">Export level.bin</button>
+    <button id="btn-help" title="How to use the editor (F1)">Help</button>
   </div>
   <input id="file-project" type="file" accept=".c64proj,.json" hidden>
   <input id="file-level" type="file" accept=".bin" hidden>
@@ -63,6 +65,7 @@
           <select id="zoom"><option value="1">1x</option><option value="2" selected>2x</option><option value="3">3x</option></select>
         </label>
         <label title="A dashed frame shows how much of the map fits on the C64 screen"><input id="show-screen" type="checkbox" checked> Screen size</label>
+        <label title="Play animated tiles on the map at game speed"><input id="animate" type="checkbox" checked> Animate</label>
       </div>
       <div class="infobar"><span id="tool-help"></span><span id="map-info"></span></div>
       <div class="map-row">
@@ -190,6 +193,7 @@
 <script src="js/levelio.js"></script>
 <script src="js/project.js"></script>
 <script src="js/render.js"></script>
+<script src="js/help.js"></script>
 <script src="js/mapops.js"></script>
 <script src="js/tileops.js"></script>
 <script src="js/spriteops.js"></script>

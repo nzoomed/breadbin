@@ -33,3 +33,10 @@ if ($g.Success) {
     'Wrote build\editor-edited.prg (an edited test level: brick wall above the start, an extra walker, blinking ? blocks, a hat on the player, floaty physics, fast yellow walkers)'
 }
 if ($text -notmatch 'ALL PASSED') { exit 1 }
+
+# The editor page itself: every script must run, so the overview gets filled in.
+$editor = 'file:///' + ("$root\editor\index.html" -replace '\\', '/')
+$page = & $edge --headless=new --disable-gpu --no-first-run --user-data-dir="$profile" `
+    --allow-file-access-from-files --virtual-time-budget=3000 --dump-dom $editor 2>$null | Out-String
+if ($page -match 'Map size' -and $page -match 'id="palette"[^>]*><button') { 'PASS the editor page loads (all its scripts ran)' }
+else { 'FAIL the editor page did not finish loading (a script error?)'; exit 1 }

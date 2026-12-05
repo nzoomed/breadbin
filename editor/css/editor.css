@@ -180,3 +180,23 @@ footer.ok { color: #8bd49b; }
 .et-check { font-size: 13px; display: flex; align-items: center; gap: 4px; }
 .coin-row { display: flex; align-items: center; gap: 10px; }
 #coin-cell { width: 32px; height: 32px; image-rendering: pixelated; border: 1px solid #45474e; }
+
+/* ---- help ---- */
+.help { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.help[hidden] { display: none; }
+.help-panel { width: min(820px, 92vw); max-height: 88vh; display: flex; flex-direction: column; background: #2b2d31; border: 1px solid #45474e; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.help-head { display: flex; align-items: center; padding: 14px 20px; border-bottom: 1px solid #3a3c42; }
+.help-head h1 { font-size: 17px; }
+.help-head button { margin-left: auto; }
+.help-body { overflow-y: auto; padding: 4px 24px 20px; line-height: 1.5; }
+.help-body h2 { font-size: 13px; color: #8fb3ff; margin: 18px 0 6px; }
+.help-body p, .help-body li { color: #d4d6db; }
+.help-body ol, .help-body ul { padding-left: 22px; margin: 6px 0; }
+.help-body li { margin: 4px 0; }
+.help-body table { border-collapse: collapse; margin: 4px 0; }
+.help-body td { padding: 3px 14px 3px 0; color: #d4d6db; vertical-align: top; }
+.help-body td:first-child { font-family: Consolas, monospace; color: #ffd180; white-space: nowrap; }
+.help-body td:nth-child(2) { font-weight: 600; white-space: nowrap; }
+.help-body .err { color: #ff8a80; }
+.help-body .warn { color: #ffd180; }
+#btn-help { font-weight: 600; }

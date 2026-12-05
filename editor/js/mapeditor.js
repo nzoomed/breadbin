@@ -41,6 +41,8 @@ var MapEditor = (function () {
         });
         $('zoom').onchange = function () { var c = centre(); sizeCanvases(); centreOn(c.x, c.y); };
         $('show-screen').onchange = drawOverlay;
+        $('animate').onchange = function () { animState = []; rebuild(); };
+        setInterval(animStep, 20);
         over.addEventListener('mousedown', down);
         over.addEventListener('mousemove', move);
         over.addEventListener('mouseleave', function () { hover = null; showInfo(); drawOverlay(); });
@@ -361,6 +363,32 @@ var MapEditor = (function () {
             ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1);
             ctx.setLineDash([]);
         }
+    }
+
+    // ---- animated tiles ---------------------------------------------------------
+    // Plays the level's animations on the map at game speed (50 frames a second).
+    var animState = [];         // per animation: {tick, frame}
+    function animStep() {
+        if (!p || $('view-map').hidden || !$('animate').checked || drag) return;
+        var due = {};
+        p.anims.forEach(function (a, i) {
+            var s = animState[i] || (animState[i] = { tick: 0, frame: 0 });
+            if (++s.tick >= a.delay) {
+                s.tick = 0;
+                s.frame = (s.frame + 1) % a.frames.length;
+                due[i] = s.frame;
+            }
+        });
+        var redraw = {};
+        p.tiles.forEach(function (t, i) {
+            var a = TileOps.tileAnim(p, i);
+            if (a >= 0 && due.hasOwnProperty(a)) { tiles[i] = Render.tileCanvasAt(p, i, due[a]); redraw[i] = true; }
+        });
+        if (!Object.keys(redraw).length) return;
+        var ctx = base.getContext('2d');
+        p.map.rows.forEach(function (row, y) {
+            row.forEach(function (t, x) { if (redraw[t]) Render.drawTile(ctx, tiles, x, y, t); });
+        });
     }
 
     return { init: init, load: load, rebuild: rebuild, key: key, selectTile: selectTile, currentTile: function () { return tile; } };
