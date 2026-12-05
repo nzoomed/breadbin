@@ -24,6 +24,11 @@ sprite multiplexing and other worlds were not covered.
   line no matter how the play area is scrolled. The black gap hides the switch.
 * **Player = two sprites on top of each other.** A hires sprite in black (outlines) over a
   multicolour sprite at the same position. Sharper detail, at the cost of a second hardware sprite.
+* **Animated tiles by rewriting characters.** In every gameplay scene the same 20 characters
+  (17 in a row, plus 3 more) are rewritten continuously by unrolled code (one store per byte),
+  so every copy of those tiles on screen animates at once. It costs about 160 byte writes per
+  update, independent of how many such tiles are on screen. (Which tiles they are, e.g. water or
+  flowers, was not checked.)
 * **Double-buffered screens** ($C000/$C400, swapped in $D018), 38 columns, 24-row mode:
   the same approach as this engine.
 * **Colours on screen:** 7-10 in the play area and about 12 in the status panel; 12-13 of the 16
@@ -39,5 +44,8 @@ sprite multiplexing and other worlds were not covered.
    shifting must leave those rows alone.
 2. **Editor guidance:** encourage per-tile colour fills for big areas, and keep the shared colours
    for details that appear everywhere (grass tips, highlights, outlines).
-3. **Overlay sprites:** let a sprite in the editor have an optional hires outline layer
+3. **Animated tiles:** in the editor, a tile can have animation frames and a speed; the engine
+   copies the current frame into the character set (generated unrolled code). Fit it into frames
+   without colour RAM work, since the worst frames are already near the limit.
+4. **Overlay sprites:** let a sprite in the editor have an optional hires outline layer
    (uses two hardware sprites; the multiplexer has to keep the pair together).
