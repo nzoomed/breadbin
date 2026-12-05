@@ -4,6 +4,7 @@
 <body>
 <pre id="out"></pre>
 <pre id="game"></pre>
+<pre id="disk"></pre>
 <!-- the editor's own code -->
 <script src="../../editor/js/format.js"></script>
 <script src="../../editor/js/palette.js"></script>
@@ -14,6 +15,7 @@
 <script src="../../editor/js/tileops.js"></script>
 <script src="../../editor/js/spriteops.js"></script>
 <script src="../../editor/js/settingsops.js"></script>
+<script src="../../editor/js/d64.js"></script>
 <script src="../../editor/generated/engine.js"></script>
 <script src="../../editor/generated/example.js"></script>
 <!-- written by tests/editor_roundtrip.ps1: build\engine.prg from the assembler build -->
@@ -296,6 +298,25 @@
             SettingsOps.coinLeftoverTile(q) === 3, 'coin leftover is a tile\'s top-left cell');
     });
 
+    // Disk images: the game on a .d64 reads back byte for byte (also checked with VICE's c1541 by the script).
+    attempt('disk image', function () {
+        var game = bytes(window.TEST_GAME_B64);
+        var img = D64.make('Test level', 'Test level', game), r = D64.read(img), blocks = Math.ceil(game.length / 254);
+        var f = r.files[0] || { data: [] }, d = same(f.data, game);
+        log(img.length === 174848 && r.name === 'TEST LEVEL' && r.files.length === 1 && f.name === 'TEST LEVEL' && f.type === 2 &&
+            f.blocks === blocks && r.free === 664 - blocks && !d,
+            'a disk image holds the game, byte for byte', r.files.length + ' file "' + f.name + '", ' + f.blocks + ' blocks, ' + r.free + ' blocks free' + (d ? '; ' + d : ''));
+        var big = new Uint8Array(100000);
+        for (var i = 0; i < big.length; i++) big[i] = (i * 7 + (i >> 8)) & 255;
+        var rb = D64.read(D64.make('x', 'x', big)), db = same(rb.files[0].data, big);
+        log(!db && rb.free === 664 - Math.ceil(big.length / 254), 'a file over many tracks (100000 bytes) reads back', db || rb.free + ' blocks free');
+        var exact = new Uint8Array(254 * 3), de = same(D64.read(D64.make('x', 'x', exact)).files[0].data, exact);
+        log(!de, 'a file of exactly 3 sectors reads back', de);
+        var names = [D64.read(D64.make('Läuft! über_alles', 'a very long level name indeed', game)).name,
+                     D64.read(D64.make('  ', 'x', game)).name, D64.read(D64.make('x', 'a very long level name indeed', game)).files[0].name];
+        log(names[0] === 'L-UFT! -BER-ALLE' && names[1] === 'GAME' && names[2] === 'A VERY LONG LEVE', 'disk and file names: PETSCII, 16 characters', names.join(' | '));
+    });
+
     // An edited level to try in VICE (written to build\editor-edited.prg by the script):
     // a brick wall above the start, a walker next to the player, the start one tile right.
     attempt('edited game', function () {
@@ -325,6 +346,9 @@
         var g = LevelIO.buildGame(engine, LevelIO.exportLevel(q)), s = '';
         for (var i = 0; i < g.length; i++) s += String.fromCharCode(g[i]);
         document.getElementById('game').textContent = btoa(s);
+        var dk = D64.make('Editor test', 'Editor test', g), ds = '';
+        for (var i = 0; i < dk.length; i++) ds += String.fromCharCode(dk[i]);
+        document.getElementById('disk').textContent = btoa(ds);
         log(true, 'an edited game was made (' + g.length + ' bytes)');
     });
 

@@ -348,6 +348,16 @@ var Editor = (function () {
                 E.status('Exported ' + fileBase() + '.prg (' + game.length + ' bytes). Drop it onto VICE to play.', 'ok');
             } catch (e) { E.status(e.message, 'error'); }
         };
+        $('btn-disk').onclick = function () {
+            try {
+                var name = E.project.name || 'game';
+                var disk = D64.make(name, name, LevelIO.buildGame(engine, LevelIO.exportLevel(E.project)));
+                download(fileBase() + '.d64', disk);
+                var file = String.fromCharCode.apply(null, D64.petscii(name, 16).filter(function (c) { return c !== 0xa0; }));
+                E.status('Exported ' + fileBase() + '.d64, a 1541 disk holding the game. On a C64: LOAD"' + file + '",8 then RUN ' +
+                    '(or LOAD"*",8 and RUN). In VICE, drop the disk onto the window.', 'ok');
+            } catch (e) { E.status(e.message, 'error'); }
+        };
         $('btn-level').onclick = function () {
             try {
                 var lvl = LevelIO.exportLevel(E.project);
@@ -426,7 +436,7 @@ var Editor = (function () {
                 '<p class="hint" style="margin-top:20px">Run <b>.\\build.ps1</b> in the project folder once, then reload this page. ' +
                 'It makes editor\\generated\\, which holds the engine and the example level.</p>';
             E.status('The engine and the example level are missing.', 'error');
-            ['btn-new', 'btn-example', 'btn-open', 'btn-import', 'btn-save', 'btn-play', 'btn-game', 'btn-level'].forEach(function (id) { $(id).disabled = true; });
+            ['btn-new', 'btn-example', 'btn-open', 'btn-import', 'btn-save', 'btn-play', 'btn-game', 'btn-disk', 'btn-level'].forEach(function (id) { $(id).disabled = true; });
         }
     }
 

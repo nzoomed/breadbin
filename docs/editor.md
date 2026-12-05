@@ -31,6 +31,8 @@ which it opens as the example. Rebuild after changing the engine so the editor u
 * **Play** (F9) builds the game and starts it in VICE, about 3.5 seconds later; pressing it again closes
   the old VICE window first. In the game: A / D run, W or Space jump, or a joystick in port 2. It needs the
   editor started with `editor.bat`; opened from the folder, Play saves the game file instead.
+* **Export disk** makes a 1541 disk image (`.d64`) with the game on it, named after the level, for a real C64
+  (SD2IEC, Ultimate, Kung Fu Flash, or written to a floppy) and any emulator: `LOAD"*",8` then `RUN`.
 * **Export game.prg** makes a game file: drop it onto VICE to play. **Export level.bin** writes the
   level block alone.
 * The overview on the left shows the colours (which can be changed), what the level contains, how
@@ -139,6 +141,7 @@ per enemy type, and the squashed enemy shared by all types.
 | `editor/js/settingseditor.js` | the settings view |
 | `editor/js/help.js` | the built-in help (Help button, F1) |
 | `editor/js/vicelink.js` | talks to the helper: play a game in VICE |
+| `editor/js/d64.js` | 1541 disk images: writing one with the game, reading it back (tests) |
 | `editor/helper.ps1` | the helper: serves the editor, starts VICE (`editor.bat` runs it) |
 
 The project format is described at the top of `levelio.js`. Plain scripts, no modules, so the page
@@ -148,7 +151,7 @@ works when opened from disk.
 
 1. The launcher and helper - **done**
 2. Play button (F9) and Play from here - **done**
-3. Disk image export (.d64)
+3. Disk image export (.d64) - **done**
 4. Packing (optional)
 5. Tests and docs
 
@@ -165,10 +168,13 @@ caught, that a level too big for memory is refused, the map renders, and the map
 (fill, rectangle, the enemy rules, placement warnings) and tile operations (character sharing
 and tidying, hires cells, per-cell behaviour, new/delete tiles, animation frames) and sprite
 operations (pixels, flip, move, clear, frames exported to the right place) and settings (the
-jump simulation against a hand calculation, presets, warnings, adding and removing enemy types). Last, it writes `build\editor-edited.prg`:
+jump simulation against a hand calculation, presets, warnings, adding and removing enemy types) and disk images
+(the game reads back from the image; a 100000-byte file across many tracks; names). Last, it writes `build\editor-edited.prg`:
 the test level edited by the editor's code (a brick wall above the start, an extra walker, blinking
 ? blocks, a hat on the player, floaty physics, fast yellow walkers, coins that leave a speck), to
-play in VICE. Finally it opens `editor\index.html` itself and checks that every script ran.
+play in VICE, and the same game on a disk image, `build\editor-test.d64`: VICE's `c1541` must list it and
+read the game back byte for byte, and VICE must boot the game from it with the 1541 emulated. Finally
+it opens `editor\index.html` itself and checks that every script ran.
 
 ```powershell
 .\tests\helper.ps1
