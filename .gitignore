@@ -9,3 +9,6 @@ shots/
 
 # Other games for study (never commit)
 roms/
+
+# VICE snapshots and event recordings (contain game memory)
+*.vsf
