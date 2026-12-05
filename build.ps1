@@ -49,6 +49,20 @@ if ($end -gt 0x4000) {
 [IO.File]::WriteAllBytes("$out\engine.prg", [byte[]]($engine + $lvl))
 Write-Host ("Built build\engine.prg ({0} bytes: engine {1}, level '{2}' {3}; ends at `${4:X4})" -f ($engine.Length + $lvl.Length), $engine.Length, $Level, $lvl.Length, $end)
 
+# The editor (editor\index.html) appends its levels to this engine, and opens
+# the test level as its example. Only a normal build goes there.
+if (-not $Debug -and -not $Auto) {
+    $gen = Join-Path $root 'editor\generated'
+    New-Item -ItemType Directory -Force $gen | Out-Null
+    $utf8 = New-Object Text.UTF8Encoding($false)
+    [IO.File]::WriteAllText("$gen\engine.js",
+        "// Made by build.ps1: the prebuilt engine (engine-only.prg)`nwindow.ENGINE_PRG_B64 = '" + [Convert]::ToBase64String($engine) + "';`n", $utf8)
+    if ($Level -eq 'test') {
+        [IO.File]::WriteAllText("$gen\example.js",
+            "// Made by build.ps1: the test level block (levels\test\level.s)`nwindow.EXAMPLE_LEVEL_B64 = '" + [Convert]::ToBase64String($lvl) + "';`n", $utf8)
+    }
+}
+
 if ($Run) {
     $vice = Find-Tool 'x64sc' 'tools\vice'
     Start-Process $vice -ArgumentList @('-autostart', "`"$out\engine.prg`"", '-moncommands', "`"$out\engine.lbl`"")

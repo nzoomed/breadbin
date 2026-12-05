@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C64 Level Editor</title>
+<link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+<header>
+  <h1>C64 Level Editor</h1>
+  <label class="name">Level name <input id="name" type="text" spellcheck="false"></label>
+  <div class="actions">
+    <button id="btn-example" title="Open the test level that comes with the engine">Open example</button>
+    <button id="btn-open" title="Open a project file (.c64proj)">Open project…</button>
+    <button id="btn-import" title="Read a level block (level.bin) made by the assembler build">Import level.bin…</button>
+    <button id="btn-save" title="Save everything as a project file">Save project</button>
+    <button id="btn-game" class="primary" title="Make a game file to drop into VICE">Export game.prg</button>
+    <button id="btn-level" title="Only the level block, for the assembler build">Export level.bin</button>
+  </div>
+  <input id="file-project" type="file" accept=".c64proj,.json" hidden>
+  <input id="file-level" type="file" accept=".bin" hidden>
+</header>
+
+<main>
+  <aside>
+    <section>
+      <h2>Colours</h2>
+      <div id="colours" class="colours"></div>
+      <p class="hint">Shared colours 1 and 2 can be used in every multicolour character, as can the background.
+        Each 8x8 cell adds one colour of its own (from the first 8).</p>
+    </section>
+    <section>
+      <h2>Contents</h2>
+      <table id="counts" class="counts"></table>
+    </section>
+    <section>
+      <h2>Memory</h2>
+      <div class="gauge"><div id="gauge-bar"></div></div>
+      <p id="gauge-text" class="hint"></p>
+    </section>
+    <section>
+      <h2>Problems</h2>
+      <ul id="problems" class="problems"></ul>
+    </section>
+  </aside>
+
+  <div class="work">
+    <div class="toolbar">
+      <span class="label">Map</span>
+      <label>Zoom
+        <select id="zoom"><option value="1">1x</option><option value="2" selected>2x</option><option value="3">3x</option></select>
+      </label>
+      <label><input id="show-objects" type="checkbox" checked> Player start and enemies</label>
+      <label><input id="show-screen" type="checkbox" checked> One screen</label>
+    </div>
+    <div id="map-scroll" class="map-scroll"><canvas id="map"></canvas></div>
+    <div class="toolbar"><span class="label">Sprites</span></div>
+    <div id="sprites" class="sprites"></div>
+  </div>
+</main>
+
+<footer id="status"></footer>
+
+<script src="js/format.js"></script>
+<script src="js/palette.js"></script>
+<script src="js/levelio.js"></script>
+<script src="js/project.js"></script>
+<script src="js/render.js"></script>
+<!-- made by build.ps1: the prebuilt engine and the example level -->
+<script src="generated/engine.js"></script>
+<script src="generated/example.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,7 +1,8 @@
 # C64 side-scroller engine
 
 A Commodore 64 engine for 2D side-scrolling games. The aim is that artists and designers build games
-in a PC editor without writing code. This repository holds the 6502 engine. The editor comes in phase 4.
+in a PC editor without writing code. This repository holds the 6502 engine and the editor (`editor\index.html`,
+see [docs/editor.md](docs/editor.md)).
 
 ## Phases
 
@@ -10,7 +11,8 @@ in a PC editor without writing code. This repository holds the 6502 engine. The 
    camera follow, respawn, sprite status bar
 3. **Sprites and enemies** - done: sprite multiplexer (16 sprites on 8), 4 enemy behaviours from a type
    table, enemies placed by a level object list, stomping, losing a life, blinking invulnerability
-4. Editor: sprites, tiles, maps, objects, with C64 colour rules enforced
+4. **Editor** - in progress: sprites, tiles, maps, objects, with C64 colour rules enforced. Step 1 of 6 done:
+   open, save, check and export levels as playable game files
 5. One-click build: export, pack, launch in VICE
 6. Music and sound, EasyFlash cartridge output, polish
 
@@ -21,6 +23,7 @@ in a PC editor without writing code. This repository holds the 6502 engine. The 
 .\build.ps1 -Debug -Run   # border colours show CPU time: red = colour RAM, green = screen prep, blue = logic
 .\build.ps1 -Auto -Run    # the player follows a scripted test run instead of the joystick
 .\build.ps1 -Level test   # build with levels\<name>\level.s (default: test)
+.\tests\editor_roundtrip.ps1  # editor: import + export the test level, must match the assembler build
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell

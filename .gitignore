@@ -12,3 +12,6 @@ roms/
 
 # VICE snapshots and event recordings (contain game memory)
 *.vsf
+
+# Made by build.ps1 for the editor (engine and example level)
+editor/generated/

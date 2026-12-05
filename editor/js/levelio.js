@@ -1,0 +1,333 @@
+// levelio.js - converts between a project (what the editor edits) and a
+// level block (what the engine reads), and builds the game file.
+//
+// A project is plain data, saved as JSON:
+//   name, colours {border, background, mc1, mc2, spriteMc1, spriteMc2, player},
+//   start {x, y}, coin {char, colour},
+//   chars: [hex string of 8 bytes, ...]       the character set
+//   charAttr: [256 numbers]                   ATTR_* bits per character
+//   tiles: [{chars: [tl, tr, bl, br], colours: [tl, tr, bl, br]}, ...]
+//                                             colours are colour RAM values: 8 + colour
+//                                             for a multicolour cell, 0-7 for hires
+//   map: {width, height, rows: [[tile, ...], ...]}
+//   objects: [{type, x, y}, ...]
+//   enemyTypes: [{behaviour, gravity, ledge, stomp, speed, colour, score}, ...]
+//   sprites: {player: [hex x 4], enemies: [[hex, hex], ...], squash: hex}
+//   physics: {accel, friction, maxRun, gravity, jumpVel, jumpCut, maxFall,
+//             stompBounce, coyote, jumpBuffer}
+//   anims: [{firstChar, numChars, delay, frames: [hex, ...]}, ...]
+var LevelIO = (function () {
+    'use strict';
+
+    function hex(bytes) {
+        var s = '';
+        for (var i = 0; i < bytes.length; i++) s += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+        return s;
+    }
+    function unhex(s) {
+        var b = new Array(s.length >> 1);
+        for (var i = 0; i < b.length; i++) b[i] = parseInt(s.substr(i * 2, 2), 16);
+        return b;
+    }
+    function u16(b, o) { return b[o] | (b[o + 1] << 8); }
+    function s16(v) { return v >= 0x8000 ? v - 0x10000 : v; }
+    function fromBCD(v) { return (v >> 4) * 10 + (v & 15); }
+    function toBCD(n) { return (Math.floor(n / 10) << 4) | (n % 10); }
+
+    // ---- level block -> project -------------------------------------------
+    function importLevel(bytes, name) {
+        var b = bytes;
+        if (b.length < LF.HEADER_SIZE || b[0] !== 0x4c || b[1] !== 0x56 || b[2] !== 0x4c)
+            throw new Error('This is not a level block: it should start with "LVL".');
+        if (b[LF.VER] !== LF.VERSION)
+            throw new Error('This level block is format version ' + b[LF.VER] + '; the editor reads version ' + LF.VERSION + '.');
+
+        function section(ofsField, length, what) {
+            var o = u16(b, ofsField);
+            if (o < LF.HEADER_SIZE || o + length > b.length)
+                throw new Error('The ' + what + ' section is outside the level block.');
+            return o;
+        }
+
+        var nChars = b[LF.NUM_CHARS] || 256;
+        var nTiles = b[LF.NUM_TILES] || 256;
+        var nTypes = b[LF.NUM_ETYPES];
+        var w = b[LF.MAP_W], h = b[LF.MAP_H];
+        var p = {
+            name: name || 'level',
+            colours: {
+                border: b[LF.BORDER], background: b[LF.BG], mc1: b[LF.MC1], mc2: b[LF.MC2],
+                spriteMc1: b[LF.SPR_MC1], spriteMc2: b[LF.SPR_MC2], player: b[LF.PLAYER_COL]
+            },
+            start: { x: b[LF.START_X], y: b[LF.START_Y] },
+            coin: { char: b[LF.COIN_CHAR], colour: b[LF.COIN_COLOUR] },
+            chars: [], charAttr: [], tiles: [],
+            map: { width: w, height: h, rows: [] },
+            objects: [], enemyTypes: [],
+            sprites: { player: [], enemies: [], squash: '' },
+            physics: {}, anims: []
+        };
+
+        var o = section(LF.OFS_CHARS, nChars * 8, 'character');
+        for (var i = 0; i < nChars; i++) p.chars.push(hex(b.slice(o + i * 8, o + i * 8 + 8)));
+
+        o = section(LF.OFS_ATTR, 256, 'character behaviour');
+        p.charAttr = Array.prototype.slice.call(b, o, o + 256);
+
+        o = section(LF.OFS_TILES, nTiles * 8, 'tile');
+        for (i = 0; i < nTiles; i++) {
+            var t = { chars: [], colours: [] };
+            for (var k = 0; k < 4; k++) {
+                t.chars.push(b[o + k * nTiles + i]);
+                t.colours.push(b[o + (k + 4) * nTiles + i]);
+            }
+            p.tiles.push(t);
+        }
+
+        o = section(LF.OFS_MAP, w * h, 'map');
+        for (var y = 0; y < h; y++) p.map.rows.push(Array.prototype.slice.call(b, o + y * w, o + y * w + w));
+
+        o = u16(b, LF.OFS_OBJECTS);
+        for (;;) {
+            if (o >= b.length) throw new Error('The object list has no end marker ($FF).');
+            if (b[o] === 0xff) break;
+            if (o + 3 > b.length) throw new Error('The object list is cut short.');
+            p.objects.push({ type: b[o], x: b[o + 1], y: b[o + 2] });
+            o += 3;
+        }
+
+        o = section(LF.OFS_ETYPES, nTypes * 5, 'enemy type');
+        for (i = 0; i < nTypes; i++) {
+            var fl = b[o + nTypes + i];
+            p.enemyTypes.push({
+                behaviour: b[o + i],
+                gravity: !!(fl & LF.ET_GRAV), ledge: !!(fl & LF.ET_LEDGE), stomp: !!(fl & LF.ET_STOMP),
+                speed: b[o + 2 * nTypes + i],
+                colour: b[o + 3 * nTypes + i],
+                score: fromBCD(b[o + 4 * nTypes + i])
+            });
+        }
+
+        var SB = LF.SPRITE_BYTES;
+        o = section(LF.OFS_PLAYER, LF.PLAYER_FRAMES * SB, 'player sprite');
+        for (i = 0; i < LF.PLAYER_FRAMES; i++) p.sprites.player.push(hex(b.slice(o + i * SB, o + i * SB + SB)));
+        o = section(LF.OFS_ENEMY, nTypes * LF.ENEMY_FRAMES * SB, 'enemy sprite');
+        for (i = 0; i < nTypes; i++) {
+            var frames = [];
+            for (k = 0; k < LF.ENEMY_FRAMES; k++) {
+                var s = o + (i * LF.ENEMY_FRAMES + k) * SB;
+                frames.push(hex(b.slice(s, s + SB)));
+            }
+            p.sprites.enemies.push(frames);
+        }
+        o = section(LF.OFS_SQUASH, SB, 'squashed enemy sprite');
+        p.sprites.squash = hex(b.slice(o, o + SB));
+
+        o = section(LF.OFS_PHYSICS, LF.PHYSICS_SIZE, 'physics');
+        LF.PHYSICS_WORDS.forEach(function (key, n) { p.physics[key] = s16(u16(b, o + n * 2)); });
+        p.physics.coyote = b[o + 16];
+        p.physics.jumpBuffer = b[o + 17];
+
+        o = u16(b, LF.OFS_ANIMS);
+        if (o !== 0) {
+            var count = b[o++];
+            for (i = 0; i < count; i++) {
+                var a = { firstChar: b[o], numChars: b[o + 1], delay: b[o + 3], frames: [] };
+                var nFrames = b[o + 2], size = a.numChars * 8;
+                o += 4;
+                for (k = 0; k < nFrames; k++, o += size) {
+                    if (o + size > b.length) throw new Error('Animation ' + (i + 1) + ' is cut short.');
+                    a.frames.push(hex(b.slice(o, o + size)));
+                }
+                p.anims.push(a);
+            }
+        }
+        return p;
+    }
+
+    // ---- checks -------------------------------------------------------------
+    // Returns {errors: [...], warnings: [...]}; a project with errors can't be exported.
+    function check(p) {
+        var errors = [], warnings = [];
+        function err(m) { errors.push(m); }
+        function inRange(v, lo, hi) { return typeof v === 'number' && v === Math.floor(v) && v >= lo && v <= hi; }
+        function colour(v, what) { if (!inRange(v, 0, 15)) err(what + ' must be a colour from 0 to 15.'); }
+
+        var c = p.colours;
+        colour(c.border, 'The border colour'); colour(c.background, 'The background colour');
+        colour(c.mc1, 'Shared colour 1'); colour(c.mc2, 'Shared colour 2');
+        colour(c.spriteMc1, 'Sprite colour 1'); colour(c.spriteMc2, 'Sprite colour 2');
+        colour(c.player, "The player's colour");
+
+        var nChars = p.chars.length, nTiles = p.tiles.length, nTypes = p.enemyTypes.length;
+        if (nChars < 1 || nChars > 256) err('A level needs 1 to 256 characters; it has ' + nChars + '.');
+        p.chars.forEach(function (s, i) { if (s.length !== 16) err('Character ' + i + ' is not 8 bytes.'); });
+        if (p.charAttr.length !== 256) err('The character behaviour table must have 256 entries.');
+
+        if (nTiles < 1 || nTiles > 256) err('A level needs 1 to 256 tiles; it has ' + nTiles + '.');
+        p.tiles.forEach(function (t, i) {
+            for (var k = 0; k < 4; k++) {
+                if (!inRange(t.chars[k], 0, nChars - 1)) err('Tile ' + i + ' uses character ' + t.chars[k] + ', which does not exist.');
+                if (!inRange(t.colours[k], 0, 15)) err('Tile ' + i + ' has a colour value outside 0-15.');
+            }
+        });
+
+        var m = p.map;
+        if (m.width !== LF.MAP_WIDTH || m.height !== LF.MAP_HEIGHT)
+            err('The map must be ' + LF.MAP_WIDTH + ' x ' + LF.MAP_HEIGHT + ' tiles (it is ' + m.width + ' x ' + m.height + ').');
+        if (m.rows.length !== m.height) err('The map has ' + m.rows.length + ' rows instead of ' + m.height + '.');
+        var badTile = -1;
+        m.rows.forEach(function (r, y) {
+            if (r.length !== m.width) err('Map row ' + y + ' has ' + r.length + ' tiles instead of ' + m.width + '.');
+            r.forEach(function (t) { if (!inRange(t, 0, nTiles - 1)) badTile = t; });
+        });
+        if (badTile >= 0) err('The map uses tile ' + badTile + ', which does not exist.');
+
+        if (!inRange(p.start.x, 0, m.width - 1) || !inRange(p.start.y, 0, m.height - 1)) err('The player start is outside the map.');
+        if (!inRange(p.coin.char, 0, nChars - 1)) err('The character left behind by a coin does not exist.');
+        if (!inRange(p.coin.colour, 0, 15)) err('The colour left behind by a coin must be 0-15.');
+
+        if (nTypes < 1 || nTypes > LF.MAX_ETYPES) err('A level needs 1 to ' + LF.MAX_ETYPES + ' enemy types; it has ' + nTypes + '.');
+        p.enemyTypes.forEach(function (e, i) {
+            var n = 'Enemy type ' + (i + 1);
+            if (!inRange(e.behaviour, 0, LF.BEHAVIOURS.length - 1)) err(n + ' has an unknown behaviour.');
+            if (!inRange(e.speed, 0, 255)) err(n + ': speed must be 0-255.');
+            colour(e.colour, n + ': the colour');
+            if (!inRange(e.score, 0, 99)) err(n + ': points must be 0-99.');
+        });
+        p.objects.forEach(function (ob, i) {
+            if (!inRange(ob.type, 0, nTypes - 1)) err('Enemy ' + (i + 1) + ' is of a type that does not exist.');
+            if (!inRange(ob.x, 0, m.width - 1) || !inRange(ob.y, 0, m.height - 1)) err('Enemy ' + (i + 1) + ' is outside the map.');
+        });
+        if (p.objects.length > LF.MAX_OBJECTS)
+            warnings.push('Only the first ' + LF.MAX_OBJECTS + ' enemies are used; the level has ' + p.objects.length + '.');
+
+        var sb = LF.SPRITE_BYTES * 2;
+        if (p.sprites.player.length !== LF.PLAYER_FRAMES) err('The player needs ' + LF.PLAYER_FRAMES + ' sprite frames.');
+        p.sprites.player.forEach(function (s, i) { if (s.length !== sb) err('Player frame ' + i + ' is not 64 bytes.'); });
+        if (p.sprites.enemies.length !== nTypes) err('Each enemy type needs its sprite frames.');
+        p.sprites.enemies.forEach(function (f, i) {
+            if (f.length !== LF.ENEMY_FRAMES) err('Enemy type ' + (i + 1) + ' needs ' + LF.ENEMY_FRAMES + ' sprite frames.');
+            f.forEach(function (s) { if (s.length !== sb) err('An enemy frame of type ' + (i + 1) + ' is not 64 bytes.'); });
+        });
+        if (p.sprites.squash.length !== sb) err('The squashed enemy frame is not 64 bytes.');
+
+        LF.PHYSICS_WORDS.forEach(function (k) {
+            if (!inRange(p.physics[k], -32768, 32767)) err('Physics value "' + k + '" is out of range.');
+        });
+        if (!inRange(p.physics.coyote, 0, 255)) err('Coyote time must be 0-255 frames.');
+        if (!inRange(p.physics.jumpBuffer, 0, 255)) err('The jump buffer must be 0-255 frames.');
+
+        if (p.anims.length > LF.MAX_ANIMS) err('At most ' + LF.MAX_ANIMS + ' animations; the level has ' + p.anims.length + '.');
+        p.anims.forEach(function (a, i) {
+            var n = 'Animation ' + (i + 1);
+            if (!inRange(a.numChars, 1, LF.AN_MAX_CHARS)) err(n + ' must cover 1 to ' + LF.AN_MAX_CHARS + ' characters.');
+            if (!inRange(a.firstChar, 0, 255) || a.firstChar + a.numChars > nChars) err(n + ' uses characters that do not exist.');
+            if (!inRange(a.frames.length, 2, 255)) err(n + ' needs 2 to 255 frames.');
+            if (!inRange(a.delay, 1, 255)) err(n + ': the delay must be 1-255 frames.');
+            a.frames.forEach(function (f, k) { if (f.length !== a.numChars * 16) err(n + ', frame ' + (k + 1) + ', has the wrong size.'); });
+        });
+        return { errors: errors, warnings: warnings };
+    }
+
+    // ---- project -> level block --------------------------------------------
+    // Section order matches levels/test/level.s, so the test level round-trips
+    // byte for byte.
+    function exportLevel(p) {
+        var res = check(p);
+        if (res.errors.length) {
+            var e = new Error('The level has problems:\n' + res.errors.join('\n'));
+            e.problems = res.errors;
+            throw e;
+        }
+        var out = new Array(LF.HEADER_SIZE).fill(0);
+        function put(bytes) { var o = out.length; for (var i = 0; i < bytes.length; i++) out.push(bytes[i]); return o; }
+        function ofs(field, o) { out[field] = o & 255; out[field + 1] = o >> 8; }
+
+        var nChars = p.chars.length, nTiles = p.tiles.length, nTypes = p.enemyTypes.length, c = p.colours;
+        out[0] = 0x4c; out[1] = 0x56; out[2] = 0x4c; out[LF.VER] = LF.VERSION;
+        out[LF.BORDER] = c.border; out[LF.BG] = c.background; out[LF.MC1] = c.mc1; out[LF.MC2] = c.mc2;
+        out[LF.SPR_MC1] = c.spriteMc1; out[LF.SPR_MC2] = c.spriteMc2; out[LF.PLAYER_COL] = c.player;
+        out[LF.MAP_W] = p.map.width; out[LF.MAP_H] = p.map.height;
+        out[LF.START_X] = p.start.x; out[LF.START_Y] = p.start.y;
+        out[LF.COIN_CHAR] = p.coin.char; out[LF.COIN_COLOUR] = p.coin.colour;
+        out[LF.NUM_CHARS] = nChars & 255; out[LF.NUM_TILES] = nTiles & 255; out[LF.NUM_ETYPES] = nTypes;
+
+        var ph = [];
+        LF.PHYSICS_WORDS.forEach(function (k) { var v = p.physics[k] & 0xffff; ph.push(v & 255, v >> 8); });
+        ph.push(p.physics.coyote, p.physics.jumpBuffer);
+        ofs(LF.OFS_PHYSICS, put(ph));
+
+        var et = [];
+        p.enemyTypes.forEach(function (e) { et.push(e.behaviour); });
+        p.enemyTypes.forEach(function (e) {
+            et.push((e.gravity ? LF.ET_GRAV : 0) | (e.ledge ? LF.ET_LEDGE : 0) | (e.stomp ? LF.ET_STOMP : 0));
+        });
+        p.enemyTypes.forEach(function (e) { et.push(e.speed); });
+        p.enemyTypes.forEach(function (e) { et.push(e.colour); });
+        p.enemyTypes.forEach(function (e) { et.push(toBCD(e.score)); });
+        ofs(LF.OFS_ETYPES, put(et));
+
+        var o = out.length;
+        p.chars.forEach(function (s) { put(unhex(s)); });
+        ofs(LF.OFS_CHARS, o);
+
+        if (p.anims.length) {
+            o = put([p.anims.length]);
+            p.anims.forEach(function (a) {
+                put([a.firstChar, a.numChars, a.frames.length, a.delay]);
+                a.frames.forEach(function (f) { put(unhex(f)); });
+            });
+            ofs(LF.OFS_ANIMS, o);
+        } else {
+            ofs(LF.OFS_ANIMS, 0);
+        }
+
+        ofs(LF.OFS_ATTR, put(p.charAttr));
+
+        o = out.length;
+        for (var k = 0; k < 4; k++) p.tiles.forEach(function (t) { out.push(t.chars[k]); });
+        for (k = 0; k < 4; k++) p.tiles.forEach(function (t) { out.push(t.colours[k]); });
+        ofs(LF.OFS_TILES, o);
+
+        o = out.length;
+        p.sprites.player.forEach(function (s) { put(unhex(s)); });
+        ofs(LF.OFS_PLAYER, o);
+        o = out.length;
+        p.sprites.enemies.forEach(function (f) { f.forEach(function (s) { put(unhex(s)); }); });
+        ofs(LF.OFS_ENEMY, o);
+        ofs(LF.OFS_SQUASH, put(unhex(p.sprites.squash)));
+
+        o = out.length;
+        p.map.rows.forEach(function (r) { put(r); });
+        ofs(LF.OFS_MAP, o);
+
+        o = out.length;
+        p.objects.forEach(function (ob) { out.push(ob.type, ob.x, ob.y); });
+        out.push(0xff);
+        ofs(LF.OFS_OBJECTS, o);
+
+        return new Uint8Array(out);
+    }
+
+    // ---- the game file ------------------------------------------------------
+    // engine.prg (2-byte load address + engine) followed by the level block.
+    function spaceFor(enginePrg) {
+        return LF.END_LIMIT - (LF.LOAD_ADDR + enginePrg.length - 2);
+    }
+    function buildGame(enginePrg, levelBytes) {
+        var room = spaceFor(enginePrg);
+        if (levelBytes.length > room)
+            throw new Error('The level is ' + levelBytes.length + ' bytes; only ' + room + ' fit after the engine (' +
+                (levelBytes.length - room) + ' too many).');
+        var g = new Uint8Array(enginePrg.length + levelBytes.length);
+        g.set(enginePrg, 0);
+        g.set(levelBytes, enginePrg.length);
+        return g;
+    }
+
+    return {
+        importLevel: importLevel, exportLevel: exportLevel, check: check,
+        buildGame: buildGame, spaceFor: spaceFor, hex: hex, unhex: unhex
+    };
+})();

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Editor round-trip test</title></head>
+<body>
+<pre id="out"></pre>
+<!-- the editor's own code -->
+<script src="../../editor/js/format.js"></script>
+<script src="../../editor/js/palette.js"></script>
+<script src="../../editor/js/levelio.js"></script>
+<script src="../../editor/js/project.js"></script>
+<script src="../../editor/js/render.js"></script>
+<script src="../../editor/generated/engine.js"></script>
+<script src="../../editor/generated/example.js"></script>
+<!-- written by tests/editor_roundtrip.ps1: build\engine.prg from the assembler build -->
+<script src="../../build/test-game.js"></script>
+<script>
+(function () {
+    var lines = [], failed = 0;
+    function log(ok, what, detail) {
+        if (!ok) failed++;
+        lines.push((ok ? 'PASS ' : 'FAIL ') + what + (detail ? ': ' + detail : ''));
+    }
+    function bytes(b64) {
+        var s = atob(b64), b = new Uint8Array(s.length);
+        for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+        return b;
+    }
+    function same(a, b) {
+        if (a.length !== b.length) return 'length ' + a.length + ' instead of ' + b.length;
+        for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return 'byte ' + i + ' is ' + a[i] + ' instead of ' + b[i];
+        return '';
+    }
+    function attempt(what, f) {
+        try { f(); } catch (e) { log(false, what, e.message); }
+    }
+
+    var level = bytes(window.EXAMPLE_LEVEL_B64);
+    var engine = bytes(window.ENGINE_PRG_B64);
+    var p;
+
+    attempt('import the test level', function () {
+        p = LevelIO.importLevel(level, 'Test level');
+        log(true, 'import the test level', p.chars.length + ' characters, ' + p.tiles.length + ' tiles, ' +
+            p.objects.length + ' enemies, ' + p.anims.length + ' animation(s)');
+    });
+    attempt('the test level has no problems', function () {
+        var r = LevelIO.check(p);
+        log(r.errors.length === 0 && r.warnings.length === 0, 'the test level has no problems', r.errors.concat(r.warnings).join('; '));
+    });
+    attempt('export gives the same level block', function () {
+        var d = same(LevelIO.exportLevel(p), level);
+        log(!d, 'export gives the same level block, byte for byte (' + level.length + ' bytes)', d);
+    });
+    attempt('save, open and export gives the same block', function () {
+        var text = Project.save(p);
+        var d = same(LevelIO.exportLevel(Project.open(text)), level);
+        log(!d, 'save as a project file, open it, export: same block (' + text.length + ' characters of JSON)', d);
+    });
+    attempt('the game file matches the assembler build', function () {
+        var d = same(LevelIO.buildGame(engine, LevelIO.exportLevel(p)), bytes(window.TEST_GAME_B64));
+        log(!d, 'engine + exported level = build\\engine.prg, byte for byte', d);
+    });
+    attempt('a colour change changes only its header byte', function () {
+        var q = Project.open(Project.save(p));
+        q.colours.background = 6;
+        var out = LevelIO.exportLevel(q), diffs = [];
+        for (var i = 0; i < out.length; i++) if (out[i] !== level[i]) diffs.push(i);
+        log(diffs.length === 1 && diffs[0] === LF.BG && out[LF.BG] === 6, 'a colour change changes only its header byte', 'changed bytes: ' + diffs.join(','));
+    });
+    attempt('a level with no animations', function () {
+        var q = Project.open(Project.save(p));
+        q.anims = [];
+        var out = LevelIO.exportLevel(q);
+        var back = LevelIO.importLevel(out);
+        log(out[LF.OFS_ANIMS] === 0 && out[LF.OFS_ANIMS + 1] === 0 && back.anims.length === 0 &&
+            out.length === level.length - (1 + 4 + 4 * 32), 'a level with no animations has offset 0 and reads back', out.length + ' bytes');
+    });
+    attempt('problems are reported', function () {
+        var q = Project.open(Project.save(p));
+        q.map.rows[3][7] = 200;
+        q.colours.mc1 = 16;
+        q.enemyTypes.push({ behaviour: 0, gravity: true, ledge: false, stomp: true, speed: 10, colour: 2, score: 10 });
+        var r = LevelIO.check(q);
+        var threw = false;
+        try { LevelIO.exportLevel(q); } catch (e) { threw = !!e.problems; }
+        log(r.errors.length >= 3 && threw, 'problems are reported and stop the export', r.errors.join(' | '));
+    });
+    attempt('a level that is too big is refused', function () {
+        var room = LevelIO.spaceFor(engine), threw = false;
+        try { LevelIO.buildGame(engine, new Uint8Array(room + 1)); } catch (e) { threw = true; }
+        LevelIO.buildGame(engine, new Uint8Array(room));
+        log(threw, 'a level that is too big is refused (' + room + ' bytes fit after the engine)');
+    });
+    attempt('a file that is not a level is refused', function () {
+        var threw = false;
+        try { LevelIO.importLevel(new Uint8Array([1, 2, 3, 4, 5])); } catch (e) { threw = true; }
+        log(threw, 'a file that is not a level is refused');
+    });
+    attempt('the map renders', function () {
+        var c = document.createElement('canvas');
+        var ctx = Render.drawMap(c, p);
+        // tile (0,0) is sky: its first pixel is the background colour
+        var px = ctx.getImageData(0, 0, 1, 1).data, bg = C64.rgb[p.colours.background];
+        log(c.width === 1280 && c.height === 400 && px[0] === bg[0] && px[1] === bg[1] && px[2] === bg[2], 'the map renders (1280 x 400)');
+    });
+
+    lines.push(failed ? failed + ' FAILED' : 'ALL PASSED');
+    document.getElementById('out').textContent = lines.join('\n');
+})();
+</script>
+</body>
+</html>
