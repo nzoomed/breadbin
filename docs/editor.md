@@ -1,7 +1,18 @@
 # Level editor
 
-The editor is a set of web pages in `editor\`. It runs in a browser straight from the folder: open
-`editor\index.html` (double-click it). Nothing is installed and nothing goes online.
+The editor is a set of web pages in `editor\`. Start it with **`editor.bat`** (double-click it): a
+small helper (`editor\helper.ps1`) opens the editor in your browser at `http://localhost:6464/` and
+lets it start your game in VICE. Keep the helper's window open while you work; close it to stop.
+Nothing is installed and nothing goes online.
+
+The editor also works opened straight from the folder (`editor\index.html`), only without playing in
+VICE. Work kept in the browser belongs to the way it was opened: to move it across, use Save project
+in one and Open project in the other.
+
+The helper answers only this PC, accepts only requests carrying a random key that it gives the page it
+opens, serves only the files in `editor\` and writes only `build\play\game.prg`. It looks for VICE in
+`tools\vice`, on the PATH and in the usual install folders. If port 6464 is taken:
+`editor.bat -Port 6465`.
 
 Run `.\build.ps1` once first. A normal build (without `-Debug` or `-Auto`) writes `editor\generated\`:
 the prebuilt engine, which the editor puts in front of every game it exports, and the test level,
@@ -123,9 +134,19 @@ per enemy type, and the squashed enemy shared by all types.
 | `editor/js/settingsops.js` | presets, the jump simulation, enemy types, coin leftover, settings warnings |
 | `editor/js/settingseditor.js` | the settings view |
 | `editor/js/help.js` | the built-in help (Help button, F1) |
+| `editor/js/vicelink.js` | talks to the helper: play a game in VICE |
+| `editor/helper.ps1` | the helper: serves the editor, starts VICE (`editor.bat` runs it) |
 
 The project format is described at the top of `levelio.js`. Plain scripts, no modules, so the page
 works when opened from disk.
+
+## Phase 5 plan: one-click play
+
+1. The launcher and helper - **done**
+2. Play button (F9) and Play from here
+3. Disk image export (.d64)
+4. Packing (optional)
+5. Tests and docs
 
 ## Test
 
@@ -144,3 +165,12 @@ jump simulation against a hand calculation, presets, warnings, adding and removi
 the test level edited by the editor's code (a brick wall above the start, an extra walker, blinking
 ? blocks, a hat on the player, floaty physics, fast yellow walkers, coins that leave a speck), to
 play in VICE. Finally it opens `editor\index.html` itself and checks that every script ran.
+
+```powershell
+.\tests\helper.ps1
+```
+
+Starts the helper on a test port and tries to misuse it: requests without the key or with a wrong one,
+from another site, under another host name, and for files outside `editor\` must all be refused. Then
+it sends the test game the way the editor does and checks that VICE ran it (a screenshot,
+`build\helper-test.png`).

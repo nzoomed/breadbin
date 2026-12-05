@@ -13,7 +13,8 @@ see [docs/editor.md](docs/editor.md)).
    table, enemies placed by a level object list, stomping, losing a life, blinking invulnerability
 4. **Editor** - done: open, save, check and export levels as playable game files; map, tile and sprite
    editing with C64 colour rules enforced; player and enemy settings; autosave and built-in help
-5. One-click build: export, pack, launch in VICE
+5. **One-click build** - in progress: export, pack, launch in VICE. Step 1 of 5 done: `editor.bat` starts the editor
+   with a helper that runs games in VICE
 6. Music and sound, EasyFlash cartridge output, polish
 
 ## Build and run
@@ -23,7 +24,9 @@ see [docs/editor.md](docs/editor.md)).
 .\build.ps1 -Debug -Run   # border colours show CPU time: red = colour RAM, green = screen prep, blue = logic
 .\build.ps1 -Auto -Run    # the player follows a scripted test run instead of the joystick
 .\build.ps1 -Level test   # build with levels\<name>\level.s (default: test)
+.\editor.bat              # start the level editor (with playing in VICE)
 .\tests\editor_roundtrip.ps1  # editor: import + export the test level, must match the assembler build
+.\tests\helper.ps1        # editor helper: refuses other sites and wrong keys, runs a game in VICE
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
