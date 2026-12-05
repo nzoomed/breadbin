@@ -1,6 +1,6 @@
 # Study: how Sam's Journey uses the VIC-II
 
-Notes from tracing a legally owned copy in VICE (5 gameplay snapshots, about 400 frames each:
+Notes from tracing the game in VICE (5 gameplay snapshots, about 400 frames each:
 every write to the VIC registers with its raster line, plus colour RAM and screenshots).
 Nothing from the game is used in this engine; these are notes on technique only.
 All scenes studied were from the first world, with at most 5 sprites on screen, so
