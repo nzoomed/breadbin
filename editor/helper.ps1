@@ -35,8 +35,8 @@ if (Test-Path $stateFile) {
 }
 
 # The engine and example level come from a build; make them if they are missing.
-if (-not (Test-Path (Join-Path $web 'generated\engine.js'))) {
-    Write-Host 'Building the engine first (editor\generated is missing)...'
+if (-not (Test-Path (Join-Path $web 'generated\engine.js')) -or -not (Test-Path (Join-Path $web 'generated\unpack.js'))) {
+    Write-Host 'Building the engine first (editor\generated is missing or out of date)...'
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'build.ps1')
 }
 
