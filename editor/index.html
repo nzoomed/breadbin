@@ -47,13 +47,29 @@
   <div class="work">
     <div class="toolbar">
       <span class="label">Map</span>
+      <div id="tools" class="tools"></div>
+      <div class="tools">
+        <button id="btn-undo">Undo</button>
+        <button id="btn-redo">Redo</button>
+      </div>
       <label>Zoom
         <select id="zoom"><option value="1">1x</option><option value="2" selected>2x</option><option value="3">3x</option></select>
       </label>
-      <label><input id="show-objects" type="checkbox" checked> Player start and enemies</label>
-      <label><input id="show-screen" type="checkbox" checked> One screen</label>
+      <label title="A dashed frame shows how much of the map fits on the C64 screen"><input id="show-screen" type="checkbox" checked> Screen size</label>
     </div>
-    <div id="map-scroll" class="map-scroll"><canvas id="map"></canvas></div>
+    <div class="infobar"><span id="tool-help"></span><span id="map-info"></span></div>
+    <div class="map-row">
+      <div id="map-scroll" class="map-scroll">
+        <div id="map-stack" class="map-stack"><canvas id="map"></canvas><canvas id="overlay"></canvas></div>
+      </div>
+      <div class="side">
+        <h2>Tiles</h2>
+        <div id="palette" class="palette"></div>
+        <p class="hint">S solid, P platform, C coin</p>
+        <h2>Enemy types</h2>
+        <div id="etypes" class="etypes"></div>
+      </div>
+    </div>
     <div class="toolbar"><span class="label">Sprites</span></div>
     <div id="sprites" class="sprites"></div>
   </div>
@@ -66,9 +82,12 @@
 <script src="js/levelio.js"></script>
 <script src="js/project.js"></script>
 <script src="js/render.js"></script>
+<script src="js/mapops.js"></script>
 <!-- made by build.ps1: the prebuilt engine and the example level -->
 <script src="generated/engine.js"></script>
 <script src="generated/example.js"></script>
 <script src="js/app.js"></script>
+<script src="js/mapeditor.js"></script>
+<script>Editor.start();</script>
 </body>
 </html>

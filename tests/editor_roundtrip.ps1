@@ -26,4 +26,10 @@ $m = [regex]::Match($dom, '<pre id="out">([\s\S]*?)</pre>')
 if (-not $m.Success -or -not $m.Groups[1].Value.Trim()) { Write-Host 'The test page produced no result:'; $dom; exit 1 }
 $text = [Net.WebUtility]::HtmlDecode($m.Groups[1].Value)
 $text
+# an edited level, made by the editor's code, to try in VICE
+$g = [regex]::Match($dom, '<pre id="game">([A-Za-z0-9+/=]+)</pre>')
+if ($g.Success) {
+    [IO.File]::WriteAllBytes("$root\build\editor-edited.prg", [Convert]::FromBase64String($g.Groups[1].Value))
+    'Wrote build\editor-edited.prg (an edited test level: brick wall above the start, an extra walker)'
+}
 if ($text -notmatch 'ALL PASSED') { exit 1 }

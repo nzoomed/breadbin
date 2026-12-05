@@ -12,7 +12,7 @@ see [docs/editor.md](docs/editor.md)).
 3. **Sprites and enemies** - done: sprite multiplexer (16 sprites on 8), 4 enemy behaviours from a type
    table, enemies placed by a level object list, stomping, losing a life, blinking invulnerability
 4. **Editor** - in progress: sprites, tiles, maps, objects, with C64 colour rules enforced. Step 1 of 6 done:
-   open, save, check and export levels as playable game files
+   open, save, check and export levels as playable game files; step 2 done: map editing
 5. One-click build: export, pack, launch in VICE
 6. Music and sound, EasyFlash cartridge output, polish
 

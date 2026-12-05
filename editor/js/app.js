@@ -1,9 +1,13 @@
-// app.js - the editor page: opening, saving, exporting, and the level overview.
-(function () {
+// app.js - the editor page: opening, saving, exporting, undo, and the level overview.
+// The parts that edit things (mapeditor.js, ...) use the Editor object below.
+var Editor = (function () {
     'use strict';
     var $ = function (id) { return document.getElementById(id); };
-    var project = null;
     var dirty = false;
+    var undoStack = [], redoStack = [];
+    var UNDO_LIMIT = 200;
+
+    var E = { project: null };
 
     function b64bytes(s) {
         var bin = atob(s), b = new Uint8Array(bin.length);
@@ -12,12 +16,54 @@
     }
     var engine = window.ENGINE_PRG_B64 ? b64bytes(window.ENGINE_PRG_B64) : null;
 
-    function status(msg, kind) {
+    E.status = function (msg, kind) {
         var f = $('status');
         f.textContent = msg;
         f.className = kind || '';
+    };
+
+    // ---- undo -----------------------------------------------------------------
+    // Call before changing the project; label says what the change is.
+    E.before = function (label) {
+        undoStack.push({ label: label, state: JSON.stringify(E.project) });
+        if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+        redoStack = [];
+        showUndo();
+    };
+    // Call when a change started with before() turned out to change nothing.
+    E.nothingChanged = function () {
+        undoStack.pop();
+        showUndo();
+    };
+    // Call after changing the project. what: 'map', 'colours', ... (what to redraw)
+    E.changed = function (what) {
+        dirty = true;
+        if (what === 'colours') MapEditor.rebuild();
+        refreshOverview();
+    };
+    function step(from, to, verb) {
+        var s = from.pop();
+        if (!s) return;
+        to.push({ label: s.label, state: JSON.stringify(E.project) });
+        E.project = JSON.parse(s.state);
+        dirty = true;
+        $('name').value = E.project.name || '';
+        MapEditor.load(E.project, true);
+        refreshOverview();
+        showUndo();
+        E.status(verb + ': ' + s.label + '.', 'ok');
+    }
+    E.undo = function () { step(undoStack, redoStack, 'Undone'); };
+    E.redo = function () { step(redoStack, undoStack, 'Redone'); };
+    function showUndo() {
+        var u = undoStack[undoStack.length - 1], r = redoStack[redoStack.length - 1];
+        $('btn-undo').disabled = !u;
+        $('btn-redo').disabled = !r;
+        $('btn-undo').title = u ? 'Undo ' + u.label.toLowerCase() + ' (Ctrl+Z)' : 'Nothing to undo';
+        $('btn-redo').title = r ? 'Redo ' + r.label.toLowerCase() + ' (Ctrl+Y)' : 'Nothing to redo';
     }
 
+    // ---- files ----------------------------------------------------------------
     function download(filename, data, type) {
         var url = URL.createObjectURL(new Blob([data], { type: type || 'application/octet-stream' }));
         var a = document.createElement('a');
@@ -27,25 +73,23 @@
     }
 
     function fileBase() {
-        return (project.name || 'level').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') || 'level';
+        return (E.project.name || 'level').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') || 'level';
     }
 
-    // ---- opening ------------------------------------------------------------
     function setProject(p, msg) {
-        project = p;
+        E.project = p;
         dirty = false;
+        undoStack = []; redoStack = [];
+        showUndo();
         $('name').value = p.name || '';
-        refresh();
-        // show the start of the level
-        var zoom = +$('zoom').value, view = $('map-scroll');
-        view.scrollLeft = Math.max(0, (p.start.x * 16 + 8) * zoom - view.clientWidth / 2);
-        view.scrollTop = Math.max(0, (p.start.y * 16 + 8) * zoom - view.clientHeight / 2);
-        status(msg, 'ok');
+        MapEditor.load(p, false);
+        refreshOverview();
+        E.status(msg, 'ok');
     }
 
     function openExample() {
         if (!window.EXAMPLE_LEVEL_B64) {
-            status('The example level is missing: run .\\build.ps1 once to make editor\\generated\\example.js.', 'error');
+            E.status('The example level is missing: run .\\build.ps1 once to make editor\\generated\\example.js.', 'error');
             return;
         }
         if (!confirmDiscard()) return;
@@ -53,7 +97,7 @@
     }
 
     function confirmDiscard() {
-        return !dirty || confirm('Your changes to "' + project.name + '" are not saved. Open another level anyway?');
+        return !dirty || confirm('Your changes to "' + E.project.name + '" are not saved. Open another level anyway?');
     }
 
     function readFile(input, asText, then) {
@@ -62,13 +106,13 @@
         if (!f) return;
         var r = new FileReader();
         r.onload = function () {
-            try { then(r.result, f.name); } catch (e) { status(e.message, 'error'); }
+            try { then(r.result, f.name); } catch (e) { E.status(e.message, 'error'); }
         };
-        r.onerror = function () { status('Could not read ' + f.name + '.', 'error'); };
+        r.onerror = function () { E.status('Could not read ' + f.name + '.', 'error'); };
         if (asText) r.readAsText(f); else r.readAsArrayBuffer(f);
     }
 
-    // ---- overview -----------------------------------------------------------
+    // ---- overview -------------------------------------------------------------
     var COLOUR_FIELDS = [
         ['background', 'Background'], ['mc1', 'Shared colour 1'], ['mc2', 'Shared colour 2'],
         ['border', 'Border'], ['spriteMc1', 'Sprite colour 1'], ['spriteMc2', 'Sprite colour 2'],
@@ -89,8 +133,9 @@
                 sel.appendChild(o);
             });
             sel.addEventListener('change', function () {
-                project.colours[f[0]] = +sel.value;
-                changed();
+                E.before('Change ' + f[1].toLowerCase());
+                E.project.colours[f[0]] = +sel.value;
+                E.changed('colours');
             });
             box.appendChild(label); box.appendChild(sel);
         });
@@ -98,14 +143,14 @@
 
     function showColours() {
         COLOUR_FIELDS.forEach(function (f) {
-            var sel = $('col-' + f[0]), c = project.colours[f[0]];
+            var sel = $('col-' + f[0]), c = E.project.colours[f[0]];
             sel.value = c;
             sel.style.backgroundImage = 'linear-gradient(' + C64.css(c) + ',' + C64.css(c) + ')';
         });
     }
 
     function showCounts() {
-        var p = project;
+        var p = E.project;
         var used = {};
         p.map.rows.forEach(function (r) { r.forEach(function (t) { used[t] = 1; }); });
         var rows = [
@@ -128,12 +173,13 @@
 
     // Exports the level to measure it and lists any problems.
     function showChecks() {
-        var res = LevelIO.check(project);
+        var res = LevelIO.check(E.project);
+        res.warnings = res.warnings.concat(MapOps.placementWarnings(E.project));
         var list = $('problems');
         list.innerHTML = '';
         var bar = $('gauge-bar'), text = $('gauge-text');
         var size = null;
-        if (!res.errors.length) size = LevelIO.exportLevel(project).length;
+        if (!res.errors.length) size = LevelIO.exportLevel(E.project).length;
         if (engine && size !== null) {
             var room = LevelIO.spaceFor(engine), pct = Math.min(100, size / room * 100);
             bar.style.width = pct + '%';
@@ -155,39 +201,8 @@
         $('btn-level').disabled = res.errors.length > 0;
     }
 
-    // ---- map and sprites ----------------------------------------------------
-    function showMap() {
-        var canvas = $('map'), p = project, zoom = +$('zoom').value;
-        var ctx = Render.drawMap(canvas, p);
-        if ($('show-objects').checked) {
-            // the player and enemies standing in their tiles
-            Render.drawSprite(ctx, p.sprites.player[0], p.colours.player, p.colours, p.start.x * 16 - 4, (p.start.y + 1) * 16 - 21);
-            p.objects.forEach(function (ob, i) {
-                var f = p.sprites.enemies[ob.type], et = p.enemyTypes[ob.type];
-                if (!f || !et) return;
-                Render.drawSprite(ctx, f[0], et.colour, p.colours, ob.x * 16 - 4, (ob.y + 1) * 16 - 21);
-                if (i >= LF.MAX_OBJECTS) {
-                    ctx.strokeStyle = '#ff5050';
-                    ctx.strokeRect(ob.x * 16 - 4.5, (ob.y + 1) * 16 - 21.5, 25, 22);
-                }
-            });
-        }
-        if ($('show-screen').checked) {
-            // what one screen shows (38 x 22 characters), placed at the player start
-            var sw = 38 * 8, sh = 22 * 8;
-            var sx = Math.max(0, Math.min(canvas.width - sw, p.start.x * 16 - sw / 2));
-            var sy = Math.max(0, Math.min(canvas.height - sh, (p.start.y + 1) * 16 - sh / 2));
-            ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-            ctx.setLineDash([6, 4]);
-            ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1);
-            ctx.setLineDash([]);
-        }
-        canvas.style.width = canvas.width * zoom + 'px';
-        canvas.style.height = canvas.height * zoom + 'px';
-    }
-
     function showSprites() {
-        var box = $('sprites'), p = project;
+        var box = $('sprites'), p = E.project;
         box.innerHTML = '';
         function add(hexBytes, own, label) {
             var d = document.createElement('div');
@@ -211,16 +226,11 @@
         add(p.sprites.squash, p.enemyTypes[0] ? p.enemyTypes[0].colour : 1, 'Squashed');
     }
 
-    function refresh() {
-        showColours(); showCounts(); showChecks(); showMap(); showSprites();
+    function refreshOverview() {
+        showColours(); showCounts(); showChecks(); showSprites();
     }
 
-    function changed() {
-        dirty = true;
-        refresh();
-    }
-
-    // ---- buttons ------------------------------------------------------------
+    // ---- buttons and keys -----------------------------------------------------
     function wire() {
         $('btn-example').onclick = openExample;
         $('btn-open').onclick = function () { if (confirmDiscard()) $('file-project').click(); };
@@ -234,45 +244,57 @@
             });
         };
         $('btn-save').onclick = function () {
-            download(fileBase() + '.c64proj', Project.save(project), 'application/json');
+            download(fileBase() + '.c64proj', Project.save(E.project), 'application/json');
             dirty = false;
-            status('Saved ' + fileBase() + '.c64proj (look in your Downloads folder).', 'ok');
+            E.status('Saved ' + fileBase() + '.c64proj (look in your Downloads folder).', 'ok');
         };
         $('btn-game').onclick = function () {
             try {
-                var game = LevelIO.buildGame(engine, LevelIO.exportLevel(project));
+                var game = LevelIO.buildGame(engine, LevelIO.exportLevel(E.project));
                 download(fileBase() + '.prg', game);
-                status('Exported ' + fileBase() + '.prg (' + game.length + ' bytes). Drop it onto VICE to play.', 'ok');
-            } catch (e) { status(e.message, 'error'); }
+                E.status('Exported ' + fileBase() + '.prg (' + game.length + ' bytes). Drop it onto VICE to play.', 'ok');
+            } catch (e) { E.status(e.message, 'error'); }
         };
         $('btn-level').onclick = function () {
             try {
-                var lvl = LevelIO.exportLevel(project);
+                var lvl = LevelIO.exportLevel(E.project);
                 download(fileBase() + '.bin', lvl);
-                status('Exported ' + fileBase() + '.bin (' + lvl.length + ' bytes).', 'ok');
-            } catch (e) { status(e.message, 'error'); }
+                E.status('Exported ' + fileBase() + '.bin (' + lvl.length + ' bytes).', 'ok');
+            } catch (e) { E.status(e.message, 'error'); }
         };
-        $('name').oninput = function () { project.name = this.value; dirty = true; };
-        $('zoom').onchange = showMap;
-        $('show-objects').onchange = showMap;
-        $('show-screen').onchange = showMap;
+        $('btn-undo').onclick = E.undo;
+        $('btn-redo').onclick = E.redo;
+        $('name').oninput = function () { E.project.name = this.value; dirty = true; };
+        document.addEventListener('keydown', function (e) {
+            var tag = (e.target.tagName || '').toLowerCase();
+            if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+            var k = e.key.toLowerCase();
+            if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.shiftKey) { E.undo(); e.preventDefault(); }
+            else if ((e.ctrlKey || e.metaKey) && (k === 'y' || (k === 'z' && e.shiftKey))) { E.redo(); e.preventDefault(); }
+            else if (!e.ctrlKey && !e.metaKey && !e.altKey && MapEditor.key(k)) e.preventDefault();
+        });
         window.addEventListener('beforeunload', function (e) {
             if (dirty) { e.preventDefault(); e.returnValue = ''; }
         });
     }
 
-    buildColourControls();
-    wire();
-    if (window.EXAMPLE_LEVEL_B64) {
-        openExample();
-        if (!engine) status('The engine is missing: run .\\build.ps1 once, then reload this page.', 'error');
-    } else {
-        document.querySelector('.work').innerHTML =
-            '<p class="hint" style="margin-top:20px">Run <b>.\\build.ps1</b> in the project folder once, then reload this page. ' +
-            'It makes editor\\generated\\, which holds the engine and the example level.</p>';
-        status('The engine and the example level are missing.', 'error');
-        ['btn-example', 'btn-save', 'btn-game', 'btn-level'].forEach(function (id) { $(id).disabled = true; });
-        $('btn-open').onclick = $('btn-import').onclick = null;
-        $('btn-open').disabled = $('btn-import').disabled = true;
+    function start() {
+        buildColourControls();
+        MapEditor.init(E);
+        wire();
+        showUndo();
+        if (window.EXAMPLE_LEVEL_B64) {
+            openExample();
+            if (!engine) E.status('The engine is missing: run .\\build.ps1 once, then reload this page.', 'error');
+        } else {
+            document.querySelector('.work').innerHTML =
+                '<p class="hint" style="margin-top:20px">Run <b>.\\build.ps1</b> in the project folder once, then reload this page. ' +
+                'It makes editor\\generated\\, which holds the engine and the example level.</p>';
+            E.status('The engine and the example level are missing.', 'error');
+            ['btn-example', 'btn-open', 'btn-import', 'btn-save', 'btn-game', 'btn-level'].forEach(function (id) { $(id).disabled = true; });
+        }
     }
+
+    E.start = start;
+    return E;
 })();

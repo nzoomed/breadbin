@@ -43,21 +43,41 @@ var Render = (function () {
         img.data[o] = v[0]; img.data[o + 1] = v[1]; img.data[o + 2] = v[2]; img.data[o + 3] = 255;
     }
 
-    // The whole map onto a canvas, one canvas pixel per C64 pixel.
-    function drawMap(canvas, p) {
-        var w = p.map.width * 16, h = p.map.height * 16;
-        canvas.width = w; canvas.height = h;
-        var ctx = canvas.getContext('2d'), img = ctx.createImageData(w, h);
-        var tiles = tilePixels(p);
-        p.map.rows.forEach(function (row, ty) {
-            row.forEach(function (t, tx) {
-                var px = tiles[t];
-                if (!px) return;
-                for (var i = 0; i < 256; i++) plot(img, tx * 16 + (i & 15), ty * 16 + (i >> 4), px[i]);
-            });
+    // Each tile as a 16x16 canvas.
+    function tileCanvases(p) {
+        return tilePixels(p).map(function (px) {
+            var c = document.createElement('canvas');
+            c.width = 16; c.height = 16;
+            var ctx = c.getContext('2d'), img = ctx.createImageData(16, 16);
+            for (var i = 0; i < 256; i++) plot(img, i & 15, i >> 4, px[i]);
+            ctx.putImageData(img, 0, 0);
+            return c;
         });
-        ctx.putImageData(img, 0, 0);
+    }
+
+    // The whole map onto a canvas, one canvas pixel per C64 pixel.
+    // tiles: from tileCanvases (made here if not given).
+    function drawMap(canvas, p, tiles) {
+        canvas.width = p.map.width * 16; canvas.height = p.map.height * 16;
+        var ctx = canvas.getContext('2d');
+        tiles = tiles || tileCanvases(p);
+        p.map.rows.forEach(function (row, ty) {
+            row.forEach(function (t, tx) { drawTile(ctx, tiles, tx, ty, t); });
+        });
         return ctx;
+    }
+
+    function drawTile(ctx, tiles, tx, ty, t) {
+        if (tiles[t]) ctx.drawImage(tiles[t], tx * 16, ty * 16);
+        else { ctx.fillStyle = '#f0f'; ctx.fillRect(tx * 16, ty * 16, 16, 16); }
+    }
+
+    // A sprite as a 24x21 canvas with a transparent background.
+    function spriteCanvas(hexBytes, own, colours, flip) {
+        var c = document.createElement('canvas');
+        c.width = 24; c.height = 21;
+        drawSprite(c.getContext('2d'), hexBytes, own, colours, 0, 0, flip);
+        return c;
     }
 
     // A multicolour sprite (24x21, 12 double-wide pixels per row) into ctx at x, y.
@@ -78,5 +98,8 @@ var Render = (function () {
         ctx.putImageData(img, x, y);
     }
 
-    return { charPixels: charPixels, tilePixels: tilePixels, drawMap: drawMap, drawSprite: drawSprite };
+    return {
+        charPixels: charPixels, tilePixels: tilePixels, tileCanvases: tileCanvases,
+        drawMap: drawMap, drawTile: drawTile, drawSprite: drawSprite, spriteCanvas: spriteCanvas
+    };
 })();
