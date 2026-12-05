@@ -17,9 +17,6 @@
 ; 16x16 hitbox. Speeds e_vx/e_vy are signed, in 1/32 pixel per frame.
 ; ---------------------------------------------------------------------------
 
-ET_GRAV         = 1     ; falls, lands on solid ground and platforms
-ET_LEDGE        = 2     ; turns (or stops) at the edge of a ledge
-ET_STOMP        = 4     ; can be killed by jumping on it
 
 .pushseg
 .segment "BSS"
@@ -58,20 +55,22 @@ enemies_init:
         bpl @clr
         ldx #0
         ldy #0
-@obj:   lda level_objects,y
+@obj:   lda (lv_obj),y
         cmp #$ff
         beq @done
         cpx #MAXE
         bcs @done
         sta e_type,x
-        lda level_objects + 1,y ; tile X * 16
+        iny
+        lda (lv_obj),y          ; tile X * 16
         jsr tile_px
         sta e_xl,x
         sta e_hxl,x
         lda et
         sta e_xh,x
         sta e_hxh,x
-        lda level_objects + 2,y ; tile Y * 16
+        iny
+        lda (lv_obj),y          ; tile Y * 16
         jsr tile_px
         sta e_yl,x
         sta e_hyl,x
@@ -92,8 +91,6 @@ enemies_init:
         sta e_ccol,x
         lda #E_HOP_FRAMES / 2
         sta e_timer,x
-        iny
-        iny
         iny
         inx
         bne @obj
@@ -699,14 +696,14 @@ enemy_touch:
         sta e_timer,x
         lda jump_now            ; holding jump bounces higher
         beq :+
-        lda #<JUMP_VEL
+        lda ph_jump_vel
         sta pvy
-        lda #>JUMP_VEL
+        lda ph_jump_vel+1
         sta pvy+1
         jmp @score
-:       lda #<STOMP_BOUNCE
+:       lda ph_stomp
         sta pvy
-        lda #>STOMP_BOUNCE
+        lda ph_stomp+1
         sta pvy+1
 @score: ldy e_type,x
         lda et_score,y
@@ -812,15 +809,6 @@ draw_enemies:
         lda #1
         sta e_vis,x
         jmp @next
-; ---------------------------------------------------------------------------
-; Enemy types (the editor will generate these)
-;                walk                        hop                   fly       chase
-et_beh:   .byte 0,                           1,                    2,        3
-et_flags: .byte ET_GRAV|ET_LEDGE|ET_STOMP,   ET_GRAV|ET_STOMP,     ET_STOMP, ET_GRAV|ET_LEDGE
-et_speed: .byte 16,                          12,                   20,       22
-et_col:   .byte 5,                           7,                    4,        8
-et_score: .byte $50,                         $50,                  $50,      $00
-
 ; flyer bob: 10 * sin, 32 steps
 fly_sine:
         .byte 0, 2, 4, 6, 7, 8, 9, 10, 10, 10, 9, 8, 7, 6, 4, 2

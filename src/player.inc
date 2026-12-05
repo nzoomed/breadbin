@@ -7,13 +7,13 @@
 ; ---------------------------------------------------------------------------
 
 player_init:
-        lda #<PL_START_X
+        lda lv_start_x
         sta px
-        lda #>PL_START_X
+        lda lv_start_x+1
         sta px+1
-        lda #<PL_START_Y
+        lda lv_start_y
         sta py
-        lda #>PL_START_Y
+        lda lv_start_y+1
         sta py+1
         lda #0
         sta pxf
@@ -44,7 +44,7 @@ player_update:
         beq @nojp
         lda jump_prev
         bne @nojp
-        lda #JUMPBUF_FRAMES
+        lda ph_jumpbuf
         sta jump_buf
 @nojp:  lda jump_now
         sta jump_prev
@@ -57,15 +57,15 @@ player_update:
         sta facing
         lda pvx
         sec
-        sbc #<ACCEL
+        sbc ph_accel
         sta pvx
         lda pvx+1
-        sbc #>ACCEL
+        sbc ph_accel+1
         sta pvx+1
-        BGE16S pvx, -MAX_RUN, @hdone
-        lda #<(-MAX_RUN)
+        BGE16V pvx, ph_negmax, @hdone
+        lda ph_negmax
         sta pvx
-        lda #>(-MAX_RUN)
+        lda ph_negmax+1
         sta pvx+1
         jmp @hdone
 @notleft:
@@ -76,15 +76,15 @@ player_update:
         sta facing
         lda pvx
         clc
-        adc #<ACCEL
+        adc ph_accel
         sta pvx
         lda pvx+1
-        adc #>ACCEL
+        adc ph_accel+1
         sta pvx+1
-        BLT16S pvx, MAX_RUN + 1, @hdone
-        lda #<MAX_RUN
+        BLE16V pvx, ph_max_run, @hdone
+        lda ph_max_run
         sta pvx
-        lda #>MAX_RUN
+        lda ph_max_run+1
         sta pvx+1
         jmp @hdone
 @fric:  lda pvx+1
@@ -93,10 +93,10 @@ player_update:
         beq @hdone
         lda pvx
         sec
-        sbc #<FRICTION
+        sbc ph_friction
         sta pvx
         lda pvx+1
-        sbc #>FRICTION
+        sbc ph_friction+1
         sta pvx+1
         bpl @hdone
         lda #0
@@ -105,10 +105,10 @@ player_update:
         beq @hdone
 @fneg:  lda pvx
         clc
-        adc #<FRICTION
+        adc ph_friction
         sta pvx
         lda pvx+1
-        adc #>FRICTION
+        adc ph_friction+1
         sta pvx+1
         bmi @hdone
         lda #0
@@ -122,9 +122,9 @@ player_update:
         lda on_ground
         ora coyote
         beq @nojump
-        lda #<JUMP_VEL
+        lda ph_jump_vel
         sta pvy
-        lda #>JUMP_VEL
+        lda ph_jump_vel+1
         sta pvy+1
         lda #0
         sta jump_buf
@@ -134,24 +134,24 @@ player_update:
         ; --- releasing jump early makes a shorter jump
         lda jump_now
         bne @nocut
-        BGE16S pvy, JUMP_CUT, @nocut
-        lda #<JUMP_CUT
+        BGE16V pvy, ph_jump_cut, @nocut
+        lda ph_jump_cut
         sta pvy
-        lda #>JUMP_CUT
+        lda ph_jump_cut+1
         sta pvy+1
 @nocut:
         ; --- gravity
         lda pvy
         clc
-        adc #<GRAVITY
+        adc ph_gravity
         sta pvy
         lda pvy+1
-        adc #>GRAVITY
+        adc ph_gravity+1
         sta pvy+1
-        BLT16S pvy, MAX_FALL + 1, @gok
-        lda #<MAX_FALL
+        BLE16V pvy, ph_max_fall, @gok
+        lda ph_max_fall
         sta pvy
-        lda #>MAX_FALL
+        lda ph_max_fall+1
         sta pvy+1
 @gok:
         ; --- move X
@@ -224,7 +224,7 @@ player_update:
         ; --- coyote time counts down once off the ground
         lda on_ground
         beq :+
-        lda #COYOTE_FRAMES
+        lda ph_coyote
         sta coyote
         bne @cdone
 :       lda coyote
@@ -601,9 +601,9 @@ collect_coin:
         lda ridx
         and #$fe
         sta sc_row
-        lda #CHAR_SKY
+        lda lv_coin_char
         sta sc_char
-        lda #COLOUR_SKY
+        lda lv_coin_col
         sta sc_colour
         jsr set_cell
         inc sc_col

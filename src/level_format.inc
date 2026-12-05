@@ -1,0 +1,78 @@
+; ---------------------------------------------------------------------------
+; level_format.inc - layout of a level block (format version 1)
+;
+; A level is one block of bytes. The game file is the engine followed directly
+; by a level block, so a new level never needs the engine to be rebuilt:
+;   game.prg = engine.prg + level.bin
+; The block starts with this header. All offsets are counted from the start
+; of the block; all 16-bit values are little-endian. See docs/level-format.md.
+; ---------------------------------------------------------------------------
+
+LF_VERSION      = 1
+
+; header
+LF_MAGIC        = 0     ; 3 bytes "LVL"
+LF_VER          = 3     ; format version (LF_VERSION)
+LF_BORDER       = 4     ; border colour
+LF_BG           = 5     ; background colour            ($D021, bit pair 00)
+LF_MC1          = 6     ; shared multicolour 1          ($D022, bit pair 01)
+LF_MC2          = 7     ; shared multicolour 2          ($D023, bit pair 10)
+LF_SPR_MC1      = 8     ; shared sprite colour 1        ($D025, bit pair 01)
+LF_SPR_MC2      = 9     ; shared sprite colour 2        ($D026, bit pair 11)
+LF_PLAYER_COL   = 10    ; player's own sprite colour    (bit pair 10)
+LF_MAP_W        = 11    ; map width in tiles  (version 1: must be LEVEL_TW)
+LF_MAP_H        = 12    ; map height in tiles (version 1: must be LEVEL_TH)
+LF_START_X      = 13    ; player start: tile column
+LF_START_Y      = 14    ; player start: tile row the player stands in
+LF_COIN_CHAR    = 15    ; character left behind when a coin is taken
+LF_COIN_COLOUR  = 16    ; and its colour RAM value
+LF_NUM_CHARS    = 17    ; characters in the set, 1-255 (0 = 256)
+LF_NUM_TILES    = 18    ; tiles, 1-255 (0 = 256)
+LF_NUM_ETYPES   = 19    ; enemy types, 1-MAX_ETYPES
+LF_OFS_CHARS    = 20    ; -> character set: NUM_CHARS x 8 bytes
+LF_OFS_ATTR     = 22    ; -> character behaviour: 256 bytes of ATTR_* bits
+LF_OFS_TILES    = 24    ; -> tiles: 8 tables of NUM_TILES bytes each:
+                        ;    chars top-left, top-right, bottom-left, bottom-right,
+                        ;    then colour RAM values in the same order
+LF_OFS_MAP      = 26    ; -> map: MAP_W x MAP_H tile numbers, row by row
+LF_OFS_OBJECTS  = 28    ; -> objects: (enemy type, tile column, tile row) ..., $FF
+LF_OFS_ETYPES   = 30    ; -> enemy types: 5 tables of NUM_ETYPES bytes each:
+                        ;    behaviour, flags, speed, colour, score (BCD)
+LF_OFS_PLAYER   = 32    ; -> player sprite frames: 4 x 64 bytes
+                        ;    (idle, run A, run B, jump; facing right)
+LF_OFS_ENEMY    = 34    ; -> enemy sprite frames: NUM_ETYPES x 2 x 64 bytes
+                        ;    (2 animation frames per type, facing right)
+LF_OFS_SQUASH   = 36    ; -> squashed enemy: 64 bytes
+LF_OFS_PHYSICS  = 38    ; -> player physics (PH_* below)
+LF_HEADER_SIZE  = 40
+
+; physics block (velocities in 1/256 pixel per frame, signed 16-bit)
+PH_ACCEL        = 0
+PH_FRICTION     = 2
+PH_MAX_RUN      = 4
+PH_GRAVITY      = 6
+PH_JUMP_VEL     = 8     ; negative = up
+PH_JUMP_CUT     = 10    ; upward speed is cut to this when jump is released
+PH_MAX_FALL     = 12
+PH_STOMP_BOUNCE = 14
+PH_COYOTE       = 16    ; 1 byte: frames a jump still works after leaving a ledge
+PH_JUMPBUF      = 17    ; 1 byte: frames a jump press is remembered before landing
+PH_SIZE         = 18
+
+MAX_ETYPES      = 4     ; enemy sprite memory holds 4 types x 2 frames (+ mirrored)
+
+; enemy type flags
+ET_GRAV         = 1     ; falls, lands on solid ground and platforms
+ET_LEDGE        = 2     ; turns (or stops) at the edge of a ledge
+ET_STOMP        = 4     ; can be killed by jumping on it
+
+; enemy behaviours
+EB_WALK         = 0     ; walks, turns at walls (and ledges with ET_LEDGE)
+EB_HOP          = 1     ; hops forward every so often
+EB_FLY          = 2     ; flies back and forth around its start, bobbing
+EB_CHASE        = 3     ; walks towards the player when close
+
+; character behaviour bits (what a character does when the player touches it)
+ATTR_SOLID      = 1
+ATTR_ONEWAY     = 2     ; platform: solid from above only
+ATTR_COIN       = 4

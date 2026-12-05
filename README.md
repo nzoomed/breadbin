@@ -9,7 +9,8 @@ in a PC editor without writing code. This repository holds the 6502 engine. The 
 2. **Player and level** - done: run/jump physics, tile collision, one-way platforms, coins,
    camera follow, respawn, sprite status bar
 3. **Sprites and enemies** - done: sprite multiplexer (16 sprites on 8), 4 enemy behaviours from a type
-   table, enemies placed by a level object list, stomping, losing a life, blinking invulnerability4. Editor: sprites, tiles, maps, objects, with C64 colour rules enforced
+   table, enemies placed by a level object list, stomping, losing a life, blinking invulnerability
+4. Editor: sprites, tiles, maps, objects, with C64 colour rules enforced
 5. One-click build: export, pack, launch in VICE
 6. Music and sound, EasyFlash cartridge output, polish
 
@@ -19,8 +20,11 @@ in a PC editor without writing code. This repository holds the 6502 engine. The 
 .\build.ps1 -Run          # build and start in VICE
 .\build.ps1 -Debug -Run   # border colours show CPU time: red = colour RAM, green = screen prep, blue = logic
 .\build.ps1 -Auto -Run    # the player follows a scripted test run instead of the joystick
+.\build.ps1 -Level test   # build with levels\<name>\level.s (default: test)
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites
-.\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work.\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
+.\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work
+.\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
+.\tests\colourmix.ps1 -Run  # test screen for flicker and PAL line colour mixing
 .\tests\peek.ps1 -Labels px,py   # print engine variables from a running build
 ```
 
@@ -36,10 +40,17 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/player.inc` | player physics, tile collision, coins, respawn, changing level cells |
 | `src/hud.inc` | status bar (lives, coins, score) drawn into 7 sprites |
 | `src/mux.inc` | sprite multiplexer and the raster IRQ chain (flip, sprite reuse, status bar) |
-| `src/enemies.inc` | enemy behaviours, enemy type table, stomp and damage || `src/engine.inc` | memory map, physics and camera settings (future editor sliders) |
-| `src/gfx.inc` | test charset, tile definitions, what each character does (solid, platform, coin) |
-| `src/sprites.inc` | player and enemy sprite frames and status-bar font, drawn as text |
-| `src/level.s` | test level drawn as text, and its list of enemies |
+| `src/enemies.inc` | enemy behaviours, stomp and damage |
+| `src/level.inc` | reads the level block at start-up: colours, physics, enemy types, characters, sprites |
+| `src/level_format.inc` | the level block layout: header offsets, physics, enemy flags, character behaviour bits |
+| `src/engine.inc` | memory map, screen layout, enemy and camera settings |
+| `src/font.inc` | status-bar font, drawn as text |
+| `levels/test/level.s` | the test level: colours, characters, tiles, map, enemies, sprite frames, physics |
+| `levels/level.cfg` | linker config that turns a level source into a level block |
+
+The game file is the engine with a **level block** appended: `engine.prg = engine + level.bin`.
+The engine finds the block at its own end and reads everything level-specific from it, so a new level
+never needs the engine rebuilt. The format is described in [docs/level-format.md](docs/level-format.md).
 
 ## How it works
 

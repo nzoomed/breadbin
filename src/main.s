@@ -24,7 +24,6 @@
 .include "engine.inc"
 .include "macros.inc"
 
-.import level_tiles, level_objects
 .import __BSS_RUN__, __BSS_SIZE__
 
 ; ---------------------------------------------------------------------------
@@ -44,6 +43,13 @@ zp_start:
 src:            .res 2
 dst:            .res 2
 lvl:            .res 2
+lv_src:         .res 2      ; level block pointers (level.inc)
+lv_dst:         .res 2
+lv_tiles:       .res 2
+lv_map:         .res 2
+lv_obj:         .res 2
+lv_t:           .res 1
+tl_ptr:         .res 16     ; expand_level: the 8 tile tables
 p0:             .res 2
 p1:             .res 2
 q0:             .res 2
@@ -237,13 +243,14 @@ start:
         bne @clr
         .assert zp_end - zp_start < 256, error, "zero page variables overflow"
 
-        ldx #0                  ; clear BSS (multiplexer + enemy tables)
-@bss:   sta __BSS_RUN__,x
-        sta __BSS_RUN__ + $100,x
-        sta __BSS_RUN__ + $200,x
+        ldx #0                  ; clear BSS (level tables, multiplexer, enemies)
+@bss:
+.repeat 5, i
+        sta __BSS_RUN__ + i * $100,x
+.endrepeat
         inx
         bne @bss
-        .assert __BSS_SIZE__ <= $300, error, "BSS is larger than its $300 bytes"
+        .assert __BSS_SIZE__ <= $500, error, "BSS is larger than its $500 bytes"
 .ifdef DEBUG
         ldx #160
 @hst:   sta DBG_HIST - 1,x
@@ -259,15 +266,7 @@ start:
         ora #$02
         sta $dd00
 
-        lda #COL_BORDER
-        sta $d020
-        lda #COL_SKY
-        sta $d021
-        lda #COL_MC1
-        sta $d022
-        lda #COL_MC2
-        sta $d023
-
+        jsr level_init          ; colours, physics, enemy types from the level
         jsr init_charset
         jsr expand_level
         jsr init_sprites
@@ -404,7 +403,7 @@ main_loop:
         jsr prep_timed
 :
 .ifdef DEBUG
-        lda #COL_BORDER
+        lda lv_border
         sta $d020
 .endif
         jmp main_loop
@@ -1089,7 +1088,7 @@ draw_player:
         sta mv_y
         lda next_spr_ptr
         sta mv_ptr
-        lda #COL_PLAYER
+        lda lv_player_col
         sta mv_col
         jmp mux_add
 @hide:  rts
@@ -1105,21 +1104,45 @@ init_sprites:
         sta SPR_PLAYER + $300,x
         inx
         bne @clr
-        ldx #0
-@cp:    lda player_frames,x
-        sta SPR_PLAYER,x
-        lda enemy_frames,x
-        sta SPR_ENEMY,x
-        lda enemy_frames + $100,x
-        sta SPR_ENEMY + $100,x
-        inx                     ; 4 frames x 64 bytes = exactly 256
+        ; player: 4 frames = 256 bytes
+        LV_PTR LF_OFS_PLAYER, lv_src
+        ldy #0
+@cp:    lda (lv_src),y
+        sta SPR_PLAYER,y
+        iny
         bne @cp
-        .assert player_frames_end - player_frames = 256, error, "expected 4 player frames"
-        .assert enemy_frames_end - enemy_frames = 512, error, "expected 8 enemy frames"
-        ldx #63
-@sq:    lda squash_frame,x
-        sta SPR_SQUASH,x
-        dex
+        ; enemies: 2 frames (128 bytes) per type
+        LV_PTR LF_OFS_ENEMY, lv_src
+        lda #<SPR_ENEMY
+        sta lv_dst
+        lda #>SPR_ENEMY
+        sta lv_dst + 1
+        ldx level_data + LF_NUM_ETYPES
+@et:    ldy #127
+:       lda (lv_src),y
+        sta (lv_dst),y
+        dey
+        bpl :-
+        lda lv_src
+        clc
+        adc #128
+        sta lv_src
+        bcc :+
+        inc lv_src + 1
+:       lda lv_dst
+        clc
+        adc #128
+        sta lv_dst
+        bcc :+
+        inc lv_dst + 1
+:       dex
+        bne @et
+        ; squashed enemy: 64 bytes
+        LV_PTR LF_OFS_SQUASH, lv_src
+        ldy #63
+@sq:    lda (lv_src),y
+        sta SPR_SQUASH,y
+        dey
         bpl @sq
 
         ; left-facing copies of the player (4 frames) and the enemies (8)
@@ -1136,10 +1159,6 @@ init_sprites:
         sta $d01b               ; sprites in front of the background
         sta $d017
         sta $d01d
-        lda #0                  ; black
-        sta $d025
-        lda #10                 ; skin: light red
-        sta $d026
         lda #PTR_PLAYER
         sta next_spr_ptr
         rts
@@ -1638,12 +1657,41 @@ ceil_div:
         rts
 
 ; ---------------------------------------------------------------------------
+; Copy one byte of tile tmp (table at tl_ptr + t) to column tmp2 of row (dst)
+.macro TILE_CELL t, dst
+        ldy tmp
+        lda (tl_ptr + t),y
+        ldy tmp2
+        sta (dst),y
+.endmacro
+
 ; Expand LEVEL_TW x LEVEL_TH meta-tiles into the char and colour maps.
 expand_level:
-        lda #<level_tiles
+        lda lv_map
         sta lvl
-        lda #>level_tiles
+        lda lv_map + 1
         sta lvl+1
+        ; tl_ptr: the 8 tile tables, NUM_TILES bytes apart (0 = 256)
+        lda lv_tiles
+        sta tl_ptr
+        lda lv_tiles + 1
+        sta tl_ptr + 1
+        ldx #0
+@tp:    lda tl_ptr,x
+        clc
+        adc level_data + LF_NUM_TILES
+        sta tl_ptr + 2,x
+        lda tl_ptr + 1,x
+        adc #0
+        ldy level_data + LF_NUM_TILES
+        bne :+
+        clc
+        adc #1                  ; 256 tiles
+:       sta tl_ptr + 3,x
+        inx
+        inx
+        cpx #14
+        bne @tp
         lda #0
         sta trow
 @row:   lda trow
@@ -1677,27 +1725,19 @@ expand_level:
         sta tcol
 @col:   ldy tcol
         lda (lvl),y
-        tax
+        sta tmp                 ; tile number
         tya
         asl a
-        tay
-        lda tile_tl,x
-        sta (p0),y
-        lda tile_ctl,x
-        sta (q0),y
-        lda tile_bl,x
-        sta (p1),y
-        lda tile_cbl,x
-        sta (q1),y
-        iny
-        lda tile_tr,x
-        sta (p0),y
-        lda tile_ctr,x
-        sta (q0),y
-        lda tile_br,x
-        sta (p1),y
-        lda tile_cbr,x
-        sta (q1),y
+        sta tmp2                ; its first character column
+        TILE_CELL 0, p0         ; top-left char
+        TILE_CELL 8, q0         ;   and colour
+        TILE_CELL 4, p1         ; bottom-left
+        TILE_CELL 12, q1
+        inc tmp2
+        TILE_CELL 2, p0         ; top-right
+        TILE_CELL 10, q0
+        TILE_CELL 6, p1         ; bottom-right
+        TILE_CELL 14, q1
         inc tcol
         lda tcol
         cmp #LEVEL_TW
@@ -1726,22 +1766,44 @@ init_charset:
 .endrepeat
         inx
         bne @clr
-        ldx #charset_end - charset_data - 1
-@cp:    lda charset_data,x
-        sta CHARSET,x
-        dex
-        bpl @cp
+        ; copy NUM_CHARS x 8 bytes (0 = all 256)
+        LV_PTR LF_OFS_CHARS, lv_src
+        lda #<CHARSET
+        sta lv_dst
+        lda #>CHARSET
+        sta lv_dst + 1
+        ldx level_data + LF_NUM_CHARS
+@ch:    ldy #7
+:       lda (lv_src),y
+        sta (lv_dst),y
+        dey
+        bpl :-
+        lda lv_src
+        clc
+        adc #8
+        sta lv_src
+        bcc :+
+        inc lv_src + 1
+:       lda lv_dst
+        clc
+        adc #8
+        sta lv_dst
+        bcc :+
+        inc lv_dst + 1
+:       dex
+        bne @ch
         rts
 
 .include "player.inc"
 .include "enemies.inc"
 .include "mux.inc"
 .include "hud.inc"
+.include "level.inc"
 
 ; ---------------------------------------------------------------------------
 .segment "RODATA"
 
-.include "sprites.inc"
+.include "font.inc"
 
 scrrow_lo:
 .repeat SCR_ROWS, i
@@ -1761,4 +1823,7 @@ maprow_hi:
         .byte >(i * MAP_W)
 .endrepeat
 
-.include "gfx.inc"
+
+; The level block is appended to the engine file: it starts right here.
+.segment "TAIL"
+level_data:

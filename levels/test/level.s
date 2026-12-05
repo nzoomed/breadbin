@@ -1,0 +1,473 @@
+; ---------------------------------------------------------------------------
+; levels/test/level.s - the hand-made test level as a level block (format 1)
+;
+; Until the editor exists this file is how a level is written by hand.
+; Build: assembled and linked on its own (levels/level.cfg) into
+; build/level.bin, which build.ps1 appends to the engine.
+; ---------------------------------------------------------------------------
+
+.include "engine.inc"
+
+.segment "LEVEL"
+start:
+; --- header ---------------------------------------------------------------
+        .byte "LVL", LF_VERSION
+        .byte 0                 ; border: black
+        .byte 14                ; background: light blue (sky)
+        .byte 9                 ; shared multicolour 1: brown
+        .byte 11                ; shared multicolour 2: dark grey
+        .byte 0                 ; sprite colour 1: black (outlines)
+        .byte 10                ; sprite colour 2: light red (skin)
+        .byte 2                 ; player colour: red
+        .byte LEVEL_TW, LEVEL_TH
+        .byte 1, 19             ; player start: tile column 1, standing in tile row 19
+        .byte 0, 9              ; a taken coin leaves sky (char 0, colour 8 + 1)
+        .byte <((charset_end - charset_data) / 8)
+        .byte tile_tr - tile_tl
+        .byte et_flags - et_beh
+        .word charset_data - start
+        .word char_attr - start
+        .word tile_tl - start
+        .word level_tiles - start
+        .word level_objects - start
+        .word et_beh - start
+        .word player_frames - start
+        .word enemy_frames - start
+        .word squash_frame - start
+        .word physics - start
+        .assert * - start = LF_HEADER_SIZE, error, "header size does not match the format"
+
+; --- player physics (velocities in 1/256 pixel per frame) -----------------
+physics:
+        .word 28                ; acceleration
+        .word 40                ; friction
+        .word 400               ; top running speed
+        .word 38                ; gravity
+        .word $10000 - 1088     ; jump speed (negative = up)
+        .word $10000 - 320      ; jump cut: releasing jump slows the rise to this
+        .word 1024              ; top falling speed
+        .word $10000 - 800      ; bounce after a stomp
+        .byte 6                 ; coyote time (frames)
+        .byte 6                 ; jump buffer (frames)
+        .assert * - physics = PH_SIZE, error, "physics block size does not match the format"
+
+; --- enemy types ----------------------------------------------------------
+;                walk                        hop                   fly       chase
+et_beh:   .byte EB_WALK,                     EB_HOP,               EB_FLY,   EB_CHASE
+et_flags: .byte ET_GRAV|ET_LEDGE|ET_STOMP,   ET_GRAV|ET_STOMP,     ET_STOMP, ET_GRAV|ET_LEDGE
+et_speed: .byte 16,                          12,                   20,       22
+et_col:   .byte 5,                           7,                    4,        8
+et_score: .byte $50,                         $50,                  $50,      $00
+
+charset_data:
+; 0  sky
+        .byte 0,0,0,0,0,0,0,0
+; 1  sky with a speck (so you can see the sky scroll)
+        .byte 0,0,0,%00001100,0,0,0,0
+; 2  grass top
+        .byte %11111111,%11111111,%11011111,%01110111
+        .byte %01010101,%01011001,%01010101,%10010101
+; 3  dirt
+        .byte %01010101,%01100101,%01010101,%01010110
+        .byte %01010101,%10010101,%01010101,%01011001
+; 4  brick
+        .byte %11111110,%11111110,%11111110,%10101010
+        .byte %11101111,%11101111,%11101111,%10101010
+; 5  block
+        .byte %10101010,%10111110,%10111110,%10110110
+        .byte %10111110,%10111110,%10111110,%10101010
+; 6  cloud top-left
+        .byte %00000000,%00000011,%00001111,%00111111
+        .byte %00111111,%11111111,%11111111,%11111111
+; 7  cloud top-right
+        .byte %00000000,%11000000,%11110000,%11111100
+        .byte %11111100,%11111111,%11111111,%11111111
+; 8  cloud bottom-left
+        .byte %11111111,%11111111,%11111111,%10111111
+        .byte %00101111,%00001010,%00000000,%00000000
+; 9  cloud bottom-right
+        .byte %11111111,%11111111,%11111111,%11111110
+        .byte %11111000,%10100000,%00000000,%00000000
+; 10 platform
+        .byte %11111111,%11101110,%10101010,0,0,0,0,0
+
+; Characters drawn as text: 4 double-wide pixels per row.
+;   .  sky   b  brown ($D022)   g  grey ($D023)   Y  colour RAM
+.macro CROW s
+        .assert .strlen(s) = 4, error, "char row must be 4 pixels"
+        .local v0, v1, v2, v3, p0, p1, p2, p3
+        v0 = .strat(s, 0)
+        v1 = .strat(s, 1)
+        v2 = .strat(s, 2)
+        v3 = .strat(s, 3)
+        p0 = (v0 = 'b') + (v0 = 'g') * 2 + (v0 = 'Y') * 3
+        p1 = (v1 = 'b') + (v1 = 'g') * 2 + (v1 = 'Y') * 3
+        p2 = (v2 = 'b') + (v2 = 'g') * 2 + (v2 = 'Y') * 3
+        p3 = (v3 = 'b') + (v3 = 'g') * 2 + (v3 = 'Y') * 3
+        .byte p0 << 6 | p1 << 4 | p2 << 2 | p3
+.endmacro
+; 11-14 coin (top-left, top-right, bottom-left, bottom-right)
+        CROW "...."
+        CROW "...."
+        CROW "...b"
+        CROW "..bY"
+        CROW ".bYY"
+        CROW ".bYg"
+        CROW ".bYg"
+        CROW ".bYg"
+
+        CROW "...."
+        CROW "...."
+        CROW "b..."
+        CROW "Yb.."
+        CROW "YYb."
+        CROW "YYb."
+        CROW "YYb."
+        CROW "YYb."
+
+        CROW ".bYg"
+        CROW ".bYg"
+        CROW ".bYY"
+        CROW "..bY"
+        CROW "...b"
+        CROW "...."
+        CROW "...."
+        CROW "...."
+
+        CROW "YYb."
+        CROW "YYb."
+        CROW "YYb."
+        CROW "Yb.."
+        CROW "b..."
+        CROW "...."
+        CROW "...."
+        CROW "...."
+charset_end:
+
+; What each character does (ATTR_* in level_format.inc); characters not listed are empty
+char_attr:
+        .byte 0, 0                                      ; 0-1   sky
+        .byte ATTR_SOLID, ATTR_SOLID                    ; 2-3   grass, dirt
+        .byte ATTR_SOLID, ATTR_SOLID                    ; 4-5   brick, block
+        .byte 0, 0, 0, 0                                ; 6-9   cloud
+        .byte ATTR_ONEWAY                               ; 10    platform
+        .byte ATTR_COIN, ATTR_COIN, ATTR_COIN, ATTR_COIN ; 11-14 coin
+        .res 256 - 15, 0
+
+
+; Meta-tiles: 2x2 characters each.   sky speck grass dirt brick block cloud platf coin
+tile_tl:  .byte                         0,   1,    2,   3,    4,    5,    6,   10,  11
+tile_tr:  .byte                         0,   0,    2,   3,    4,    5,    7,   10,  12
+tile_bl:  .byte                         0,   0,    3,   3,    4,    5,    8,    0,  13
+tile_br:  .byte                         0,   0,    3,   3,    4,    5,    9,    0,  14
+; Colour RAM per character of each tile (8 + colour 0-7)
+tile_ctl: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15
+tile_ctr: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15
+tile_cbl: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15
+tile_cbr: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15
+
+; Multicolour sprite rows: 12 double-wide pixels per row (bit pairs:
+; 01 = $D025, 10 = the sprite's own colour $D027+n, 11 = $D026).
+;   .  transparent   K  black ($D025)   S  skin ($D026)   R  sprite colour ($D027)
+; one byte = 4 pixels of string s, starting at index i
+.macro SPRBYTE s, i
+        .local v0, v1, v2, v3, p0, p1, p2, p3
+        v0 = .strat(s, i)
+        v1 = .strat(s, i + 1)
+        v2 = .strat(s, i + 2)
+        v3 = .strat(s, i + 3)
+        p0 = (v0 = 'K') + (v0 = 'R') * 2 + (v0 = 'S') * 3
+        p1 = (v1 = 'K') + (v1 = 'R') * 2 + (v1 = 'S') * 3
+        p2 = (v2 = 'K') + (v2 = 'R') * 2 + (v2 = 'S') * 3
+        p3 = (v3 = 'K') + (v3 = 'R') * 2 + (v3 = 'S') * 3
+        .byte p0 << 6 | p1 << 4 | p2 << 2 | p3
+.endmacro
+
+.macro SROW s
+        .assert .strlen(s) = 12, error, "sprite row must be 12 pixels"
+        SPRBYTE s, 0
+        SPRBYTE s, 4
+        SPRBYTE s, 8
+.endmacro
+
+.macro PLAYER_TOP
+        SROW "....KKKK...."
+        SROW "...KRRRRK..."
+        SROW "..KRRRRRRK.."
+        SROW "..KKKKKKKKK."
+        SROW "..KSSSSSSK.."
+        SROW "..KSKSSKSK.."
+        SROW "..KSSSSSSK.."
+        SROW "...KSSSSK..."
+        SROW "....KKKK...."
+        SROW "...KRRRRK..."
+        SROW "..KRRRRRRK.."
+.endmacro
+
+.macro PLAYER_ARMS_DOWN
+        SROW ".KSKRRRRKSK."
+        SROW ".KSKRRRRKSK."
+        SROW "..KKRRRRKK.."
+        SROW "...KRRRRK..."
+        SROW "...KKKKKK..."
+.endmacro
+
+player_frames:
+; 0 idle
+        PLAYER_TOP
+        PLAYER_ARMS_DOWN
+        SROW "...KK..KK..."
+        SROW "...KK..KK..."
+        SROW "...KK..KK..."
+        SROW "..KKK..KKK.."
+        SROW "............"
+        .byte 0
+; 1 run A
+        PLAYER_TOP
+        PLAYER_ARMS_DOWN
+        SROW "...KK...KK.."
+        SROW "..KK.....KK."
+        SROW ".KK.......K."
+        SROW ".KK........."
+        SROW "............"
+        .byte 0
+; 2 run B
+        PLAYER_TOP
+        PLAYER_ARMS_DOWN
+        SROW "....KK.KK..."
+        SROW "....KKKK...."
+        SROW "....KKK....."
+        SROW "...KKKK....."
+        SROW "............"
+        .byte 0
+; 3 jump
+        PLAYER_TOP
+        SROW "KSK.RRRR.KSK"
+        SROW ".KKKRRRRKKK."
+        SROW "...KRRRRK..."
+        SROW "...KRRRRK..."
+        SROW "...KKKKKK..."
+        SROW "...KK..KK..."
+        SROW "..KK....KK.."
+        SROW "..K......K.."
+        SROW "............"
+        SROW "............"
+        .byte 0
+player_frames_end:
+
+; Enemies: 16x16 hitbox at the bottom middle of the sprite, so 5 empty rows
+; on top and 16 rows of art. All face right; left-facing copies are made at
+; start-up. Order: type 0 frames A/B, type 1 A/B, type 2 A/B, type 3 A/B.
+.macro ETOP
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "............"
+.endmacro
+
+.macro BEETLE_BODY
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "....KKKK...."
+        SROW "...KRRRRK..."
+        SROW "..KRRSRRRK.."
+        SROW ".KRRRRSRKSSK"
+        SROW ".KRRRRRSKSKK"
+        SROW ".KRRRRRRKSSK"
+        SROW ".KRRRRRRRKK."
+        SROW "..KRRRRRRK.."
+        SROW "..KKKKKKKK.."
+.endmacro
+
+.macro HOPPER_HEAD
+        SROW "............"
+        SROW "............"
+        SROW "...KK..KK..."
+        SROW "..KSSKKSSK.."
+        SROW "..KSKKKSKK.."
+        SROW ".KRRRRRRRRK."
+        SROW ".KRRRRRRRRK."
+        SROW ".KRKKKKKKRK."
+        SROW ".KRRRRRRRRK."
+.endmacro
+
+.macro CHASER_BODY
+        SROW "............"
+        SROW "............"
+        SROW "....K..K...."
+        SROW "...KRK.KRK.."
+        SROW ".K.KRRKRRK.."
+        SROW ".KRKRRRRRRK."
+        SROW "..KRRRRRRRK."
+        SROW ".KRRRRRSSSK."
+        SROW "KRRRRRRSKSK."
+        SROW ".KRRRRRSSSK."
+        SROW "KRRRRRRRRRK."
+        SROW ".KRRRRKKKK.."
+        SROW "..KRRRRRRK.."
+        SROW "...KKKKKK..."
+.endmacro
+
+enemy_frames:
+; 0 walker (beetle) A
+        ETOP
+        SROW "............"
+        BEETLE_BODY
+        SROW "..K.K..K.K.."
+        SROW ".K..K..K..K."
+        .byte 0
+; 0 walker B
+        ETOP
+        SROW "............"
+        BEETLE_BODY
+        SROW "...K.KK.K..."
+        SROW "...K.KK.K..."
+        .byte 0
+; 1 hopper (frog) A: sitting
+        ETOP
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        HOPPER_HEAD
+        SROW "..KRRRRRRK.."
+        SROW "..KRRKKRRK.."
+        SROW ".KRRK..KRRK."
+        SROW ".KKKK..KKKK."
+        .byte 0
+; 1 hopper B: legs out
+        ETOP
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        HOPPER_HEAD
+        SROW "..KRRRRRRK.."
+        SROW "..KRK..KRK.."
+        SROW ".KRK....KRK."
+        SROW ".KK......KK."
+        .byte 0
+; 2 flyer (winged eye) A: wings up
+        ETOP
+        SROW "............"
+        SROW "............"
+        SROW "K..........K"
+        SROW "RK........KR"
+        SROW "RRK.KKKK.KRR"
+        SROW ".RRKSSSSKRR."
+        SROW "..KSSSSKSK.."
+        SROW "..KSSSKKKK.."
+        SROW "..KSSSKKKK.."
+        SROW "..KSSSSKSK.."
+        SROW "...KSSSSK..."
+        SROW "....KKKK...."
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        .byte 0
+; 2 flyer B: wings down
+        ETOP
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "....KKKK...."
+        SROW "...KSSSSK..."
+        SROW "..KSSSSKSK.."
+        SROW "RRKSSSKKKKRR"
+        SROW "RKKSSSKKKKKR"
+        SROW "K.KSSSSKSK.K"
+        SROW "...KSSSSK..."
+        SROW "....KKKK...."
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        SROW "............"
+        .byte 0
+; 3 chaser (spiky) A
+        ETOP
+        CHASER_BODY
+        SROW "...KK..KK..."
+        SROW "..KKK..KKK.."
+        .byte 0
+; 3 chaser B
+        ETOP
+        CHASER_BODY
+        SROW "..KK....KK.."
+        SROW ".KKK...KKK.."
+        .byte 0
+enemy_frames_end:
+
+squash_frame:
+        ETOP
+.repeat 13
+        SROW "............"
+.endrepeat
+        SROW "..KKKKKKKK.."
+        SROW ".KRRRRRRRRK."
+        SROW "KKKKKKKKKKKK"
+        .byte 0
+
+.charmap '.', 0
+.charmap ':', 1
+.charmap '#', 2
+.charmap '=', 3
+.charmap 'B', 4
+.charmap '?', 5
+.charmap 'C', 6
+.charmap '-', 7
+.charmap 'o', 8
+
+.macro ROW g1, g2, g3, g4, g5, g6, g7, g8
+        .assert .strlen(g1) = 10 && .strlen(g2) = 10 && .strlen(g3) = 10 && .strlen(g4) = 10, error, "level group is not 10 tiles"
+        .assert .strlen(g5) = 10 && .strlen(g6) = 10 && .strlen(g7) = 10 && .strlen(g8) = 10, error, "level group is not 10 tiles"
+        .byte g1, g2, g3, g4, g5, g6, g7, g8
+.endmacro
+
+
+level_tiles:
+;           0           10          20          30          40          50          60          70
+        ROW "..........", ".....:....", "..........", "...:......", "..........", "......:...", "..........", "..:......."
+        ROW "..:.......", "..........", "....C.....", "..........", ".:........", "..........", "...C......", ".........."
+        ROW "..........", ".:........", "..........", ".......:..", "......C...", "..........", "..........", ".....C...."
+        ROW "....C.....", "..........", "..:.......", "..........", "..........", "..:.......", ".......:..", ".........."
+        ROW "..........", "......C...", "..........", ".:........", "..........", ".........C", "..........", ".:........"
+        ROW ".:........", "..........", "..........", "..........", "...:......", "..........", "..........", ".........."
+        ROW "..........", "..........", "......----", "--........", "..........", "..........", "..BBBBB...", ".........."
+        ROW "...:......", "..........", "..........", "..........", ".......:..", "..........", "..........", "....:....."
+        ROW "..........", "..?.?.?...", "..........", "..........", "....------", "..........", "..........", ".........."
+        ROW "..........", "..........", ".:........", "..........", "..........", "..........", "......:...", ".........."
+        ROW "......C...", "..........", "..........", "..BB?BB...", "..........", "..-----...", "..........", "...C......"
+        ROW "..........", "..........", ".....:....", "..........", ".:........", "..........", "..........", ".........."
+        ROW "..........", "....----..", "..........", "..........", "..........", "..........", "....?.....", ".........."
+        ROW ".:........", "..........", "..oooo....", "..........", "......oooo", "..........", "..oooooo..", ".....:...."
+        ROW "..........", "..........", "..BBBB....", "..........", "......BBBB", "..........", "..BBBBBB..", ".........."
+        ROW "...?......", "..........", "..........", ".......:..", "..........", "..:.......", "..........", ".........."
+        ROW "..........", "......oooo", "..........", "..........", "..........", "...oooo...", "..........", "......oooo"
+        ROW "..........", "......----", "..........", "....?B?...", "..........", "...----...", "..........", "......----"
+        ROW "..........", "..........", "..........", "..........", "..........", "##########", "..........", ".........."
+        ROW "....o.o.o.", "..........", "##########", "..........", "..........", "==========", "..........", "##########"
+        ROW "##########", "##########", "==========", "...oooo...", "#####...##", "==========", "##########", "=========="
+        ROW "==========", "==========", "==========", "##########", "=====...==", "==========", "==========", "=========="
+        ROW "==========", "==========", "==========", "==========", "=====...==", "==========", "==========", "=========="
+        ROW "==========", "==========", "==========", "==========", "=====...==", "==========", "==========", "=========="
+        ROW "==========", "==========", "==========", "==========", "=====...==", "==========", "==========", "=========="
+level_end:
+
+.assert level_end - level_tiles = LEVEL_TW * LEVEL_TH, error, "level size does not match LEVEL_TW x LEVEL_TH"
+
+; Objects: enemy type, tile X, tile Y (the tile the enemy stands in).
+;   0 walker   1 hopper   2 flyer   3 chaser (can't be stomped)
+level_objects:
+        .byte 0, 12, 19         ; walker on the first stretch of ground
+        .byte 1, 16, 16         ; hopper on the first platform
+        .byte 0, 23, 13         ; walker on the brick ledge
+        .byte 1, 24, 18
+        .byte 2, 34, 15         ; flyer over the coin dip
+        .byte 0, 41, 19         ; walker that turns at the pit
+        .byte 3, 55, 17         ; chaser on the raised ground
+        .byte 0, 66, 19
+        .byte 2, 73, 16
+        .byte $ff

@@ -2,6 +2,8 @@
 ; engine.inc - shared constants for the C64 side-scroller engine
 ; ---------------------------------------------------------------------------
 
+.include "level_format.inc"
+
 ; Level size in 2x2 meta-tiles (as the editor will export it)
 LEVEL_TW        = 80
 LEVEL_TH        = 25
@@ -21,7 +23,7 @@ CAMX_MAX        = CX_MAX * 8        ; in pixels
 CAMY_MAX        = CY_MAX * 8
 
 ; Memory map ---------------------------------------------------------------
-; $0801-$3FFF  program + data
+; $0801-$3FFF  engine, then the level block appended to it (level_data)
 ; $4000-$43FF  screen A        (VIC bank 1)
 ; $4400-$47FF  screen B
 ; $4800-$4FFF  charset (256 chars)
@@ -32,7 +34,8 @@ CAMY_MAX        = CY_MAX * 8
 ; $A000-$BF3F  expanded colour map    (under BASIC ROM, which is banked out)
 ; $6700-$7D1A  generated colour shift routine (camera moving left)
 ; $C000-$C9D8  generated colour shift routine (up, bottom half of the screen)
-; $CC00-$CEFF  BSS: multiplexer lists + enemy tables
+; $CA00-$CEFF  BSS: level tables (character behaviour, physics, enemy types),
+;              multiplexer lists + enemy tables
 ; $CF00-$CF3F  edge buffers ($CF40-$CFDF: debug histogram)
 ; $E000-$F6A4  generated colour shift routine (right / down), under KERNAL ROM
 COLSHIFT_LEFT   = $6700
@@ -76,30 +79,12 @@ PTR_PLAYER      = (SPR_PLAYER & $3FFF) / 64
 PTR_HUD         = (SPR_HUD & $3FFF) / 64
 PTR_ENEMY       = (SPR_ENEMY & $3FFF) / 64
 PTR_SQUASH      = (SPR_SQUASH & $3FFF) / 64
-COL_PLAYER      = 2                 ; red
 HUD_Y           = 238               ; raster line of the status bar digits (8 lines tall)
 HUD_X           = 100               ; sprite X of the first status sprite
 
-; Character attributes (what a tile does when the player touches it)
-ATTR_SOLID      = 1
-ATTR_ONEWAY     = 2     ; platform: solid from above only
-ATTR_COIN       = 4
-
-; Player hitbox and physics (velocities in 1/256 pixel per frame).
-; These become sliders in the editor.
+; Player hitbox (the physics values come from the level, see level_format.inc)
 PL_W            = 12
 PL_H            = 20
-PL_START_X      = 16
-PL_START_Y      = 20 * 16 - PL_H
-ACCEL           = 28
-FRICTION        = 40
-MAX_RUN         = 400
-GRAVITY         = 38
-JUMP_VEL        = -1088
-JUMP_CUT        = -320  ; upward speed is cut to this when jump is released
-MAX_FALL        = 1024
-COYOTE_FRAMES   = 6     ; can still jump this long after walking off a ledge
-JUMPBUF_FRAMES  = 6     ; a jump pressed this long before landing still counts
 
 ; Enemies
 MAXE            = 16    ; enemies per level
@@ -113,7 +98,6 @@ E_FLY_RANGE     = 64    ; flyer: turns this far from where it started
 E_CHASE_RANGE   = 128   ; chaser: follows the player when this close
 SQUASH_FRAMES   = 24
 STOMP_DEPTH     = 8     ; feet this far into an enemy's top still count as a stomp
-STOMP_BOUNCE    = -800
 INVUL_FRAMES    = 100   ; blinking after losing a life
 ACTIVE_LEFT     = 64    ; enemies are updated from this far left of the screen...
 ACTIVE_WIDTH    = 432   ; ...across this many pixels
@@ -126,8 +110,5 @@ DZ_RIGHT        = 168
 DZ_TOP          = VIEW_H / 2 - 14
 DZ_BOTTOM       = VIEW_H / 2 + 14
 
-; Colours
-COL_BORDER      = 0     ; black
-COL_SKY         = 14    ; light blue
-COL_MC1         = 9     ; brown   (bit pair 01)
-COL_MC2         = 11    ; d. grey (bit pair 10)
+; the generated up-shift routine (10 rows x 252 bytes + rts) must end below BSS
+.assert COLSHIFT_UP + (SCR_ROWS - UP_SPLIT) * 252 + 1 <= $CA00, error, "COLSHIFT_UP runs into BSS"

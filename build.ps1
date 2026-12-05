@@ -3,7 +3,10 @@
 #   .\build.ps1 -Debug   border colours show CPU time per frame
 #   .\build.ps1 -Auto    camera follows a test path instead of the joystick
 #   .\build.ps1 -Run     build, then start it in VICE
-param([switch]$Debug, [switch]$Auto, [switch]$Run)
+#   .\build.ps1 -Level x build with the level in levels\x\level.s (default: test)
+# The engine and the level are built separately; the level block is appended
+# to the engine (the engine reads it from its own end, label level_data).
+param([switch]$Debug, [switch]$Auto, [switch]$Run, [string]$Level = 'test')
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 
@@ -26,13 +29,25 @@ if ($Auto)  { $defs += @('-D', 'AUTOPILOT') }
 
 & $ca65 -g @defs -I (Join-Path $root 'src') -o "$out\main.o"  (Join-Path $root 'src\main.s')
 if ($LASTEXITCODE) { exit 1 }
-& $ca65 -I (Join-Path $root 'src') -o "$out\level.o" (Join-Path $root 'src\level.s')
-if ($LASTEXITCODE) { exit 1 }
-& $ld65 -C (Join-Path $root 'c64.cfg') -m "$out\engine.map" -Ln "$out\engine.lbl" -o "$out\engine.prg" "$out\main.o" "$out\level.o"
+& $ld65 -C (Join-Path $root 'c64.cfg') -m "$out\engine.map" -Ln "$out\engine.lbl" -o "$out\engine-only.prg" "$out\main.o"
 if ($LASTEXITCODE) { exit 1 }
 
-$size = (Get-Item "$out\engine.prg").Length
-Write-Host "Built build\engine.prg ($size bytes)"
+# The level: a separate block, appended to the engine (the engine reads it
+# from its own end, label level_data).
+& $ca65 -I (Join-Path $root 'src') -o "$out\level.o" (Join-Path $root "levels\$Level\level.s")
+if ($LASTEXITCODE) { exit 1 }
+& $ld65 -C (Join-Path $root 'levels\level.cfg') -o "$out\level.bin" "$out\level.o"
+if ($LASTEXITCODE) { exit 1 }
+
+$engine = [IO.File]::ReadAllBytes("$out\engine-only.prg")
+$lvl = [IO.File]::ReadAllBytes("$out\level.bin")
+$end = 0x0801 + $engine.Length - 2 + $lvl.Length
+if ($end -gt 0x4000) {
+    Write-Host ("Engine + level end at `${0:X4}, past `$4000 (screen memory): {1} bytes too many" -f $end, ($end - 0x4000))
+    exit 1
+}
+[IO.File]::WriteAllBytes("$out\engine.prg", [byte[]]($engine + $lvl))
+Write-Host ("Built build\engine.prg ({0} bytes: engine {1}, level '{2}' {3}; ends at `${4:X4})" -f ($engine.Length + $lvl.Length), $engine.Length, $Level, $lvl.Length, $end)
 
 if ($Run) {
     $vice = Find-Tool 'x64sc' 'tools\vice'
