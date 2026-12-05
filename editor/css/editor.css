@@ -25,6 +25,7 @@ button:hover { background: #42454c; }
 button:disabled { opacity: .45; cursor: default; }
 button.primary { background: #3d6fd6; border-color: #4f7fe0; color: #fff; }
 button.primary:hover { background: #4a7be0; }
+.pack-choice { display: flex; align-items: center; gap: 4px; padding: 0 6px 0 2px; color: #c8cad0; cursor: pointer; }
 
 main { flex: 1; display: flex; min-height: 0; }
 aside {

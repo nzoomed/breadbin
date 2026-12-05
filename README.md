@@ -13,8 +13,8 @@ see [docs/editor.md](docs/editor.md)).
    table, enemies placed by a level object list, stomping, losing a life, blinking invulnerability
 4. **Editor** - done: open, save, check and export levels as playable game files; map, tile and sprite
    editing with C64 colour rules enforced; player and enemy settings; autosave and built-in help
-5. **One-click build** - in progress: export, pack, launch in VICE. Steps 1-3 of 5 done: `editor.bat` starts the editor
-   with a helper; Play (F9) and Play from here run the level in VICE; Export disk makes a .d64
+5. **One-click build** - in progress: export, pack, launch in VICE. Steps 1-4 of 5 done: `editor.bat` starts the editor
+   with a helper; Play (F9) and Play from here run the level in VICE; Export disk makes a .d64; exports are packed (load faster)
 6. Music and sound, EasyFlash cartridge output, polish
 
 ## Build and run

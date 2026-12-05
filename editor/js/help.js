@@ -12,6 +12,7 @@ var Help = (function () {
         '<li>Play needs the editor started with <b>editor.bat</b> (in the project folder). Opened any other way, Play saves the',
         'game file instead: drop it onto VICE. <b>Export game.prg</b> makes the file to share; <b>Export disk</b> puts it on a 1541',
         'disk image (.d64) for a real C64 (SD2IEC, Ultimate, Kung Fu Flash) or any emulator: LOAD"*",8 and RUN.',
+        'With <b>Pack</b> ticked, both exports are packed: smaller, so they load much faster from a disk, and they unpack themselves.',
         '</ol>',
         '<p>Your work is kept in this browser after every change, so closing the page loses nothing; it is back when you',
         'open the editor again. To keep a copy for good, or to move it to another computer, use <b>Save project</b>',

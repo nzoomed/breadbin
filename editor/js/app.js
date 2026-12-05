@@ -341,21 +341,33 @@ var Editor = (function () {
         $('btn-play').onclick = function () { E.play(); };
         $('btn-play').title = ViceLink.available() ? 'Play the level in VICE (F9)' :
             'Play the level (F9). Opened from the folder, this saves the game file; start the editor with editor.bat to play in VICE with one click.';
+        // Packing (a choice kept in this browser, on unless switched off) makes exports load faster.
+        try { $('pack').checked = localStorage.getItem('c64-level-editor-pack') !== 'off'; } catch (e) { /* fine */ }
+        $('pack').onchange = function () {
+            try { localStorage.setItem('c64-level-editor-pack', this.checked ? 'on' : 'off'); } catch (e) { /* fine */ }
+        };
+        // The game to export, packed if chosen: { prg, note }
+        function exportedGame() {
+            var game = LevelIO.buildGame(engine, LevelIO.exportLevel(E.project));
+            if (!$('pack').checked) return { prg: game, note: game.length + ' bytes' };
+            var packed = Pack.pack(game);
+            return { prg: packed, note: 'packed: ' + packed.length + ' bytes instead of ' + game.length };
+        }
         $('btn-game').onclick = function () {
             try {
-                var game = LevelIO.buildGame(engine, LevelIO.exportLevel(E.project));
-                download(fileBase() + '.prg', game);
-                E.status('Exported ' + fileBase() + '.prg (' + game.length + ' bytes). Drop it onto VICE to play.', 'ok');
+                var g = exportedGame();
+                download(fileBase() + '.prg', g.prg);
+                E.status('Exported ' + fileBase() + '.prg (' + g.note + '). Drop it onto VICE to play.', 'ok');
             } catch (e) { E.status(e.message, 'error'); }
         };
         $('btn-disk').onclick = function () {
             try {
-                var name = E.project.name || 'game';
-                var disk = D64.make(name, name, LevelIO.buildGame(engine, LevelIO.exportLevel(E.project)));
+                var name = E.project.name || 'game', g = exportedGame();
+                var disk = D64.make(name, name, g.prg);
                 download(fileBase() + '.d64', disk);
                 var file = String.fromCharCode.apply(null, D64.petscii(name, 16).filter(function (c) { return c !== 0xa0; }));
-                E.status('Exported ' + fileBase() + '.d64, a 1541 disk holding the game. On a C64: LOAD"' + file + '",8 then RUN ' +
-                    '(or LOAD"*",8 and RUN). In VICE, drop the disk onto the window.', 'ok');
+                E.status('Exported ' + fileBase() + '.d64, a 1541 disk holding the game (' + g.note + ', ' + Math.ceil(g.prg.length / 254) +
+                    ' blocks). On a C64: LOAD"' + file + '",8 then RUN (or LOAD"*",8 and RUN). In VICE, drop the disk onto the window.', 'ok');
             } catch (e) { E.status(e.message, 'error'); }
         };
         $('btn-level').onclick = function () {

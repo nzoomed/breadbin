@@ -5,6 +5,8 @@
 <pre id="out"></pre>
 <pre id="game"></pre>
 <pre id="disk"></pre>
+<pre id="packed"></pre>
+<pre id="packeddisk"></pre>
 <!-- the editor's own code -->
 <script src="../../editor/js/format.js"></script>
 <script src="../../editor/js/palette.js"></script>
@@ -16,8 +18,10 @@
 <script src="../../editor/js/spriteops.js"></script>
 <script src="../../editor/js/settingsops.js"></script>
 <script src="../../editor/js/d64.js"></script>
+<script src="../../editor/js/pack.js"></script>
 <script src="../../editor/generated/engine.js"></script>
 <script src="../../editor/generated/example.js"></script>
+<script src="../../editor/generated/unpack.js"></script>
 <!-- written by tests/editor_roundtrip.ps1: build\engine.prg from the assembler build -->
 <script src="../../build/test-game.js"></script>
 <script>
@@ -317,6 +321,29 @@
         log(names[0] === 'L-UFT! -BER-ALLE' && names[1] === 'GAME' && names[2] === 'A VERY LONG LEVE', 'disk and file names: PETSCII, 16 characters', names.join(' | '));
     });
 
+    // Packing: what the packer makes unpacks to the same bytes (the 6502 unpacker is checked in VICE by the script).
+    attempt('packing', function () {
+        var game = bytes(window.TEST_GAME_B64), data = game.subarray(2);
+        var t0 = Date.now(), c = Pack.compress(data), ms = Date.now() - t0, d = same(Pack.decompress(c), data);
+        log(!d && c.length < data.length * 0.8, 'packed and unpacked again, byte for byte',
+            data.length + ' -> ' + c.length + ' bytes (' + Math.round(100 * c.length / data.length) + '%) in ' + ms + ' ms' + (d ? '; ' + d : ''));
+        var cases = { empty: [], one: [7], zeros: new Array(5000).fill(0), pattern: [] }, bad = [];
+        for (var i = 0; i < 70000; i++) cases.pattern.push((i * 13 + (i >> 9) * 7) & 255);
+        var rnd = 12345; cases.noise = [];
+        for (i = 0; i < 3000; i++) { rnd = (rnd * 1103515245 + 12345) & 0x7fffffff; cases.noise.push(rnd >> 16 & 255); }
+        Object.keys(cases).forEach(function (k) {
+            var a = new Uint8Array(cases[k]), e = same(Pack.decompress(Pack.compress(a)), a);
+            if (e) bad.push(k + ': ' + e);
+        });
+        log(!bad.length, 'packing edge cases: empty, 1 byte, 5000 zeros, 70000 bytes (far copies), noise', bad.join('; '));
+        var pg = Pack.pack(game), stub = bytes(window.UNPACK_PRG_B64), p = stub.length - 7;
+        var first = pg[p + 4] << 8, dataAt = 0x0801 + stub.length - 2;
+        log(Pack.sysAddress(game) === 2061 && pg[p + 5] + 256 * pg[p + 6] === 2061 && pg[p + 3] === 0xcf &&
+            pg[p] === Math.ceil((pg.length - stub.length) / 256) && first >= 0x0801 + data.length && first >= dataAt + pg.length - stub.length,
+            'a packed game: unpacker, parameters, packed bytes', game.length + ' -> ' + pg.length + ' bytes, unpacker ' + stub.length +
+            ', packed bytes moved to $' + first.toString(16) + '-$cfff');
+    });
+
     // An edited level to try in VICE (written to build\editor-edited.prg by the script):
     // a brick wall above the start, a walker next to the player, the start one tile right.
     attempt('edited game', function () {
@@ -349,6 +376,12 @@
         var dk = D64.make('Editor test', 'Editor test', g), ds = '';
         for (var i = 0; i < dk.length; i++) ds += String.fromCharCode(dk[i]);
         document.getElementById('disk').textContent = btoa(ds);
+        var pk = Pack.pack(g), ps = '';
+        for (var i = 0; i < pk.length; i++) ps += String.fromCharCode(pk[i]);
+        document.getElementById('packed').textContent = btoa(ps);
+        var pdk = D64.make('Editor test', 'Editor test', pk), pds = '';
+        for (var i = 0; i < pdk.length; i++) pds += String.fromCharCode(pdk[i]);
+        document.getElementById('packeddisk').textContent = btoa(pds);
         log(true, 'an edited game was made (' + g.length + ' bytes)');
     });
 

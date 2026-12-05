@@ -64,6 +64,66 @@ if (Test-Path $shot) {
 if ($colours -ge 6) { "PASS VICE boots the game from the disk (screenshot build\editor-test-disk.png, $colours colours)" }
 else { 'FAIL VICE did not boot the game from the disk'; exit 1 }
 
+# The packed game: stop VICE where the 6502 unpacker has finished (label done),
+# save the memory it unpacked to, and compare it with the game itself.
+$pk = [regex]::Match($dom, '<pre id="packed">([A-Za-z0-9+/=]+)</pre>')
+if (-not $pk.Success) { 'FAIL the test page made no packed game'; exit 1 }
+$packedPrg = "$root\build\editor-packed.prg"
+[IO.File]::WriteAllBytes($packedPrg, [Convert]::FromBase64String($pk.Groups[1].Value))
+$done = [Convert]::ToInt32(((Get-Content "$root\build\unpack.lbl") -match '\.done$' -split ' ')[1], 16)
+$edited = [IO.File]::ReadAllBytes("$root\build\editor-edited.prg")
+$end = 0x0801 + $edited.Length - 3
+$dump = "$root\build\unpack-test.bin"
+Remove-Item $dump -ErrorAction SilentlyContinue
+
+# Runs a game (or disk) in VICE until the CPU reaches $addr; returns the cycles since power-on,
+# after running the monitor command $then there (if given).
+function Stop-At($file, [int]$addr, $then, $extra = '-autostartprgmode 1') {
+    $v = Start-Process "$viceBin\x64sc.exe" -PassThru -WindowStyle Minimized -ArgumentList (
+        "-default -sounddev dummy -warp $extra -autostart `"$file`" -remotemonitor -remotemonitoraddress ip4://127.0.0.1:6512")
+    try {
+        $c = $null
+        for ($i = 0; $i -lt 100 -and -not $c; $i++) {
+            try { $c = New-Object Net.Sockets.TcpClient('127.0.0.1', 6512) } catch { Start-Sleep -Milliseconds 100 }
+        }
+        if (-not $c) { return 0 }
+        $s = $c.GetStream(); $w = New-Object IO.StreamWriter($s); $w.AutoFlush = $true; $buf = New-Object byte[] 8192
+        $w.WriteLine(('break exec {0:x4}' -f $addr))
+        $said = ''
+        for ($i = 0; $i -lt 50 -and $said -notmatch 'BREAK:[^\n]*\n\(C:\$'; $i++) {   # wait for its answer: VICE drops commands sent too early
+            Start-Sleep -Milliseconds 100
+            while ($s.DataAvailable) { $n = $s.Read($buf, 0, $buf.Length); $said += [Text.Encoding]::ASCII.GetString($buf, 0, $n) }
+        }
+        Start-Sleep -Milliseconds 300
+        $w.WriteLine('x')
+        for ($i = 0; $i -lt 600 -and $said -notmatch '\(Stop on\s+exec[^\n]*\n[^\n]*\s(\d+)\s*\r?\n'; $i++) {
+            Start-Sleep -Milliseconds 100
+            while ($s.DataAvailable) { $n = $s.Read($buf, 0, $buf.Length); $said += [Text.Encoding]::ASCII.GetString($buf, 0, $n) }
+        }
+        $script:monSaid = $said
+        $cycles = if ($said -match '\(Stop on\s+exec[^\n]*\n[^\n]*\s(\d+)\s*\r?\n') { [long]$Matches[1] } else { 0 }
+        if ($then -and $cycles) { $w.WriteLine($then); Start-Sleep -Milliseconds 800 }
+        $c.Close()
+        return $cycles
+    } finally { Stop-Process -Id $v.Id -ErrorAction SilentlyContinue }
+}
+
+$cycles = Stop-At $packedPrg $done ('bsave "{0}" 0 0801 {1:x4}' -f ($dump -replace '\\', '/'), $end)
+$got = if (Test-Path $dump) { [IO.File]::ReadAllBytes($dump) } else { @() }
+$want = $edited[2..($edited.Length - 1)]
+if ($got.Length -eq $want.Length -and [Convert]::ToBase64String($got) -eq [Convert]::ToBase64String([byte[]]$want)) {
+    "PASS the 6502 unpacker restores the game in C64 memory, byte for byte ($($edited.Length) -> $((Get-Item $packedPrg).Length) bytes, build\editor-packed.prg)"
+} else { "FAIL the unpacked memory differs from the game ($($got.Length) bytes saved, stopped at cycle $cycles). The monitor said: $script:monSaid"; exit 1 }
+
+# Loading from a 1541 (emulated, no fast loader): cycles from power-on until the game starts.
+$pd = [regex]::Match($dom, '<pre id="packeddisk">([A-Za-z0-9+/=]+)</pre>')
+[IO.File]::WriteAllBytes("$root\build\editor-packed.d64", [Convert]::FromBase64String($pd.Groups[1].Value))
+$plain = Stop-At $disk 0x080d $null '-drive8truedrive'
+$packed = Stop-At "$root\build\editor-packed.d64" $done $null '-drive8truedrive'
+if ($plain -and $packed -and $packed -lt $plain) {
+    'PASS from a 1541 the packed game starts sooner: {0:n1} s instead of {1:n1} s (build\editor-packed.d64)' -f ($packed / 985248), ($plain / 985248)
+} else { "FAIL loading times from disk: packed $packed cycles, unpacked $plain"; exit 1 }
+
 # The editor page itself: every script must run, so the overview gets filled in.
 $editor = 'file:///' + ("$root\editor\index.html" -replace '\\', '/')
 $page = & $edge --headless=new --disable-gpu --no-first-run --user-data-dir="$profile" `

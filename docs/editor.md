@@ -33,6 +33,10 @@ which it opens as the example. Rebuild after changing the engine so the editor u
   editor started with `editor.bat`; opened from the folder, Play saves the game file instead.
 * **Export disk** makes a 1541 disk image (`.d64`) with the game on it, named after the level, for a real C64
   (SD2IEC, Ultimate, Kung Fu Flash, or written to a floppy) and any emulator: `LOAD"*",8` then `RUN`.
+* **Pack** (ticked unless you untick it; the choice is remembered) packs both exports: the game file
+  gets smaller and loads much faster from a disk, then unpacks itself on the C64 and starts as
+  usual. Play never packs (VICE loads instantly anyway). How it works: `editor/js/pack.js` and
+  `src/unpack.s`.
 * **Export game.prg** makes a game file: drop it onto VICE to play. **Export level.bin** writes the
   level block alone.
 * The overview on the left shows the colours (which can be changed), what the level contains, how
@@ -142,6 +146,8 @@ per enemy type, and the squashed enemy shared by all types.
 | `editor/js/help.js` | the built-in help (Help button, F1) |
 | `editor/js/vicelink.js` | talks to the helper: play a game in VICE |
 | `editor/js/d64.js` | 1541 disk images: writing one with the game, reading it back (tests) |
+| `editor/js/pack.js` | packing games: the packer (optimal parsing), an unpacker in JS for the tests |
+| `src/unpack.s` | the 6502 unpacker put in front of packed games (built into `editor/generated/unpack.js`) |
 | `editor/helper.ps1` | the helper: serves the editor, starts VICE (`editor.bat` runs it) |
 
 The project format is described at the top of `levelio.js`. Plain scripts, no modules, so the page
@@ -152,7 +158,7 @@ works when opened from disk.
 1. The launcher and helper - **done**
 2. Play button (F9) and Play from here - **done**
 3. Disk image export (.d64) - **done**
-4. Packing (optional)
+4. Packing - **done**
 5. Tests and docs
 
 ## Test
@@ -169,11 +175,16 @@ caught, that a level too big for memory is refused, the map renders, and the map
 and tidying, hires cells, per-cell behaviour, new/delete tiles, animation frames) and sprite
 operations (pixels, flip, move, clear, frames exported to the right place) and settings (the
 jump simulation against a hand calculation, presets, warnings, adding and removing enemy types) and disk images
-(the game reads back from the image; a 100000-byte file across many tracks; names). Last, it writes `build\editor-edited.prg`:
+(the game reads back from the image; a 100000-byte file across many tracks; names) and packing (packed
+and unpacked again in JS; empty, tiny, repetitive, far-copy and random inputs; the unpacker's
+parameters). Last, it writes `build\editor-edited.prg`:
 the test level edited by the editor's code (a brick wall above the start, an extra walker, blinking
 ? blocks, a hat on the player, floaty physics, fast yellow walkers, coins that leave a speck), to
 play in VICE, and the same game on a disk image, `build\editor-test.d64`: VICE's `c1541` must list it and
-read the game back byte for byte, and VICE must boot the game from it with the 1541 emulated. Finally
+read the game back byte for byte, and VICE must boot the game from it with the 1541 emulated. The
+packed game (`build\editor-packed.prg`) runs in VICE until the 6502 unpacker finishes; the memory it
+unpacked to must equal the game byte for byte. Then both disks, packed and not, load in VICE with the
+1541 emulated and the packed one must start sooner (the times are printed). Finally
 it opens `editor\index.html` itself and checks that every script ran.
 
 ```powershell

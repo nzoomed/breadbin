@@ -57,6 +57,14 @@ if (-not $Debug -and -not $Auto) {
     $utf8 = New-Object Text.UTF8Encoding($false)
     [IO.File]::WriteAllText("$gen\engine.js",
         "// Made by build.ps1: the prebuilt engine (engine-only.prg)`nwindow.ENGINE_PRG_B64 = '" + [Convert]::ToBase64String($engine) + "';`n", $utf8)
+    # the unpacker the editor puts in front of packed games (src\unpack.s)
+    & $ca65 -g -o "$out\unpack.o" (Join-Path $root 'src\unpack.s')
+    if ($LASTEXITCODE) { exit 1 }
+    & $ld65 -C (Join-Path $root 'src\unpack.cfg') -Ln "$out\unpack.lbl" -o "$out\unpack.prg" "$out\unpack.o"
+    if ($LASTEXITCODE) { exit 1 }
+    [IO.File]::WriteAllText("$gen\unpack.js",
+        "// Made by build.ps1: the unpacker for packed games (src\unpack.s)`nwindow.UNPACK_PRG_B64 = '" +
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes("$out\unpack.prg")) + "';`n", $utf8)
     if ($Level -eq 'test') {
         [IO.File]::WriteAllText("$gen\example.js",
             "// Made by build.ps1: the test level block (levels\test\level.s)`nwindow.EXAMPLE_LEVEL_B64 = '" + [Convert]::ToBase64String($lvl) + "';`n", $utf8)
