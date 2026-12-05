@@ -6,3 +6,6 @@ build/
 
 # Test screenshots
 shots/
+
+# Other games for study (never commit)
+roms/
