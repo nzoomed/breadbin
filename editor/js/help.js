@@ -7,7 +7,10 @@ var Help = (function () {
         '<li><b>New level</b> gives you an empty map with ground along the bottom; <b>Open example</b> opens the test level.',
         '<li>Draw your tiles in <b>Tiles</b>, paint them onto the map in <b>Map</b>, and place the player start and enemies there.',
         '<li>Draw the player and enemies in <b>Sprites</b>; decide how they move in <b>Settings</b>.',
-        '<li><b>Export game.prg</b> and drop the file onto VICE (or put it on a disk for a real C64) to play.',
+        '<li>Press <b>Play</b> (F9) to try it in VICE. In the game: <b>A</b> / <b>D</b> run, <b>W</b> or <b>Space</b> jump (hold for a higher',
+        'jump), or a joystick in port 2. Press Play again after a change: the old VICE window closes by itself.',
+        '<li>Play needs the editor started with <b>editor.bat</b> (in the project folder). Opened any other way, Play saves the',
+        'game file instead: drop it onto VICE. <b>Export game.prg</b> makes the file to share or put on a disk for a real C64.',
         '</ol>',
         '<p>Your work is kept in this browser after every change, so closing the page loses nothing; it is back when you',
         'open the editor again. To keep a copy for good, or to move it to another computer, use <b>Save project</b>',
@@ -37,6 +40,7 @@ var Help = (function () {
         '<tr><td>I</td><td>Pick</td><td>click a tile on the map to paint with it</td></tr>',
         '<tr><td>P</td><td>Player start</td><td>click or drag</td></tr>',
         '<tr><td>E</td><td>Enemies</td><td>click to place the chosen type, drag to move, right-click to remove</td></tr>',
+        '<tr><td>G</td><td>Play from here</td><td>click a spot: the game starts with the player there (the level is not changed)</td></tr>',
         '</table>',
         '<p>The dashed frame shows how much fits on one C64 screen. Double-click a tile on the right to draw it.</p>',
 
@@ -60,6 +64,8 @@ var Help = (function () {
         '<tr><td>Ctrl+Z</td><td>Undo</td><td>200 steps back</td></tr>',
         '<tr><td>Ctrl+Y</td><td>Redo</td><td></td></tr>',
         '<tr><td>Ctrl+S</td><td>Save project</td><td></td></tr>',
+        '<tr><td>F9</td><td>Play</td><td>in VICE</td></tr>',
+        '<tr><td>Shift+F9</td><td>Play from here</td><td>from the spot under the mouse on the map</td></tr>',
         '<tr><td>F1</td><td>Help</td><td>Esc closes it</td></tr>',
         '</table>',
 

@@ -127,6 +127,44 @@ var Editor = (function () {
         return (E.project.name || 'level').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') || 'level';
     }
 
+    // ---- playing ------------------------------------------------------------------
+    // Builds the game and runs it in VICE (through the helper that editor.bat starts).
+    // at: {x, y} to start the player there instead (the level itself is not changed).
+    var KEYS = 'A / D run, W or Space jump (or a joystick in port 2).';
+    var playing = false;
+    E.play = function (at) {
+        if (playing) return;
+        var p = E.project;
+        if (at) {
+            p = JSON.parse(JSON.stringify(p));
+            p.start = { x: at.x, y: at.y };
+            var inWall = MapOps.placementWarnings(p).filter(function (w) { return /player starts/.test(w); });
+            if (inWall.length) { E.status("Can't start there: it is inside a solid tile. Pick a spot with room for the player.", 'error'); return; }
+        }
+        var game;
+        try { game = LevelIO.buildGame(engine, LevelIO.exportLevel(p)); }
+        catch (e) { E.status(e.message, 'error'); return; }
+        var where = at ? ' from column ' + at.x + ', row ' + at.y : '';
+        if (!ViceLink.available()) {
+            download(fileBase() + '.prg', game);
+            E.status('Saved ' + fileBase() + '.prg' + where + ': drop it onto VICE to play. To play in VICE with one click, ' +
+                'start the editor with editor.bat (in the project folder).', 'ok');
+            return;
+        }
+        playing = true;
+        $('btn-play').disabled = true;
+        E.status('Starting VICE…');
+        ViceLink.play(game).then(function (r) {
+            if (r.ok) E.status('Playing "' + (E.project.name || 'level') + '"' + where + ' in VICE. ' + KEYS, 'ok');
+            else E.status(r.error || 'VICE did not start.', 'error');
+        }, function (e) {
+            E.status(e.message, 'error');
+        }).then(function () {
+            playing = false;
+            $('btn-play').disabled = false;
+        });
+    };
+
     // wasDirty: the project has changes not saved to a file (a restored autosave)
     function setProject(p, msg, wasDirty) {
         E.project = p;
@@ -300,6 +338,9 @@ var Editor = (function () {
             });
         };
         $('btn-save').onclick = saveProject;
+        $('btn-play').onclick = function () { E.play(); };
+        $('btn-play').title = ViceLink.available() ? 'Play the level in VICE (F9)' :
+            'Play the level (F9). Opened from the folder, this saves the game file; start the editor with editor.bat to play in VICE with one click.';
         $('btn-game').onclick = function () {
             try {
                 var game = LevelIO.buildGame(engine, LevelIO.exportLevel(E.project));
@@ -323,6 +364,10 @@ var Editor = (function () {
             if ((e.ctrlKey || e.metaKey) && k === 's') { saveProject(); e.preventDefault(); return; }
             if (k === 'escape' && Help.isOpen()) { Help.toggle(false); e.preventDefault(); return; }
             if (k === 'f1') { Help.toggle(); e.preventDefault(); return; }
+            if (k === 'f9' && !Help.isOpen()) {
+                E.play(e.shiftKey && view === 'map' ? MapEditor.hoverCell() || undefined : undefined);
+                e.preventDefault(); return;
+            }
             var tag = (e.target.tagName || '').toLowerCase();
             if (tag === 'input' || tag === 'select' || tag === 'textarea' || Help.isOpen()) return;
             if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.shiftKey) { E.undo(); e.preventDefault(); }
@@ -381,7 +426,7 @@ var Editor = (function () {
                 '<p class="hint" style="margin-top:20px">Run <b>.\\build.ps1</b> in the project folder once, then reload this page. ' +
                 'It makes editor\\generated\\, which holds the engine and the example level.</p>';
             E.status('The engine and the example level are missing.', 'error');
-            ['btn-new', 'btn-example', 'btn-open', 'btn-import', 'btn-save', 'btn-game', 'btn-level'].forEach(function (id) { $(id).disabled = true; });
+            ['btn-new', 'btn-example', 'btn-open', 'btn-import', 'btn-save', 'btn-play', 'btn-game', 'btn-level'].forEach(function (id) { $(id).disabled = true; });
         }
     }
 

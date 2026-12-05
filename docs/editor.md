@@ -28,6 +28,9 @@ which it opens as the example. Rebuild after changing the engine so the editor u
   assembler build.
 * **Save project** saves everything as a `.c64proj` file (JSON, readable, one map row per line);
   **Open project** opens one. Browsers save into the Downloads folder.
+* **Play** (F9) builds the game and starts it in VICE, about 3.5 seconds later; pressing it again closes
+  the old VICE window first. In the game: A / D run, W or Space jump, or a joystick in port 2. It needs the
+  editor started with `editor.bat`; opened from the folder, Play saves the game file instead.
 * **Export game.prg** makes a game file: drop it onto VICE to play. **Export level.bin** writes the
   level block alone.
 * The overview on the left shows the colours (which can be changed), what the level contains, how
@@ -44,6 +47,7 @@ which it opens as the example. Rebuild after changing the engine so the editor u
 | Pick | I | click a tile on the map to paint with it |
 | Player start | P | click or drag to move where the player starts |
 | Enemies | E | click to place the selected enemy type, drag one to move it, right-click to remove it |
+| Play from here | G | click a spot: the game starts with the player there (the level is not changed). Shift+F9 does the same from the mouse with any tool |
 
 * With the tile tools, right-click picks up the tile under the mouse.
 * Pick a tile from the **Tiles** panel; the letters show what it does: S solid, P platform, C coin.
@@ -143,7 +147,7 @@ works when opened from disk.
 ## Phase 5 plan: one-click play
 
 1. The launcher and helper - **done**
-2. Play button (F9) and Play from here
+2. Play button (F9) and Play from here - **done**
 3. Disk image export (.d64)
 4. Packing (optional)
 5. Tests and docs

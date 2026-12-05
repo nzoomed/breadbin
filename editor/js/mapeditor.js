@@ -20,7 +20,8 @@ var MapEditor = (function () {
         rect:  { key: 'r', name: 'Rectangle', help: 'Drag to fill a rectangle. Right-click picks up a tile.' },
         pick:  { key: 'i', name: 'Pick', help: 'Click a tile on the map to paint with it.' },
         start: { key: 'p', name: 'Player start', help: 'Click or drag to set where the player starts.' },
-        enemy: { key: 'e', name: 'Enemies', help: 'Click to place an enemy, drag one to move it, right-click to remove it.' }
+        enemy: { key: 'e', name: 'Enemies', help: 'Click to place an enemy, drag one to move it, right-click to remove it.' },
+        play:  { key: 'g', name: 'Play from here', help: 'Click where the player should start: the game starts there in VICE. The level is not changed. (Shift+F9 plays from the mouse in any tool.)' }
     };
 
     function zoom() { return +$('zoom').value; }
@@ -132,7 +133,7 @@ var MapEditor = (function () {
         tile = i;
         var bs = $('palette').children;
         for (var k = 0; k < bs.length; k++) bs[k].classList.toggle('selected', k === i);
-        if (!quiet && (tool === 'pick' || tool === 'start' || tool === 'enemy')) setTool('paint');
+        if (!quiet && (tool === 'pick' || tool === 'start' || tool === 'enemy' || tool === 'play')) setTool('paint');
     }
 
     function showEnemyTypes() {
@@ -230,6 +231,9 @@ var MapEditor = (function () {
         case 'start':
             E.before('Move the player start');
             drag = { tool: 'start', changed: MapOps.setStart(p, c.x, c.y) };
+            break;
+        case 'play':
+            E.play(c);
             break;
         case 'enemy':
             var k = MapOps.enemyAt(p, c.x, c.y);
@@ -349,7 +353,7 @@ var MapEditor = (function () {
             drawSpriteAt(ctx, sprites.enemies[etype], hover.x, hover.y, 0.6);
             box(ctx, hover.x, hover.y, 1, 1, '#fff');
         }
-        if (hover && !drag && tool === 'start' && (hover.x !== p.start.x || hover.y !== p.start.y)) {
+        if (hover && !drag && (tool === 'start' || tool === 'play') && (hover.x !== p.start.x || hover.y !== p.start.y)) {
             drawSpriteAt(ctx, sprites.player, hover.x, hover.y, 0.6);
         }
 
@@ -391,5 +395,6 @@ var MapEditor = (function () {
         });
     }
 
-    return { init: init, load: load, rebuild: rebuild, key: key, selectTile: selectTile, currentTile: function () { return tile; } };
+    return { init: init, load: load, rebuild: rebuild, key: key, selectTile: selectTile, currentTile: function () { return tile; },
+        hoverCell: function () { return hover; } };
 })();

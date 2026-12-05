@@ -94,7 +94,9 @@ function Start-Game([byte[]]$prg) {
         $script:vice.Kill(); $script:vice.WaitForExit(3000) | Out-Null
     }
     [IO.File]::WriteAllBytes($file, $prg)
-    $argList = "-autostart `"$file`" $ViceArgs"
+    # put the game straight into memory (no disk drive to wait for), warp through the start-up,
+    # no random start delay: the game shows about 3.5 s after Play
+    $argList = "-autostartprgmode 1 -autostart-warp +autostart-delay-random -autostart `"$file`" $ViceArgs"
     $script:vice = Start-Process $vicePath -PassThru -ArgumentList $argList
     return @{ ok = $true; vice = [IO.Path]::GetFileName($vicePath); bytes = $prg.Length }
 }
