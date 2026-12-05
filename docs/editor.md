@@ -14,9 +14,10 @@ opens, serves only the files in `editor\` and writes only `build\play\game.prg`.
 `tools\vice`, on the PATH and in the usual install folders. If port 6464 is taken:
 `editor.bat -Port 6465`.
 
-Run `.\build.ps1` once first. A normal build (without `-Debug` or `-Auto`) writes `editor\generated\`:
-the prebuilt engine, which the editor puts in front of every game it exports, and the test level,
-which it opens as the example. Rebuild after changing the engine so the editor uses the new one.
+The editor needs `editor\generated\`, which a normal build (`.\build.ps1`, without `-Debug` or `-Auto`)
+writes: the prebuilt engine, which the editor puts in front of every game it exports, the unpacker for
+packed games, and the test level, which it opens as the example. `editor.bat` runs the build itself
+when they are missing. Rebuild after changing the engine so the editor uses the new one.
 
 ## Files
 
@@ -31,14 +32,15 @@ which it opens as the example. Rebuild after changing the engine so the editor u
 * **Play** (F9) builds the game and starts it in VICE, about 3.5 seconds later; pressing it again closes
   the old VICE window first. In the game: A / D run, W or Space jump, or a joystick in port 2. It needs the
   editor started with `editor.bat`; opened from the folder, Play saves the game file instead.
+* **Export game.prg** makes a game file: drop it onto VICE to play, or share it.
 * **Export disk** makes a 1541 disk image (`.d64`) with the game on it, named after the level, for a real C64
   (SD2IEC, Ultimate, Kung Fu Flash, or written to a floppy) and any emulator: `LOAD"*",8` then `RUN`.
 * **Pack** (ticked unless you untick it; the choice is remembered) packs both exports: the game file
-  gets smaller and loads much faster from a disk, then unpacks itself on the C64 and starts as
-  usual. Play never packs (VICE loads instantly anyway). How it works: `editor/js/pack.js` and
+  gets smaller and loads faster from a disk, then unpacks itself on the C64 (0.6 s) and starts as
+  usual. The test game: 29 blocks instead of 44, playing after about 24 s instead of 33 s from a
+  plain 1541. Play never packs (VICE loads instantly anyway). How it works: `editor/js/pack.js` and
   `src/unpack.s`.
-* **Export game.prg** makes a game file: drop it onto VICE to play. **Export level.bin** writes the
-  level block alone.
+* **Export level.bin** writes the level block alone, for the assembler build.
 * The overview on the left shows the colours (which can be changed), what the level contains, how
   much of the memory after the engine it uses, and any problems. A level with problems can't be
   exported; warnings (such as the player starting inside a wall) don't stop it.
@@ -159,7 +161,7 @@ works when opened from disk.
 2. Play button (F9) and Play from here - **done**
 3. Disk image export (.d64) - **done**
 4. Packing - **done**
-5. Tests and docs
+5. Tests and docs - **done**
 
 ## Test
 

@@ -1,7 +1,7 @@
 # C64 side-scroller engine
 
 A Commodore 64 engine for 2D side-scrolling games. The aim is that artists and designers build games
-in a PC editor without writing code. This repository holds the 6502 engine and the editor (`editor\index.html`,
+in a PC editor without writing code. This repository holds the 6502 engine and the editor (start it with `editor.bat`,
 see [docs/editor.md](docs/editor.md)).
 
 ## Phases
@@ -13,8 +13,8 @@ see [docs/editor.md](docs/editor.md)).
    table, enemies placed by a level object list, stomping, losing a life, blinking invulnerability
 4. **Editor** - done: open, save, check and export levels as playable game files; map, tile and sprite
    editing with C64 colour rules enforced; player and enemy settings; autosave and built-in help
-5. **One-click build** - in progress: export, pack, launch in VICE. Steps 1-4 of 5 done: `editor.bat` starts the editor
-   with a helper; Play (F9) and Play from here run the level in VICE; Export disk makes a .d64; exports are packed (load faster)
+5. **One-click build** - done: `editor.bat` starts the editor with a helper; Play (F9) and Play from here
+   run the level in VICE; Export disk makes a 1541 disk image; exports are packed so they load faster
 6. Music and sound, EasyFlash cartridge output, polish
 
 ## Build and run
@@ -98,7 +98,7 @@ never needs the engine rebuilt. The format is described in [docs/level-format.md
 **Enemies**
 * An enemy type is one row of a table: behaviour (walk, hop, fly, chase), flags (gravity, turns at
   ledges, can be stomped), speed, colour, score. The level has a list of (type, tile X, tile Y).
-  The editor will write both.
+  The editor writes both.
 * Enemies near the screen are updated every second frame, half of them each frame, moving twice as
   far. They look for walls and ledges only when their front edge enters a new 8x8 cell.
 * Jumping on a stompable enemy squashes it and bounces you (higher if you hold jump). Any other
