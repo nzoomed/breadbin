@@ -37,11 +37,32 @@ which it opens as the example. Rebuild after changing the engine so the editor u
   the mouse.
 * A level can have 16 enemies. The line above the map says what is under the mouse.
 
+## Tiles
+
+Open the **Tiles** tab (or double-click a tile in the map view). Choose a tile on the left, then draw.
+
+* **Colours to draw with:** background, shared colour 1, shared colour 2 (the same in every tile),
+  and the cell colour. Keys 1-4 choose them. The right mouse button always draws background.
+* **Cells:** a tile is four 8x8 cells. Each has its own colour (one of the first 8), a mode and a
+  behaviour. **Multicolour** cells have wide pixels and can use all four colours; **hires** cells
+  have thin pixels in background and the cell colour only. Behaviour is per cell because the game
+  checks collisions per cell: empty, solid, platform (solid from above only) or coin.
+* **New / Duplicate / Delete** tiles. Deleting a tile used on the map asks first and puts tile 0
+  (or 1) there instead; the map is renumbered for you.
+* **Animation:** "Animate this tile" adds a second frame. Choose a frame below the preview to draw
+  on it; add, delete and reorder frames; set the speed in game frames (50 a second). The preview
+  plays at the speed the game will. Up to 8 animations; each frame costs 32 bytes.
+
+The C64 draws tiles from 8x8 characters, at most 256 of them. You don't need to manage them: drawing
+in a tile never changes another tile (a shared character is copied first), and characters that
+end up identical are shared again automatically. The only exception is an animation shared by
+several tiles, which the editor points out.
+
 ## Plan
 
 1. Foundation: project files, import, export, checks - **done**
 2. Map editor: paint tiles, place the player start and enemies - **done**
-3. Tile and character editor, animations
+3. Tile editor: drawing, cell colours and behaviour, animations - **done**
 4. Sprite editor
 5. Enemy types, physics and colour panels
 6. Autosave, help text, polish (undo/redo came with step 2)
@@ -58,6 +79,8 @@ which it opens as the example. Rebuild after changing the engine so the editor u
 | `editor/js/mapops.js` | map changes: paint, fill, rectangle, enemies, player start, placement warnings |
 | `editor/js/app.js` | the page: files, undo, overview (the `Editor` object) |
 | `editor/js/mapeditor.js` | the map view and its tools |
+| `editor/js/tileops.js` | tile changes: pixels, cells, sharing characters, animations |
+| `editor/js/tileeditor.js` | the tile view |
 
 The project format is described at the top of `levelio.js`. Plain scripts, no modules, so the page
 works when opened from disk.
@@ -72,6 +95,8 @@ Runs the editor's code in headless Edge: the test level is imported and exported
 through a saved project file), and both must give the assembler's `level.bin` byte for byte, and
 the engine plus the exported level must equal `build\engine.prg`. It also checks that problems are
 caught, that a level too big for memory is refused, the map renders, and the map operations
-(fill, rectangle, the enemy rules, placement warnings). Last, it writes `build\editor-edited.prg`:
-the test level edited by the editor's code (a brick wall above the start, an extra walker), to
+(fill, rectangle, the enemy rules, placement warnings) and tile operations (character sharing
+and tidying, hires cells, per-cell behaviour, new/delete tiles, animation frames). Last, it writes `build\editor-edited.prg`:
+the test level edited by the editor's code (a brick wall above the start, an extra walker, blinking
+? blocks), to
 play in VICE.

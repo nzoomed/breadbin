@@ -30,6 +30,6 @@ $text
 $g = [regex]::Match($dom, '<pre id="game">([A-Za-z0-9+/=]+)</pre>')
 if ($g.Success) {
     [IO.File]::WriteAllBytes("$root\build\editor-edited.prg", [Convert]::FromBase64String($g.Groups[1].Value))
-    'Wrote build\editor-edited.prg (an edited test level: brick wall above the start, an extra walker)'
+    'Wrote build\editor-edited.prg (an edited test level: brick wall above the start, an extra walker, blinking ? blocks)'
 }
 if ($text -notmatch 'ALL PASSED') { exit 1 }

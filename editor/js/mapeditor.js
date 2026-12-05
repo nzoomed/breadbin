@@ -118,15 +118,17 @@ var MapEditor = (function () {
                 b.appendChild(tag);
             }
             b.onclick = function () { selectTile(i); };
+            b.ondblclick = function () { E.showView('tiles'); };
+            b.title += ' (double-click to draw it)';
             box.appendChild(b);
         });
     }
 
-    function selectTile(i) {
+    function selectTile(i, quiet) {
         tile = i;
         var bs = $('palette').children;
         for (var k = 0; k < bs.length; k++) bs[k].classList.toggle('selected', k === i);
-        if (tool === 'pick' || tool === 'start' || tool === 'enemy') setTool('paint');
+        if (!quiet && (tool === 'pick' || tool === 'start' || tool === 'enemy')) setTool('paint');
     }
 
     function showEnemyTypes() {
@@ -358,5 +360,5 @@ var MapEditor = (function () {
         }
     }
 
-    return { init: init, load: load, rebuild: rebuild, key: key };
+    return { init: init, load: load, rebuild: rebuild, key: key, selectTile: selectTile, currentTile: function () { return tile; } };
 })();

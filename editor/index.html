@@ -45,33 +45,69 @@
   </aside>
 
   <div class="work">
-    <div class="toolbar">
-      <span class="label">Map</span>
-      <div id="tools" class="tools"></div>
-      <div class="tools">
+    <div class="tabs">
+      <button data-view="map" class="selected" title="Paint the map, place the player and enemies">Map</button>
+      <button data-view="tiles" title="Draw tiles, set their colours, behaviour and animation">Tiles</button>
+      <div class="tools undo">
         <button id="btn-undo">Undo</button>
         <button id="btn-redo">Redo</button>
       </div>
-      <label>Zoom
-        <select id="zoom"><option value="1">1x</option><option value="2" selected>2x</option><option value="3">3x</option></select>
-      </label>
-      <label title="A dashed frame shows how much of the map fits on the C64 screen"><input id="show-screen" type="checkbox" checked> Screen size</label>
     </div>
-    <div class="infobar"><span id="tool-help"></span><span id="map-info"></span></div>
-    <div class="map-row">
-      <div id="map-scroll" class="map-scroll">
-        <div id="map-stack" class="map-stack"><canvas id="map"></canvas><canvas id="overlay"></canvas></div>
+
+    <div id="view-map" class="view">
+      <div class="toolbar">
+        <div id="tools" class="tools"></div>
+        <label>Zoom
+          <select id="zoom"><option value="1">1x</option><option value="2" selected>2x</option><option value="3">3x</option></select>
+        </label>
+        <label title="A dashed frame shows how much of the map fits on the C64 screen"><input id="show-screen" type="checkbox" checked> Screen size</label>
       </div>
-      <div class="side">
-        <h2>Tiles</h2>
-        <div id="palette" class="palette"></div>
-        <p class="hint">S solid, P platform, C coin</p>
-        <h2>Enemy types</h2>
-        <div id="etypes" class="etypes"></div>
+      <div class="infobar"><span id="tool-help"></span><span id="map-info"></span></div>
+      <div class="map-row">
+        <div id="map-scroll" class="map-scroll">
+          <div id="map-stack" class="map-stack"><canvas id="map"></canvas><canvas id="overlay"></canvas></div>
+        </div>
+        <div class="side">
+          <h2>Tiles</h2>
+          <div id="palette" class="palette"></div>
+          <p class="hint">S solid, P platform, C coin. Double-click a tile to draw it.</p>
+          <h2>Enemy types</h2>
+          <div id="etypes" class="etypes"></div>
+        </div>
+      </div>
+      <div class="toolbar"><span class="label">Sprites</span></div>
+      <div id="sprites" class="sprites"></div>
+    </div>
+
+    <div id="view-tiles" class="view" hidden>
+      <div class="tiles-view">
+        <div class="tile-list">
+          <h2>Tiles</h2>
+          <div id="tl-grid" class="palette"></div>
+          <div class="row-buttons">
+            <button id="tl-new" title="Add an empty tile">New</button>
+            <button id="tl-dup" title="Add a copy of this tile">Duplicate</button>
+            <button id="tl-del" title="Delete this tile">Delete</button>
+          </div>
+          <p id="tl-chars" class="hint"></p>
+        </div>
+        <div class="tile-draw">
+          <h2 id="tile-title">Tile</h2>
+          <div id="pens" class="pens"></div>
+          <canvas id="tile-canvas" width="384" height="384"></canvas>
+          <p id="tile-info" class="hint"></p>
+        </div>
+        <div class="tile-props">
+          <h2>Cells</h2>
+          <div id="cells" class="cells"></div>
+          <p class="hint">Each 8x8 cell has its own colour (one of the first 8) and its own behaviour.
+            In a multicolour cell pixels are twice as wide, and it can also use the shared colours.</p>
+          <h2>Animation</h2>
+          <div class="anim-head"><canvas id="tile-preview" width="16" height="16" title="How it looks in the game"></canvas></div>
+          <div id="anim-box"></div>
+        </div>
       </div>
     </div>
-    <div class="toolbar"><span class="label">Sprites</span></div>
-    <div id="sprites" class="sprites"></div>
   </div>
 </main>
 
@@ -83,11 +119,13 @@
 <script src="js/project.js"></script>
 <script src="js/render.js"></script>
 <script src="js/mapops.js"></script>
+<script src="js/tileops.js"></script>
 <!-- made by build.ps1: the prebuilt engine and the example level -->
 <script src="generated/engine.js"></script>
 <script src="generated/example.js"></script>
 <script src="js/app.js"></script>
 <script src="js/mapeditor.js"></script>
+<script src="js/tileeditor.js"></script>
 <script>Editor.start();</script>
 </body>
 </html>

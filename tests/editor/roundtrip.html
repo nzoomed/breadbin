@@ -11,6 +11,7 @@
 <script src="../../editor/js/project.js"></script>
 <script src="../../editor/js/render.js"></script>
 <script src="../../editor/js/mapops.js"></script>
+<script src="../../editor/js/tileops.js"></script>
 <script src="../../editor/generated/engine.js"></script>
 <script src="../../editor/generated/example.js"></script>
 <!-- written by tests/editor_roundtrip.ps1: build\engine.prg from the assembler build -->
@@ -134,6 +135,93 @@
         log(none === 0 && w.length === 2, 'placement warnings (start or enemy inside a solid tile)', w.join(' | '));
     });
 
+    // ---- tiles (tileops.js) ----
+    function fresh() { return Project.open(Project.save(p)); }
+    function exportsCleanly(q) {
+        var a = LevelIO.exportLevel(q), b = LevelIO.exportLevel(LevelIO.importLevel(a));
+        return !same(a, b);
+    }
+    attempt('drawing in a shared character copies it', function () {
+        var q = fresh();
+        // the brick tile (4) uses character 4 in all four cells
+        var before = q.chars.length, other = q.tiles[4].chars[1];
+        var why = TileOps.setPixel(q, 4, 0, 0, 0, 0, 0);   // multicolour pixel 0 -> background
+        var mine = q.tiles[4].chars[0];
+        log(!why && mine !== other && q.chars.length === before + 1 && q.chars[other] !== q.chars[mine] &&
+            q.charAttr[mine] === q.charAttr[other], 'drawing in a shared character gives the tile its own copy',
+            'cell 0 now character ' + mine + ', ' + q.chars.length + ' characters');
+    });
+    attempt('tidy merges identical characters again', function () {
+        var q = fresh();
+        TileOps.setPixel(q, 4, 0, 0, 0, 0, 0);
+        var pen = TileOps.getPen(p, 4, 0, 0, 0, 0);
+        TileOps.setPixel(q, 4, 0, 0, 0, 0, pen);           // drawn back as it was
+        var gone = TileOps.tidy(q);
+        log(gone === 1 && q.chars.length === p.chars.length && q.tiles[4].chars[0] === q.tiles[4].chars[1] && exportsCleanly(q),
+            'drawing it back the same and tidying merges the copy', gone + ' removed');
+    });
+    attempt('hires cells refuse the shared colours', function () {
+        var q = fresh();
+        TileOps.setCellColour(q, 4, 0, 2);                  // hires red
+        var why = TileOps.setPixel(q, 4, 0, 0, 3, 3, 1);
+        // thin pixels: 2 and 3 can differ (in multicolour they are one wide pixel)
+        TileOps.setPixel(q, 4, 0, 0, 3, 3, 3);
+        TileOps.setPixel(q, 4, 0, 0, 2, 3, 0);
+        var ok = TileOps.getPen(q, 4, 0, 0, 3, 3) === 3 && TileOps.getPen(q, 4, 0, 0, 2, 3) === 0;
+        log(!!why && ok, 'hires cells: thin pixels, and the shared colours are refused');
+    });
+    attempt('behaviour is per cell and copies the character', function () {
+        var q = fresh();
+        TileOps.setCellAttr(q, 4, 3, 0);                    // bottom-right of the brick tile no longer solid
+        var a = q.charAttr[q.tiles[4].chars[3]], b = q.charAttr[q.tiles[4].chars[0]], other = q.charAttr[q.tiles[5].chars[0]];
+        TileOps.tidy(q);
+        log(a === 0 && b === LF.ATTR_SOLID && other === LF.ATTR_SOLID && exportsCleanly(q), 'behaviour is per cell');
+    });
+    attempt('new, duplicate and delete tiles', function () {
+        var q = fresh();
+        var n = TileOps.addTile(q), d = TileOps.duplicateTile(q, 2);
+        q.map.rows[0][0] = n; q.map.rows[0][1] = d;
+        TileOps.deleteTile(q, 2, 0);                        // grass: its cells become sky, later tiles shift down
+        log(q.tiles.length === p.tiles.length + 1 && q.map.rows[0][0] === n - 1 && q.map.rows[0][1] === d - 1 &&
+            q.map.rows[19][0] !== 2 && LevelIO.check(q).errors.length === 0 && exportsCleanly(q),
+            'new, duplicate and delete tiles (the map is renumbered)', q.tiles.length + ' tiles');
+    });
+    attempt('animate a tile', function () {
+        var q = fresh();
+        var a = TileOps.animateTile(q, 5);                  // the ? block
+        var an = q.anims[a], t = q.tiles[5];
+        var consecutive = t.chars[0] === an.firstChar && t.chars[3] === an.firstChar + 3;
+        TileOps.setPixel(q, 5, 1, 1, 4, 4, 0);              // frame 2 (index 1) only
+        var f0 = TileOps.getPen(q, 5, 1, 0, 4, 4), f1 = TileOps.getPen(q, 5, 1, 1, 4, 4);
+        TileOps.setPixel(q, 5, 1, 0, 0, 7, 2);              // frame 1 (index 0): also the character set
+        var synced = q.chars[an.firstChar + 1] === an.frames[0].substr(16, 16);
+        TileOps.addFrame(q, a, 1);
+        TileOps.tidy(q);
+        var r = LevelIO.check(q);
+        log(consecutive && f0 !== 0 && f1 === 0 && synced && an.frames.length === 3 && r.errors.length === 0 && exportsCleanly(q),
+            'animate a tile: own consecutive characters, frames edit separately, frame 1 is the character set',
+            'animation ' + (a + 1) + ' at character ' + an.firstChar + ', ' + an.frames.length + ' frames');
+    });
+    attempt('animation chars survive tidying around them', function () {
+        var q = fresh();
+        // make characters before the coin animation unused, so tidy renumbers it
+        TileOps.setCellAttr(q, 4, 0, 0); TileOps.setCellAttr(q, 4, 0, LF.ATTR_SOLID);   // a copy that equals the original
+        q.tiles[6].chars = [0, 0, 0, 0];                     // the cloud's characters 6-9 are no longer used
+        var gone = TileOps.tidy(q), an = q.anims[0], coin = q.tiles[8];
+        log(gone >= 4 && an.firstChar === coin.chars[0] && coin.chars[3] === an.firstChar + 3 && exportsCleanly(q),
+            'the coin animation is renumbered with its tile when characters before it go', gone + ' characters removed, coin now at ' + an.firstChar);
+    });
+    attempt('frames: delete, move, stop', function () {
+        var q = fresh();
+        var a = 0, an = q.anims[0];
+        var mv = TileOps.moveFrame(q, a, 2, 0);              // the edge-on frame first: the character set follows
+        var synced = q.chars[an.firstChar] === an.frames[0].substr(0, 16);
+        TileOps.deleteFrame(q, a, 0); TileOps.deleteFrame(q, a, 0);
+        var refuse = TileOps.deleteFrame(q, a, 0);
+        TileOps.stopAnimating(q, a);
+        log(mv && synced && !!refuse && q.anims.length === 0 && exportsCleanly(q), 'frames: move, delete (2 at least), stop animating');
+    });
+
     // An edited level to try in VICE (written to build\editor-edited.prg by the script):
     // a brick wall above the start, a walker next to the player, the start one tile right.
     attempt('edited game', function () {
@@ -141,6 +229,14 @@
         MapOps.rect(q, 4, 16, 9, 16, 4);
         MapOps.setStart(q, 2, 19);
         MapOps.addEnemy(q, 0, 8, 19);
+        // the ? blocks blink: frame 2 has the middle cleared, every half second
+        var a = TileOps.animateTile(q, 5);
+        for (var k = 0; k < 4; k++)
+            for (var y = 0; y < 8; y++)
+                for (var x = 0; x < 8; x += 2)
+                    if ((k & 1 ? x < 6 : x > 0) && (k & 2 ? y < 6 : y > 1)) TileOps.setPixel(q, 5, k, 1, x, y, 0);
+        q.anims[a].delay = 25;
+        TileOps.tidy(q);
         var g = LevelIO.buildGame(engine, LevelIO.exportLevel(q)), s = '';
         for (var i = 0; i < g.length; i++) s += String.fromCharCode(g[i]);
         document.getElementById('game').textContent = btoa(s);

@@ -36,9 +36,13 @@ var Editor = (function () {
         showUndo();
     };
     // Call after changing the project. what: 'map', 'colours', ... (what to redraw)
+    var version = 0;
+    E.version = function () { return version; };   // counts changes, so views can tell they're stale
     E.changed = function (what) {
         dirty = true;
-        if (what === 'colours') MapEditor.rebuild();
+        version++;
+        if (what === 'colours' || what === 'tiles') MapEditor.rebuild();
+        TileEditor.refresh(true);
         refreshOverview();
     };
     function step(from, to, verb) {
@@ -47,8 +51,10 @@ var Editor = (function () {
         to.push({ label: s.label, state: JSON.stringify(E.project) });
         E.project = JSON.parse(s.state);
         dirty = true;
+        version++;
         $('name').value = E.project.name || '';
         MapEditor.load(E.project, true);
+        TileEditor.load(E.project);
         refreshOverview();
         showUndo();
         E.status(verb + ': ' + s.label + '.', 'ok');
@@ -82,7 +88,9 @@ var Editor = (function () {
         undoStack = []; redoStack = [];
         showUndo();
         $('name').value = p.name || '';
+        version++;
         MapEditor.load(p, false);
+        TileEditor.load(p);
         refreshOverview();
         E.status(msg, 'ok');
     }
@@ -271,16 +279,32 @@ var Editor = (function () {
             var k = e.key.toLowerCase();
             if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.shiftKey) { E.undo(); e.preventDefault(); }
             else if ((e.ctrlKey || e.metaKey) && (k === 'y' || (k === 'z' && e.shiftKey))) { E.redo(); e.preventDefault(); }
-            else if (!e.ctrlKey && !e.metaKey && !e.altKey && MapEditor.key(k)) e.preventDefault();
+            else if (!e.ctrlKey && !e.metaKey && !e.altKey && (view === 'map' ? MapEditor : TileEditor).key(k)) e.preventDefault();
         });
         window.addEventListener('beforeunload', function (e) {
             if (dirty) { e.preventDefault(); e.returnValue = ''; }
         });
     }
 
+    // ---- views (tabs) -----------------------------------------------------------
+    var view = 'map';
+    E.showView = function (name) {
+        view = name;
+        document.querySelectorAll('.tabs [data-view]').forEach(function (b) {
+            b.classList.toggle('selected', b.dataset.view === name);
+        });
+        $('view-map').hidden = name !== 'map';
+        $('view-tiles').hidden = name !== 'tiles';
+        if (name === 'tiles') TileEditor.select(MapEditor.currentTile());
+    };
+
     function start() {
         buildColourControls();
+        document.querySelectorAll('.tabs [data-view]').forEach(function (b) {
+            b.onclick = function () { E.showView(b.dataset.view); };
+        });
         MapEditor.init(E);
+        TileEditor.init(E);
         wire();
         showUndo();
         if (window.EXAMPLE_LEVEL_B64) {
