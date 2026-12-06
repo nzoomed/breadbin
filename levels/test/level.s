@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; levels/test/level.s - the hand-made test level as a level block (format 1)
+; levels/test/level.s - the hand-made test level as a level block (format 2)
 ;
 ; Until the editor exists this file is how a level is written by hand.
 ; Build: assembled and linked on its own (levels/level.cfg) into
@@ -36,6 +36,9 @@ start:
         .word squash_frame - start
         .word physics - start
         .word anims - start
+        .byte 1, 1              ; level 1 of a game of 1
+        .byte 0                 ; flags: the title screen first
+        GTEXT "  ENGINE TEST LEVEL  "
         .assert * - start = LF_HEADER_SIZE, error, "header size does not match the format"
 
 ; --- player physics (velocities in 1/256 pixel per frame) -----------------
@@ -143,6 +146,36 @@ charset_data:
         CROW "...."
         CROW "...."
         CROW "...."
+; 15-18 goal flag (top-left, top-right, bottom-left, bottom-right): a grey
+; pole with a flag in the cell's colour; touching it finishes the level
+        CROW ".b.."
+        CROW ".gYY"
+        CROW ".gYY"
+        CROW ".gYY"
+        CROW ".gYY"
+        CROW ".g.."
+        CROW ".g.."
+        CROW ".g.."
+
+        CROW "...."
+        CROW "YY.."
+        CROW "YYYY"
+        CROW "YYYY"
+        CROW "YY.."
+        CROW "...."
+        CROW "...."
+        CROW "...."
+
+        CROW ".g.."
+        CROW ".g.."
+        CROW ".g.."
+        CROW ".g.."
+        CROW ".g.."
+        CROW ".g.."
+        CROW "bbb."
+        CROW "bbb."
+
+        .res 8, 0
 charset_end:
 
 ; --- animated characters ------------------------------------------------------
@@ -215,19 +248,20 @@ char_attr:
         .byte 0, 0, 0, 0                                ; 6-9   cloud
         .byte ATTR_ONEWAY                               ; 10    platform
         .byte ATTR_COIN, ATTR_COIN, ATTR_COIN, ATTR_COIN ; 11-14 coin
-        .res 256 - 15, 0
+        .byte ATTR_GOAL, ATTR_GOAL, ATTR_GOAL, ATTR_GOAL ; 15-18 goal flag
+        .res 256 - 19, 0
 
 
-; Meta-tiles: 2x2 characters each.   sky speck grass dirt brick block cloud platf coin
-tile_tl:  .byte                         0,   1,    2,   3,    4,    5,    6,   10,  11
-tile_tr:  .byte                         0,   0,    2,   3,    4,    5,    7,   10,  12
-tile_bl:  .byte                         0,   0,    3,   3,    4,    5,    8,    0,  13
-tile_br:  .byte                         0,   0,    3,   3,    4,    5,    9,    0,  14
+; Meta-tiles: 2x2 characters each.   sky speck grass dirt brick block cloud platf coin flag
+tile_tl:  .byte                         0,   1,    2,   3,    4,    5,    6,   10,  11,  15
+tile_tr:  .byte                         0,   0,    2,   3,    4,    5,    7,   10,  12,  16
+tile_bl:  .byte                         0,   0,    3,   3,    4,    5,    8,    0,  13,  17
+tile_br:  .byte                         0,   0,    3,   3,    4,    5,    9,    0,  14,  18
 ; Colour RAM per character of each tile (8 + colour 0-7)
-tile_ctl: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15
-tile_ctr: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15
-tile_cbl: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15
-tile_cbr: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15
+tile_ctl: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15,  10
+tile_ctr: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15,  10
+tile_cbl: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15,   9
+tile_cbr: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15,   9
 
 ; Multicolour sprite rows: 12 double-wide pixels per row (bit pairs:
 ; 01 = $D025, 10 = the sprite's own colour $D027+n, 11 = $D026).
@@ -482,6 +516,7 @@ squash_frame:
 .charmap 'C', 6
 .charmap '-', 7
 .charmap 'o', 8
+.charmap 'F', 9
 
 .macro ROW g1, g2, g3, g4, g5, g6, g7, g8
         .assert .strlen(g1) = 10 && .strlen(g2) = 10 && .strlen(g3) = 10 && .strlen(g4) = 10, error, "level group is not 10 tiles"
@@ -510,7 +545,7 @@ level_tiles:
         ROW "...?......", "..........", "..........", ".......:..", "..........", "..:.......", "..........", ".........."
         ROW "..........", "......oooo", "..........", "..........", "..........", "...oooo...", "..........", "......oooo"
         ROW "..........", "......----", "..........", "....?B?...", "..........", "...----...", "..........", "......----"
-        ROW "..........", "..........", "..........", "..........", "..........", "##########", "..........", ".........."
+        ROW "..........", "..........", "..........", "..........", "..........", "##########", "..........", ".......F.."
         ROW "....o.o.o.", "..........", "##########", "..........", "..........", "==========", "..........", "##########"
         ROW "##########", "##########", "==========", "...oooo...", "#####...##", "==========", "##########", "=========="
         ROW "==========", "==========", "==========", "##########", "=====...==", "==========", "==========", "=========="

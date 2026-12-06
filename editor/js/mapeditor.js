@@ -119,7 +119,7 @@ var MapEditor = (function () {
             var a = MapOps.tileAttr(p, i);
             if (a) {
                 var tag = document.createElement('i');
-                tag.textContent = (a & LF.ATTR_SOLID ? 'S' : '') + (a & LF.ATTR_ONEWAY ? 'P' : '') + (a & LF.ATTR_COIN ? 'C' : '');
+                tag.textContent = (a & LF.ATTR_SOLID ? 'S' : '') + (a & LF.ATTR_ONEWAY ? 'P' : '') + (a & LF.ATTR_COIN ? 'C' : '') + (a & LF.ATTR_GOAL ? 'G' : '');
                 b.appendChild(tag);
             }
             b.onclick = function () { selectTile(i); };

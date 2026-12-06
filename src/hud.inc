@@ -11,18 +11,69 @@ HUD_SLOT_LIVES  = 1
 HUD_SLOT_COINS  = 5
 HUD_SLOT_SCORE  = 15
 
+.pushseg
+.segment "BSS"
+hud_cols:   .res 7              ; each sprite's colour (read by hud_irq)
+.popseg
+
 ; (the sprite registers are set each frame by hud_irq in mux.inc)
+; The normal status bar: lives, coins, score.
 hud_init:
+        ldx #6
+:       lda hud_colour,x
+        sta hud_cols,x
+        dex
+        bpl :-
+        ldx #TITLE_LEN - 1      ; empty slots
+:       stx msg_i
+        lda #GLYPH_SPACE
+        jsr draw_glyph
+        ldx msg_i
+        dex
+        bpl :-
         ldx #0
         lda #GLYPH_HEART
         jsr draw_glyph
         ldx #4
         lda #GLYPH_COIN
         jsr draw_glyph
-        ; fall through: draw the numbers
+        lda #1
+        sta hud_dirty
+        lda gstate              ; (draw the numbers while playing)
+        pha
+        lda #GS_PLAY
+        sta gstate
+        jsr hud_update
+        pla
+        sta gstate
+        rts
+
+; A message instead of the status bar: A/Y -> TITLE_LEN glyph codes, X = colour
+hud_message:
+        sta msg_ptr
+        sty msg_ptr + 1
+        txa
+        ldx #6
+:       sta hud_cols,x
+        dex
+        bpl :-
+        lda #0
+        sta msg_i
+@ch:    ldy msg_i
+        lda (msg_ptr),y
+        ldx msg_i
+        jsr draw_glyph
+        inc msg_i
+        lda msg_i
+        cmp #TITLE_LEN
+        bne @ch
+        rts
 
 hud_update:
-        lda #0
+        lda gstate              ; a message is showing: the numbers wait
+        beq :+
+        rts
+:       lda #0
         sta hud_dirty
         ldx #HUD_SLOT_LIVES
         lda lives
@@ -58,17 +109,27 @@ draw_bcd:
 
 ; Glyph A into slot X
 draw_glyph:
-        asl a
-        asl a
-        asl a
-        sta gidx
+        sta fptr                ; fptr = font + A * 8
+        lda #0
+.repeat 3
+        asl fptr
+        rol a
+.endrepeat
+        sta fptr + 1
+        lda fptr
+        clc
+        adc #<font
+        sta fptr
+        lda fptr + 1
+        adc #>font
+        sta fptr + 1
         lda slot_lo,x
         sta gptr2
         lda slot_hi,x
         sta gptr2+1
-        ldx gidx
 .repeat 8, r
-        lda font + r,x
+        ldy #r
+        lda (fptr),y
         ldy #r * 3
         sta (gptr2),y
 .endrepeat

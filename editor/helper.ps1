@@ -5,7 +5,7 @@
 #
 # Safety: it answers only connections from this PC, asks the browser for a
 # random key that only the editor page it opened knows, and writes one file
-# (build\play\game.prg). Nothing else on the PC can be read or changed through it.
+# (build\play\game.prg, or game.d64 for a game of several levels). Nothing else on the PC can be read or changed through it.
 #
 #   -Port n        another port (if 6464 is taken)
 #   -NoBrowser     don't open the browser (tests)
@@ -85,11 +85,12 @@ function Send-Json($res, [int]$code, $obj) {
 }
 
 # Start the game in VICE, closing the VICE this helper started last time.
-function Start-Game([byte[]]$prg) {
+# disk: the game is a disk image (a game of several levels, which loads them from it)
+function Start-Game([byte[]]$prg, [bool]$disk) {
     $vicePath = Find-Vice
     if (-not $vicePath) { return @{ ok = $false; error = 'VICE was not found. Install VICE (vice-emu.sourceforge.io) or put it in the tools\vice folder.' } }
     New-Item -ItemType Directory -Force $playDir | Out-Null
-    $file = Join-Path $playDir 'game.prg'
+    $file = Join-Path $playDir $(if ($disk) { 'game.d64' } else { 'game.prg' })
     if ($script:vice -and -not $script:vice.HasExited) {
         $script:vice.Kill(); $script:vice.WaitForExit(3000) | Out-Null
     }
@@ -97,6 +98,8 @@ function Start-Game([byte[]]$prg) {
     # put the game straight into memory (no disk drive to wait for), warp through the start-up,
     # no random start delay: the game shows about 3.5 s after Play
     $argList = "-autostartprgmode 1 -autostart-warp +autostart-delay-random -autostart `"$file`" $ViceArgs"
+    # a disk: VICE's fast virtual drive (the levels load in a moment, not 10 s each as on a 1541)
+    if ($disk) { $argList = "+drive8truedrive -trapdevice8 -busdevice8 $argList" }
     $script:vice = Start-Process $vicePath -PassThru -ArgumentList $argList
     return @{ ok = $true; vice = [IO.Path]::GetFileName($vicePath); bytes = $prg.Length }
 }
@@ -119,12 +122,14 @@ function Handle($ctx) {
         }
         if ($path -eq '/helper/play' -and $req.HttpMethod -eq 'POST') {
             $len = $req.ContentLength64
-            if ($len -lt 3 -or $len -gt 65536) { Send-Json $res 400 @{ ok = $false; error = 'not a game file' }; return }
+            $disk = $len -eq 174848                          # a 1541 disk image (.d64)
+            if ($len -lt 3 -or ($len -gt 65536 -and -not $disk)) { Send-Json $res 400 @{ ok = $false; error = 'not a game file' }; return }
             $prg = New-Object byte[] $len
             $got = 0
             while ($got -lt $len) { $n = $req.InputStream.Read($prg, $got, $len - $got); if ($n -le 0) { break }; $got += $n }
-            if ($got -ne $len -or $prg[0] -ne 0x01 -or $prg[1] -ne 0x08) { Send-Json $res 400 @{ ok = $false; error = 'not a game file' }; return }
-            $r = Start-Game $prg
+            $ok = $got -eq $len -and $(if ($disk) { $prg[0x16500] -eq 18 -and $prg[0x16502] -eq 0x41 } else { $prg[0] -eq 0x01 -and $prg[1] -eq 0x08 })
+            if (-not $ok) { Send-Json $res 400 @{ ok = $false; error = 'not a game file' }; return }
+            $r = Start-Game $prg $disk
             Write-Host $(if ($r.ok) { "Playing ($len bytes) in $($r.vice)" } else { $r.error })
             Send-Json $res 200 $r; return
         }

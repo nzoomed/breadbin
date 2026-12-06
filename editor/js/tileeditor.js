@@ -16,7 +16,7 @@ var TileEditor = (function () {
         { name: 'Cell colour', key: '4' }
     ];
     var BEHAVIOURS = [
-        [0, 'Empty'], [LF.ATTR_SOLID, 'Solid'], [LF.ATTR_ONEWAY, 'Platform (solid from above)'], [LF.ATTR_COIN, 'Coin']
+        [0, 'Empty'], [LF.ATTR_SOLID, 'Solid'], [LF.ATTR_ONEWAY, 'Platform (solid from above)'], [LF.ATTR_COIN, 'Coin'], [LF.ATTR_GOAL, 'Goal (touching it finishes the level)']
     ];
 
     function visible() { return !$('view-tiles').hidden; }

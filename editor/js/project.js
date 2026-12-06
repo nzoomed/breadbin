@@ -1,8 +1,10 @@
 // project.js - saving and opening project files (.c64proj, JSON).
+// Version 2 holds a game of several levels (levels.js); version 1 files (one
+// level) still open.
 var Project = (function () {
     'use strict';
     var KIND = 'c64-engine project';
-    var VERSION = 1;
+    var VERSION = 2;
 
     // JSON with arrays of numbers kept on one line (a map row per line),
     // so project files stay readable and diff well.
@@ -24,7 +26,7 @@ var Project = (function () {
     }
 
     function save(p) {
-        return format({ kind: KIND, version: VERSION, project: p }, 0) + '\n';
+        return format({ kind: KIND, version: VERSION, project: Levels.forFile(Levels.adopt(p)) }, 0) + '\n';
     }
 
     function open(text) {
@@ -32,7 +34,7 @@ var Project = (function () {
         try { d = JSON.parse(text); } catch (e) { throw new Error('This file is not a project file (it is not valid JSON).'); }
         if (!d || d.kind !== KIND || !d.project) throw new Error('This file is not a project file for this editor.');
         if (d.version > VERSION) throw new Error('This project was saved by a newer editor (version ' + d.version + ').');
-        return d.project;
+        return Levels.adopt(d.project);
     }
 
     return { save: save, open: open };

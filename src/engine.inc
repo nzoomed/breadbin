@@ -38,6 +38,8 @@ CAMY_MAX        = CY_MAX * 8
 ;              multiplexer lists + enemy tables
 ; $CF00-$CF3F  edge buffers ($CF40-$CFDF: debug histogram)
 ; $E000-$F6A4  generated colour shift routine (right / down), under KERNAL ROM
+; $7E00-$7E0F  game variables kept from level to level (game.inc)
+GAME_VARS       = $7E00
 COLSHIFT_LEFT   = $6700
 COLSHIFT_ASC    = $E000
 COLSHIFT_UP     = $C000

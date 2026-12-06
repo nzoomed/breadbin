@@ -79,6 +79,17 @@ try {
         $ok = $cols.Count -ge 6
     }
     Check $ok "VICE ran the game (screenshot build\helper-test.png$(if ($cols) { ', ' + $cols.Count + ' colours' }))"
+
+    # a game of several levels comes as a disk image (made by tests\editor_roundtrip.ps1)
+    Check ((Ask POST '/helper/play' $k (New-Object byte[] 174848)).code -eq 400) 'refuses a disk-sized file that is not a disk'
+    $d64 = "$root\build\editor-test.d64"
+    if (Test-Path $d64) {
+        $disk = [IO.File]::ReadAllBytes($d64)
+        $r = Ask POST '/helper/play' $k $disk
+        Check ($r.code -eq 200 -and $r.text -match '"ok":true') "accepts a disk image ($($r.text))"
+        $sent = [IO.File]::ReadAllBytes("$root\build\play\game.d64")
+        Check ([Convert]::ToBase64String($sent) -eq [Convert]::ToBase64String($disk)) 'build\play\game.d64 is the disk, byte for byte'
+    } else { Write-Host 'skip  the disk image checks: run tests\editor_roundtrip.ps1 first' }
 } finally {
     Stop-Process -Id $helper.Id -ErrorAction SilentlyContinue
 }

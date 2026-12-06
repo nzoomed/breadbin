@@ -206,13 +206,29 @@ dbg_hadcol:     .res 1
 dbg_inreset:    .res 1      ; frames after a respawn whose misses don't count
 dbg_resetmiss:  .res 1
 mpos:           .res 1
+
+; game flow (game.inc)
+gstate:         .res 1      ; GS_*
+st_timer:       .res 1      ; frames until the next state
+goal_hit:       .res 1      ; the player touched a goal this frame
+fire_up:        .res 1      ; fire was seen let go (on the title)
+cattr:          .res 1
+msg_ptr:        .res 2      ; hud_message
+msg_i:          .res 1
+fptr:           .res 2      ; draw_glyph
 zp_end:
 
 ; ---------------------------------------------------------------------------
 .segment "CODE"
 
-start:
+start:  jmp game_start          ; (SYS 2061 lands here) game.inc
+
+; Every level starts here: the whole machine is set up again from the level
+; block at level_data. What must survive is kept at GAME_VARS (game.inc).
+setup:
         sei
+        ldx #$ff
+        txs
         lda #$35                ; RAM everywhere except I/O
         sta $01
         cld
@@ -273,8 +289,6 @@ start:
         jsr init_sprites
         jsr gen_colour_shifts
 
-        lda #3
-        sta lives
         jsr player_init
         jsr enemies_init
         lda #1
@@ -311,7 +325,7 @@ start:
         sta $d016
         lda next_d011
         sta $d011
-        jsr hud_init
+        jsr game_resume         ; lives, score, state; the status bar
 
         lda #FLIP_LINE          ; raster IRQ in the bottom border
         sta $d012
@@ -371,8 +385,7 @@ main_loop:
 :
 .endif
         jsr read_input
-        jsr player_update
-        jsr enemies_update
+        jsr game_logic          ; player and enemies, by state (game.inc)
         lda cam_reset
         beq @follow
         jsr camera_reset
@@ -382,8 +395,13 @@ main_loop:
         jsr move_camera
 @cam_done:
         jsr mux_begin
+        lda gstate              ; no player on the title, or after the last life
+        cmp #GS_TITLE
+        beq :+
+        cmp #GS_OVER
+        beq :+
         jsr draw_player
-        jsr draw_enemies
+:       jsr draw_enemies
         jsr mux_finish
         lda hud_dirty
         beq :+
@@ -1803,11 +1821,22 @@ init_charset:
 .include "hud.inc"
 .include "level.inc"
 .include "anim.inc"
+.include "game.inc"
 
 ; ---------------------------------------------------------------------------
 .segment "RODATA"
 
 .include "font.inc"
+
+; Status-bar messages: TITLE_LEN glyphs each
+.macro MSG s
+        GTEXT s
+        .res TITLE_LEN - .strlen(s), GLYPH_SPACE
+.endmacro
+msg_press:      MSG "     PRESS FIRE"
+msg_done:       MSG "   LEVEL COMPLETE!"
+msg_over:       MSG "      GAME OVER"
+msg_end:        MSG "WELL DONE - THE END!"
 
 scrrow_lo:
 .repeat SCR_ROWS, i

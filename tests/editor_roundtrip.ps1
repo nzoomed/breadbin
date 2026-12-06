@@ -48,6 +48,13 @@ $ok = $list -match '"editor test\s*"\s+01' -and $list -match '"editor test"\s+pr
       ([Convert]::ToBase64String([IO.File]::ReadAllBytes($back)) -eq [Convert]::ToBase64String([IO.File]::ReadAllBytes("$root\build\editor-edited.prg")))
 if ($ok) { 'PASS c1541 lists the disk and reads the game back, byte for byte (build\editor-test.d64)' }
 else { 'FAIL c1541 does not read the disk as expected:'; $list; exit 1 }
+# the game's two levels are on it too, and VICE's validate (which rebuilds the BAM) changes nothing
+$copy = "$root\build\editor-test-validate.d64"
+Copy-Item $disk $copy -Force
+$v = & "$viceBin\c1541.exe" -attach $copy -validate 2>&1 | Out-String
+$same = [Convert]::ToBase64String([IO.File]::ReadAllBytes($copy)) -eq [Convert]::ToBase64String([IO.File]::ReadAllBytes($disk))
+if ($list -match '"level 01"\s+prg' -and $list -match '"level 02"\s+prg' -and $same) { 'PASS the disk holds LEVEL 01 and LEVEL 02, and validating it changes nothing' }
+else { 'FAIL the level files or the BAM:'; $list; $v; exit 1 }
 
 $shot = "$root\build\editor-test-disk.png"
 Remove-Item $shot -ErrorAction SilentlyContinue

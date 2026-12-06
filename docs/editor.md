@@ -10,7 +10,7 @@ VICE. Work kept in the browser belongs to the way it was opened: to move it acro
 in one and Open project in the other.
 
 The helper answers only this PC, accepts only requests carrying a random key that it gives the page it
-opens, serves only the files in `editor\` and writes only `build\play\game.prg`. It looks for VICE in
+opens, serves only the files in `editor\` and writes only `build\play\game.prg` (or `game.d64`). It looks for VICE in
 `tools\vice`, on the PATH and in the usual install folders. If port 6464 is taken:
 `editor.bat -Port 6465`.
 
@@ -21,29 +21,49 @@ when they are missing. Rebuild after changing the engine so the editor uses the 
 
 ## Files
 
-* **New level** starts an empty map with ground along the bottom, using the example's tiles,
-  sprites and settings. **Help** (F1) explains everything; it opens by itself the first time.
+* **New game** starts a game of one level with an empty map and ground along the bottom, using the
+  example's tiles, sprites and settings. The **game name** (at the top) names the files and is shown
+  on the title screen (in capitals; letters, digits, `! . -`, 21 at most). **Help** (F1) explains everything; it opens by itself the first time.
 * Your work is kept in the browser after every change (the title shows • until it is saved to a
   file) and is back when the editor is opened again. **Save project** (Ctrl+S) makes the real copy.
 * **Open example** opens the test level. **Import level.bin** reads any level block made by the
   assembler build.
 * **Save project** saves everything as a `.c64proj` file (JSON, readable, one map row per line);
   **Open project** opens one. Browsers save into the Downloads folder.
-* **Play** (F9) builds the game and starts it in VICE, about 3.5 seconds later; pressing it again closes
-  the old VICE window first. In the game: A / D run, W or Space jump, or a joystick in port 2. It needs the
+* **Play** (F9) builds the game and starts it in VICE on the level being edited, playing at once (no
+  title screen), about 3.5 seconds later; pressing it again closes the old VICE window first. In a game
+  of several levels VICE gets a disk with all of them, so finishing the level goes on to the next. In the game: A / D run, W or Space jump, or a joystick in port 2. It needs the
   editor started with `editor.bat`; opened from the folder, Play saves the game file instead.
-* **Export game.prg** makes a game file: drop it onto VICE to play, or share it.
-* **Export disk** makes a 1541 disk image (`.d64`) with the game on it, named after the level, for a real C64
+* **Export game.prg** makes a game file: drop it onto VICE to play, or share it. It starts on the title
+  screen. In a game of several levels it holds only level 1 (the others load from a disk): export the disk.
+* **Export disk** makes a 1541 disk image (`.d64`) with the game on it, named after the game, and in a game
+  of several levels every level as a file of its own (`LEVEL 01`, `LEVEL 02`, ...), for a real C64
   (SD2IEC, Ultimate, Kung Fu Flash, or written to a floppy) and any emulator: `LOAD"*",8` then `RUN`.
 * **Pack** (ticked unless you untick it; the choice is remembered) packs both exports: the game file
   gets smaller and loads faster from a disk, then unpacks itself on the C64 (0.6 s) and starts as
   usual. The test game: 29 blocks instead of 44, playing after about 24 s instead of 33 s from a
   plain 1541. Play never packs (VICE loads instantly anyway). How it works: `editor/js/pack.js` and
   `src/unpack.s`.
-* **Export level.bin** writes the level block alone, for the assembler build.
+* **Export level.bin** writes the block of the level being edited alone, for the assembler build.
 * The overview on the left shows the colours (which can be changed), what the level contains, how
   much of the memory after the engine it uses, and any problems. A level with problems can't be
   exported; warnings (such as the player starting inside a wall) don't stop it.
+
+## Levels
+
+A game is a list of levels played in order. They share everything (tiles, sprites, colours,
+settings); each has its own name, map, enemies and player start. In the **Levels** panel: pick a level
+to edit it, **Add** one with an empty map, **Duplicate** it, **Delete** it, and move it earlier or later
+(the arrows). Undo covers all of these.
+
+A level is finished when the player touches a tile with the **Goal** behaviour (the example's flag, at
+the right end of its map). Problems warns about a level with no goal on its map. The game:
+
+* starts on a **title screen**: level 1 runs without the player while the status bar shows the game's
+  name and PRESS FIRE in turn; fire starts.
+* **LEVEL COMPLETE!** after a goal, then the next level, which the game loads from its disk (a moment
+  from an SD card or VICE, about 10 seconds from a real 1541). Lives, coins and score carry on.
+* **WELL DONE - THE END!** after the last level, and **GAME OVER** after the last life; then the title.
 
 ## Map
 
@@ -58,7 +78,7 @@ when they are missing. Rebuild after changing the engine so the editor uses the 
 | Play from here | G | click a spot: the game starts with the player there (the level is not changed). Shift+F9 does the same from the mouse with any tool |
 
 * With the tile tools, right-click picks up the tile under the mouse.
-* Pick a tile from the **Tiles** panel; the letters show what it does: S solid, P platform, C coin.
+* Pick a tile from the **Tiles** panel; the letters show what it does: S solid, P platform, C coin, G goal.
 * **Undo / Redo** (Ctrl+Z, Ctrl+Y) cover every change, 200 steps back.
 * **Screen size** shows a dashed frame of what fits on the C64 screen (38 x 22 characters) around
   the mouse.
@@ -74,7 +94,8 @@ Open the **Tiles** tab (or double-click a tile in the map view). Choose a tile o
 * **Cells:** a tile is four 8x8 cells. Each has its own colour (one of the first 8), a mode and a
   behaviour. **Multicolour** cells have wide pixels and can use all four colours; **hires** cells
   have thin pixels in background and the cell colour only. Behaviour is per cell because the game
-  checks collisions per cell: empty, solid, platform (solid from above only) or coin.
+  checks collisions per cell: empty, solid, platform (solid from above only), coin or goal (touching it
+  finishes the level).
 * **New / Duplicate / Delete** tiles. Deleting a tile used on the map asks first and puts tile 0
   (or 1) there instead; the map is renumbered for you.
 * **Animation:** "Animate this tile" adds a second frame. Choose a frame below the preview to draw
@@ -134,6 +155,7 @@ per enemy type, and the squashed enemy shared by all types.
 | `editor/js/format.js` | the level block layout; mirrors `src/level_format.inc` |
 | `editor/js/levelio.js` | project <-> level block, the checks, building the game file |
 | `editor/js/project.js` | saving and opening project files |
+| `editor/js/levels.js` | games of several levels: switching, adding, moving, the checks of every level |
 | `editor/js/render.js` | drawing characters, tiles, the map and sprites in C64 colours |
 | `editor/js/palette.js` | the 16 C64 colours (Colodore palette) |
 | `editor/js/mapops.js` | map changes: paint, fill, rectangle, enemies, player start, placement warnings |
@@ -147,7 +169,7 @@ per enemy type, and the squashed enemy shared by all types.
 | `editor/js/settingseditor.js` | the settings view |
 | `editor/js/help.js` | the built-in help (Help button, F1) |
 | `editor/js/vicelink.js` | talks to the helper: play a game in VICE |
-| `editor/js/d64.js` | 1541 disk images: writing one with the game, reading it back (tests) |
+| `editor/js/d64.js` | 1541 disk images: writing one with the game and its levels, reading it back (tests) |
 | `editor/js/pack.js` | packing games: the packer (optimal parsing), an unpacker in JS for the tests |
 | `src/unpack.s` | the 6502 unpacker put in front of packed games (built into `editor/generated/unpack.js`) |
 | `editor/helper.ps1` | the helper: serves the editor, starts VICE (`editor.bat` runs it) |
@@ -163,6 +185,15 @@ works when opened from disk.
 4. Packing - **done**
 5. Tests and docs - **done**
 
+## Phase 6 plan: games
+
+1. Game flow and several levels: goal, level complete, game over, title screen, levels loaded from disk - **done**
+2. Sound effects
+3. Music (an imported .sid)
+4. EasyFlash cartridge export
+5. A stronger packer (optional)
+6. Polish: measurements, NTSC, docs
+
 ## Test
 
 ```powershell
@@ -177,13 +208,16 @@ caught, that a level too big for memory is refused, the map renders, and the map
 and tidying, hires cells, per-cell behaviour, new/delete tiles, animation frames) and sprite
 operations (pixels, flip, move, clear, frames exported to the right place) and settings (the
 jump simulation against a hand calculation, presets, warnings, adding and removing enemy types) and disk images
-(the game reads back from the image; a 100000-byte file across many tracks; names) and packing (packed
+(the game reads back from the image; a 100000-byte file across many tracks; names; 13 files) and games of
+several levels (add, duplicate, switch, save and open, level numbers, move, delete, a level file's load
+address; a version 1 level block still reads) and packing (packed
 and unpacked again in JS; empty, tiny, repetitive, far-copy and random inputs; the unpacker's
 parameters). Last, it writes `build\editor-edited.prg`:
 the test level edited by the editor's code (a brick wall above the start, an extra walker, blinking
 ? blocks, a hat on the player, floaty physics, fast yellow walkers, coins that leave a speck), to
-play in VICE, and the same game on a disk image, `build\editor-test.d64`: VICE's `c1541` must list it and
-read the game back byte for byte, and VICE must boot the game from it with the 1541 emulated. The
+play in VICE, and the same game with a second level on a disk image, `build\editor-test.d64`: VICE's `c1541`
+must list it with `LEVEL 01` and `LEVEL 02`, read the game back byte for byte and find nothing to fix in
+its block map, and VICE must boot the game from it with the 1541 emulated. The
 packed game (`build\editor-packed.prg`) runs in VICE until the 6502 unpacker finishes; the memory it
 unpacked to must equal the game byte for byte. Then both disks, packed and not, load in VICE with the
 1541 emulated and the packed one must start sooner (the times are printed). Finally
@@ -196,4 +230,13 @@ it opens `editor\index.html` itself and checks that every script ran.
 Starts the helper on a test port and tries to misuse it: requests without the key or with a wrong one,
 from another site, under another host name, and for files outside `editor\` must all be refused. Then
 it sends the test game the way the editor does and checks that VICE ran it (a screenshot,
-`build\helper-test.png`).
+`build\helper-test.png`), and a disk image (a game of several levels).
+
+```powershell
+.\tests\gameflow.ps1
+```
+
+The game around the levels, in VICE, driven through its monitor (`tests\vicemon.ps1`): the title
+screen, fire, the goal (THE END), game over, and a game of two levels on a disk: level 1 complete,
+`LEVEL 02` loaded and finished, back to the title with `LEVEL 01` loaded again. `-TrueDrive` loads
+through an emulated 1541 instead of VICE's fast drive.

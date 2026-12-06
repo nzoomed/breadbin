@@ -1,4 +1,4 @@
-# Level block format (version 1)
+# Level block format (version 2)
 
 A level is one block of bytes. The game file is the engine with the level block appended:
 
@@ -14,12 +14,12 @@ prebuilt engine and append its level block. The engine and the level together mu
 All 16-bit values are little-endian. Offsets are counted from the start of the block.
 The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is a complete example.
 
-## Header (42 bytes)
+## Header (66 bytes)
 
 | Offset | Size | Meaning |
 |---|---|---|
 | 0 | 3 | `"LVL"` |
-| 3 | 1 | format version, 1 |
+| 3 | 1 | format version, 2 |
 | 4 | 1 | border colour |
 | 5 | 1 | background colour (`$D021`, character bit pair 00) |
 | 6 | 1 | shared multicolour 1 (`$D022`, bit pair 01) |
@@ -46,9 +46,7 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 34 | 2 | offset of the enemy sprite frames |
 | 36 | 2 | offset of the squashed-enemy sprite frame |
 | 38 | 2 | offset of the physics block |
-| 40 | 2 | offset of the animated characters, or 0 for none |
-
-If the block doesn't start with `"LVL"` and version 1, the engine stops with a red border.
+LVL` and version 1, the engine stops with a red border."LVL"` and version 1, the engine stops with a red border.
 
 ## Sections
 
@@ -56,7 +54,7 @@ If the block doesn't start with `"LVL"` and version 1, the engine stops with a r
 Bit pairs: 00 background, 01 multicolour 1, 10 multicolour 2, 11 the cell's colour RAM value.
 
 **Character behaviour**: 256 bytes, one per character, of these bits:
-1 = solid, 2 = platform (solid from above only), 4 = coin.
+1 = solid, 2 = platform (solid from above only), 4 = coin, 8 = goal (touching it finishes the level).
 
 **Tiles**: 8 tables, each one byte per tile, one after the other:
 characters top-left, top-right, bottom-left, bottom-right, then the colour RAM values in the same

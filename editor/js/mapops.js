@@ -49,6 +49,7 @@ var MapOps = (function () {
         if (a & LF.ATTR_SOLID) w.push('solid');
         if (a & LF.ATTR_ONEWAY) w.push('platform');
         if (a & LF.ATTR_COIN) w.push('coin');
+        if (a & LF.ATTR_GOAL) w.push('goal');
         return w.length ? w.join(', ') : 'empty';
     }
     function solid(p, x, y) { return inside(p, x, y) && (tileAttr(p, tileAt(p, x, y)) & LF.ATTR_SOLID) !== 0; }

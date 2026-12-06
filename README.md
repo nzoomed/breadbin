@@ -15,7 +15,9 @@ see [docs/editor.md](docs/editor.md)).
    editing with C64 colour rules enforced; player and enemy settings; autosave and built-in help
 5. **One-click build** - done: `editor.bat` starts the editor with a helper; Play (F9) and Play from here
    run the level in VICE; Export disk makes a 1541 disk image; exports are packed so they load faster
-6. Music and sound, EasyFlash cartridge output, polish
+6. **Games** - in progress: done so far: a game of several levels (a goal tile, LEVEL COMPLETE, the next level
+   loaded from disk, GAME OVER, a title screen with the game's name). Still to come: sound effects, music,
+   EasyFlash cartridge output, polish
 
 ## Build and run
 
@@ -27,6 +29,7 @@ see [docs/editor.md](docs/editor.md)).
 .\editor.bat              # start the level editor (with playing in VICE)
 .\tests\editor_roundtrip.ps1  # editor: import + export the test level, must match the assembler build
 .\tests\helper.ps1        # editor helper: refuses other sites and wrong keys, runs a game in VICE
+.\tests\gameflow.ps1      # title, goal, game over, and a two-level game loading its levels from a disk
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
@@ -44,7 +47,8 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 |---|---|
 | `src/main.s` | start-up, main loop, raster IRQ, scroller, camera |
 | `src/player.inc` | player physics, tile collision, coins, respawn, changing level cells |
-| `src/hud.inc` | status bar (lives, coins, score) drawn into 7 sprites |
+| `src/hud.inc` | status bar (lives, coins, score, messages) drawn into 7 sprites |
+| `src/game.inc` | the game around the levels: title screen, level complete, game over, loading the next level from disk |
 | `src/mux.inc` | sprite multiplexer and the raster IRQ chain (flip, sprite reuse, status bar) |
 | `src/enemies.inc` | enemy behaviours, stomp and damage |
 | `src/anim.inc` | animated characters: timers, and copying frames into the character set |

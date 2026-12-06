@@ -49,7 +49,10 @@ var Editor = (function () {
     function readAutosave() {
         try {
             var s = JSON.parse(localStorage.getItem(AUTOSAVE_KEY));
-            if (s && s.project && s.project.map && LevelIO.check(s.project).errors.length === 0) return s;
+            if (s && s.project && s.project.map) {
+                Levels.adopt(s.project);
+                if (LevelIO.check(s.project).errors.length === 0) return s;
+            }
         } catch (e) { /* nothing kept, or unreadable: start fresh */ }
         return null;
     }
@@ -60,7 +63,7 @@ var Editor = (function () {
         scheduleAutosave();
     }
     function showTitle() {
-        document.title = (dirty ? '• ' : '') + (E.project && E.project.name || 'level') + ' - C64 Level Editor';
+        document.title = (dirty ? '• ' : '') + (E.project && E.project.name || 'game') + ' - C64 Level Editor';
     }
 
     // ---- undo -----------------------------------------------------------------
@@ -92,11 +95,13 @@ var Editor = (function () {
         var s = from.pop();
         if (!s) return;
         to.push({ label: s.label, state: JSON.stringify(E.project) });
+        var lv = E.project.level;
         E.project = JSON.parse(s.state);
         markDirty();
         version++;
         $('name').value = E.project.name || '';
-        MapEditor.load(E.project, true);
+        showLevels();
+        MapEditor.load(E.project, E.project.level === lv);    // (another level: start at its top-left)
         TileEditor.load(E.project);
         SpriteEditor.load(E.project);
         SettingsEditor.load(E.project);
@@ -124,11 +129,34 @@ var Editor = (function () {
     }
 
     function fileBase() {
-        return (E.project.name || 'level').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') || 'level';
+        return (E.project.name || 'game').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') || 'game';
+    }
+
+    // ---- the game's files -------------------------------------------------------
+    // The game file (the engine and a level; 'packed' to pack it) and, for a game
+    // of several levels, every level as a file of its own ("LEVEL 01" ...) that
+    // the game loads from the disk. first: the level in the game file (index),
+    // with opts for LevelIO.exportLevel. Returns { prg, note, levels: [prg, ...] }.
+    function gameFiles(first, opts, packed) {
+        var p = E.project, levels = [];
+        var game = LevelIO.buildGame(engine, LevelIO.exportLevel(Levels.view(p, first), opts));
+        if (p.levels.length > 1)
+            levels = Levels.exportAll(p).map(function (b) { return LevelIO.levelFile(engine, b); });
+        if (!packed) return { prg: game, note: game.length + ' bytes', levels: levels };
+        var pk = Pack.pack(game);
+        return { prg: pk, note: 'packed: ' + pk.length + ' bytes instead of ' + game.length, levels: levels };
+    }
+    // A disk holding the game file first (so LOAD"*",8 finds it), then the levels
+    function gameDisk(g) {
+        var name = E.project.name || 'game', files = [{ name: name, data: g.prg }];
+        g.levels.forEach(function (f, i) { files.push({ name: LevelIO.levelFileName(i + 1), data: f }); });
+        return D64.make(name, files);
     }
 
     // ---- playing ------------------------------------------------------------------
-    // Builds the game and runs it in VICE (through the helper that editor.bat starts).
+    // Builds the game and runs it in VICE (through the helper that editor.bat starts),
+    // starting at once on the level being edited (no title screen). In a game of
+    // several levels the next ones load from a disk, so VICE gets a disk.
     // at: {x, y} to start the player there instead (the level itself is not changed).
     var KEYS = 'A / D run, W or Space jump (or a joystick in port 2).';
     var playing = false;
@@ -136,26 +164,28 @@ var Editor = (function () {
         if (playing) return;
         var p = E.project;
         if (at) {
-            p = JSON.parse(JSON.stringify(p));
-            p.start = { x: at.x, y: at.y };
-            var inWall = MapOps.placementWarnings(p).filter(function (w) { return /player starts/.test(w); });
+            var t = Object.assign({}, p, { start: { x: at.x, y: at.y } });     // (read only)
+            var inWall = MapOps.placementWarnings(t).filter(function (w) { return /player starts/.test(w); });
             if (inWall.length) { E.status("Can't start there: it is inside a solid tile. Pick a spot with room for the player.", 'error'); return; }
         }
-        var game;
-        try { game = LevelIO.buildGame(engine, LevelIO.exportLevel(p)); }
-        catch (e) { E.status(e.message, 'error'); return; }
-        var where = at ? ' from column ' + at.x + ', row ' + at.y : '';
+        var g, file, several = p.levels.length > 1;
+        try {
+            g = gameFiles(p.level, { play: true, start: at });
+            file = several ? gameDisk(g) : g.prg;
+        } catch (e) { E.status(e.message, 'error'); return; }
+        var where = (several ? ' level ' + (p.level + 1) : '') + (at ? ' from column ' + at.x + ', row ' + at.y : '');
         if (!ViceLink.available()) {
-            download(fileBase() + '.prg', game);
-            E.status('Saved ' + fileBase() + '.prg' + where + ': drop it onto VICE to play. To play in VICE with one click, ' +
+            var fn = fileBase() + (several ? '.d64' : '.prg');
+            download(fn, file);
+            E.status('Saved ' + fn + where + ': drop it onto VICE to play. To play in VICE with one click, ' +
                 'start the editor with editor.bat (in the project folder).', 'ok');
             return;
         }
         playing = true;
         $('btn-play').disabled = true;
         E.status('Starting VICE…');
-        ViceLink.play(game).then(function (r) {
-            if (r.ok) E.status('Playing "' + (E.project.name || 'level') + '"' + where + ' in VICE. ' + KEYS, 'ok');
+        ViceLink.play(file).then(function (r) {
+            if (r.ok) E.status('Playing "' + (E.project.name || 'game') + '"' + where + ' in VICE. ' + KEYS, 'ok');
             else E.status(r.error || 'VICE did not start.', 'error');
         }, function (e) {
             E.status(e.message, 'error');
@@ -167,7 +197,7 @@ var Editor = (function () {
 
     // wasDirty: the project has changes not saved to a file (a restored autosave)
     function setProject(p, msg, wasDirty) {
-        E.project = p;
+        E.project = Levels.adopt(p);
         dirty = !!wasDirty;
         showTitle();
         autosaveNow();
@@ -175,6 +205,7 @@ var Editor = (function () {
         showUndo();
         $('name').value = p.name || '';
         version++;
+        showLevels();
         MapEditor.load(p, false);
         TileEditor.load(p);
         SpriteEditor.load(p);
@@ -192,22 +223,82 @@ var Editor = (function () {
         setProject(LevelIO.importLevel(b64bytes(window.EXAMPLE_LEVEL_B64), 'Test level'), 'Opened the example level.');
     }
 
-    // A new level: the example's tiles, sprites and settings with an empty map:
-    // sky, and ground along the bottom (grass on dirt). No enemies.
-    function newLevel() {
+    // A new game: the example's tiles, sprites and settings, and one level with an
+    // empty map: sky, and ground along the bottom (grass on dirt). No enemies.
+    function newGame() {
         if (!window.EXAMPLE_LEVEL_B64 || !confirmDiscard()) return;
-        var p = LevelIO.importLevel(b64bytes(window.EXAMPLE_LEVEL_B64), 'New level');
+        var p = LevelIO.importLevel(b64bytes(window.EXAMPLE_LEVEL_B64), 'New game');
+        p.title = LF.titleText(p.name);
         var w = p.map.width, h = p.map.height;
         p.map.rows = [];
         for (var y = 0; y < h; y++) p.map.rows.push(new Array(w).fill(y === h - 3 ? 2 : y > h - 3 ? 3 : 0));
         p.objects = [];
         p.start = { x: 2, y: h - 4 };
-        setProject(p, 'A new level: draw the map, then add enemies with the Enemies tool.');
+        setProject(p, 'A new game: draw the map, then add enemies with the Enemies tool. Add levels in the Levels panel.');
     }
 
     function confirmDiscard() {
         return !dirty || confirm('Your changes to "' + E.project.name + '" are not saved to a file. ' +
-            'Opening another level replaces them. Open it anyway?');
+            'Opening another game replaces them. Open it anyway?');
+    }
+
+    // ---- levels ---------------------------------------------------------------
+    function showLevels() {
+        var p = E.project, list = $('level-list');
+        list.innerHTML = '';
+        p.levels.forEach(function (L, i) {
+            var o = document.createElement('option');
+            o.value = i;
+            o.textContent = (i + 1) + '. ' + L.name;
+            list.appendChild(o);
+        });
+        list.value = p.level;
+        list.size = Math.max(2, Math.min(8, p.levels.length));
+        if (document.activeElement !== $('level-name')) $('level-name').value = p.levels[p.level].name;
+        $('lv-del').disabled = p.levels.length < 2;
+        $('lv-up').disabled = p.level === 0;
+        $('lv-down').disabled = p.level === p.levels.length - 1;
+        $('lv-add').disabled = $('lv-dup').disabled = p.levels.length >= LF.MAX_LEVELS;
+    }
+    // Shows level i (or the current one again, after a change to the list)
+    function switchLevel(i) {
+        if (i !== undefined) Levels.select(E.project, i);
+        version++;
+        showLevels();
+        MapEditor.load(E.project, false);
+        refreshOverview();
+        scheduleAutosave();
+    }
+    // A change to the list of levels (undoable)
+    function levelAction(label, fn) {
+        E.before(label);
+        try { fn(E.project); } catch (e) { E.nothingChanged(); E.status(e.message, 'error'); return; }
+        markDirty();
+        switchLevel();
+    }
+    function wireLevels() {
+        $('level-list').onchange = function () { switchLevel(+this.value); };
+        $('lv-add').onclick = function () { levelAction('Add a level', Levels.add); };
+        $('lv-dup').onclick = function () { levelAction('Duplicate a level', Levels.duplicate); };
+        $('lv-del').onclick = function () {
+            var p = E.project;
+            if (!confirm('Delete level ' + (p.level + 1) + ', "' + p.levels[p.level].name + '"? (Undo brings it back.)')) return;
+            levelAction('Delete a level', Levels.remove);
+        };
+        $('lv-up').onclick = function () { levelAction('Move a level', function (p) { Levels.move(p, -1); }); };
+        $('lv-down').onclick = function () { levelAction('Move a level', function (p) { Levels.move(p, 1); }); };
+        var renaming = false;
+        $('level-name').oninput = function () {
+            if (!renaming) { E.before('Rename a level'); renaming = true; }
+            E.project.levels[E.project.level].name = this.value;
+            markDirty();
+            showLevels();
+        };
+        $('level-name').onchange = function () {
+            renaming = false;
+            if (!this.value.trim()) { this.value = E.project.levels[E.project.level].name = 'Level ' + (E.project.level + 1); showLevels(); }
+            refreshOverview();
+        };
     }
 
     function readFile(input, asText, then) {
@@ -264,6 +355,7 @@ var Editor = (function () {
         var used = {};
         p.map.rows.forEach(function (r) { r.forEach(function (t) { used[t] = 1; }); });
         var rows = [
+            ['Levels', p.levels.length + (p.levels.length > 1 ? ' (editing level ' + (p.level + 1) + ')' : '')],
             ['Map size', p.map.width + ' x ' + p.map.height + ' tiles'],
             ['Tiles', p.tiles.length + ' (' + Object.keys(used).length + ' used on the map)'],
             ['Characters', p.chars.length + ' of 256'],
@@ -281,23 +373,32 @@ var Editor = (function () {
         });
     }
 
-    // Exports the level to measure it and lists any problems.
+    // Exports the levels to measure them and lists any problems.
     function showChecks() {
-        var res = LevelIO.check(E.project);
-        res.warnings = res.warnings.concat(MapOps.placementWarnings(E.project), SettingsOps.physicsWarnings(E.project));
+        var p = E.project, several = p.levels.length > 1;
+        var res = Levels.check(p);
+        p.levels.forEach(function (L, i) {
+            var v = Levels.view(p, i), label = several && i !== p.level ? 'Level ' + (i + 1) + ' (' + L.name + '): ' : '';
+            MapOps.placementWarnings(v).forEach(function (m) { res.warnings.push(label + m); });
+        });
+        res.warnings = res.warnings.concat(SettingsOps.physicsWarnings(p));
         var list = $('problems');
         list.innerHTML = '';
         var bar = $('gauge-bar'), text = $('gauge-text');
         var size = null;
-        if (!res.errors.length) size = LevelIO.exportLevel(E.project).length;
+        if (!res.errors.length) size = LevelIO.exportLevel(p).length;
         if (engine && size !== null) {
             var room = LevelIO.spaceFor(engine), pct = Math.min(100, size / room * 100);
             bar.style.width = pct + '%';
             bar.className = size > room ? 'full' : pct > 90 ? 'near' : '';
+            var what = several ? 'Level ' + (p.level + 1) : 'The level';
             text.textContent = size > room
-                ? 'The level is ' + size + ' bytes: ' + (size - room) + ' too many to fit after the engine (' + room + ' bytes free).'
-                : 'The level uses ' + size + ' of the ' + room + ' bytes free after the engine (' + (room - size) + ' left).';
-            if (size > room) res.errors.push('The level is too big: ' + (size - room) + ' bytes too many.');
+                ? what + ' is ' + size + ' bytes: ' + (size - room) + ' too many to fit after the engine (' + room + ' bytes free).'
+                : what + ' uses ' + size + ' of the ' + room + ' bytes free after the engine (' + (room - size) + ' left).';
+            Levels.exportAll(p).forEach(function (b, i) {
+                if (b.length > room) res.errors.push((several ? 'Level ' + (i + 1) + ' (' + p.levels[i].name + ')' : 'The level') +
+                    ' is too big: ' + (b.length - room) + ' bytes too many.');
+            });
         } else {
             bar.style.width = '0';
             text.textContent = engine ? 'Fix the problems below to measure the level.'
@@ -307,7 +408,7 @@ var Editor = (function () {
         res.errors.forEach(function (m) { add('error', m); });
         res.warnings.forEach(function (m) { add('warning', m); });
         if (!res.errors.length && !res.warnings.length) add('ok', 'No problems found.');
-        $('btn-game').disabled = !engine || res.errors.length > 0;
+        $('btn-game').disabled = $('btn-disk').disabled = !engine || res.errors.length > 0;
         $('btn-level').disabled = res.errors.length > 0;
     }
 
@@ -325,7 +426,7 @@ var Editor = (function () {
     }
 
     function wire() {
-        $('btn-new').onclick = newLevel;
+        $('btn-new').onclick = newGame;
         $('btn-example').onclick = openExample;
         $('btn-open').onclick = function () { if (confirmDiscard()) $('file-project').click(); };
         $('btn-import').onclick = function () { if (confirmDiscard()) $('file-level').click(); };
@@ -339,48 +440,53 @@ var Editor = (function () {
         };
         $('btn-save').onclick = saveProject;
         $('btn-play').onclick = function () { E.play(); };
-        $('btn-play').title = ViceLink.available() ? 'Play the level in VICE (F9)' :
-            'Play the level (F9). Opened from the folder, this saves the game file; start the editor with editor.bat to play in VICE with one click.';
+        $('btn-play').title = ViceLink.available() ? 'Play the level being edited in VICE, starting at once (F9)' :
+            'Play the level being edited (F9). Opened from the folder, this saves the game file; start the editor with editor.bat to play in VICE with one click.';
         // Packing (a choice kept in this browser, on unless switched off) makes exports load faster.
         try { $('pack').checked = localStorage.getItem('c64-level-editor-pack') !== 'off'; } catch (e) { /* fine */ }
         $('pack').onchange = function () {
             try { localStorage.setItem('c64-level-editor-pack', this.checked ? 'on' : 'off'); } catch (e) { /* fine */ }
         };
-        // The game to export, packed if chosen: { prg, note }
-        function exportedGame() {
-            var game = LevelIO.buildGame(engine, LevelIO.exportLevel(E.project));
-            if (!$('pack').checked) return { prg: game, note: game.length + ' bytes' };
-            var packed = Pack.pack(game);
-            return { prg: packed, note: 'packed: ' + packed.length + ' bytes instead of ' + game.length };
-        }
+        // The game to export (from its title screen, level 1), packed if chosen
+        function exportedGame() { return gameFiles(0, {}, $('pack').checked); }
         $('btn-game').onclick = function () {
             try {
-                var g = exportedGame();
+                var g = exportedGame(), n = E.project.levels.length;
                 download(fileBase() + '.prg', g.prg);
-                E.status('Exported ' + fileBase() + '.prg (' + g.note + '). Drop it onto VICE to play.', 'ok');
+                if (n > 1) E.status('Exported ' + fileBase() + '.prg (' + g.note + '). It holds only level 1: the game loads its other ' +
+                    (n - 1) + ' level' + (n > 2 ? 's' : '') + ' from a disk, so use Export disk to play them all.', 'ok');
+                else E.status('Exported ' + fileBase() + '.prg (' + g.note + '). Drop it onto VICE to play.', 'ok');
             } catch (e) { E.status(e.message, 'error'); }
         };
         $('btn-disk').onclick = function () {
             try {
                 var name = E.project.name || 'game', g = exportedGame();
-                var disk = D64.make(name, name, g.prg);
+                var disk = gameDisk(g), blocks = Math.ceil(g.prg.length / 254);
+                g.levels.forEach(function (f) { blocks += Math.ceil(f.length / 254); });
                 download(fileBase() + '.d64', disk);
                 var file = String.fromCharCode.apply(null, D64.petscii(name, 16).filter(function (c) { return c !== 0xa0; }));
-                E.status('Exported ' + fileBase() + '.d64, a 1541 disk holding the game (' + g.note + ', ' + Math.ceil(g.prg.length / 254) +
-                    ' blocks). On a C64: LOAD"' + file + '",8 then RUN (or LOAD"*",8 and RUN). In VICE, drop the disk onto the window.', 'ok');
+                E.status('Exported ' + fileBase() + '.d64, a 1541 disk holding the game (' + g.note + ')' +
+                    (g.levels.length ? ' and its ' + g.levels.length + ' levels' : '') + ', ' + blocks +
+                    ' blocks. On a C64: LOAD"' + file + '",8 then RUN (or LOAD"*",8 and RUN). In VICE, drop the disk onto the window.', 'ok');
             } catch (e) { E.status(e.message, 'error'); }
         };
         $('btn-level').onclick = function () {
             try {
-                var lvl = LevelIO.exportLevel(E.project);
-                download(fileBase() + '.bin', lvl);
-                E.status('Exported ' + fileBase() + '.bin (' + lvl.length + ' bytes).', 'ok');
+                var lvl = LevelIO.exportLevel(E.project), n = E.project.levels.length;
+                var fn = fileBase() + (n > 1 ? '-level' + (E.project.level + 1) : '') + '.bin';
+                download(fn, lvl);
+                E.status('Exported ' + fn + ' (' + lvl.length + ' bytes).', 'ok');
             } catch (e) { E.status(e.message, 'error'); }
         };
         $('btn-undo').onclick = E.undo;
         $('btn-redo').onclick = E.redo;
         $('btn-help').onclick = function () { Help.toggle(); };
-        $('name').oninput = function () { E.project.name = this.value; markDirty(); };
+        $('name').oninput = function () {
+            E.project.name = this.value;
+            E.project.title = LF.titleText(this.value);
+            markDirty();
+        };
+        wireLevels();
         document.addEventListener('keydown', function (e) {
             var k = e.key.toLowerCase();
             if ((e.ctrlKey || e.metaKey) && k === 's') { saveProject(); e.preventDefault(); return; }

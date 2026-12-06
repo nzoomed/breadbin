@@ -266,7 +266,6 @@ player_update:
 
 ; ---------------------------------------------------------------------------
 respawn:
-        jsr player_init
         sed
         lda lives
         sec
@@ -274,9 +273,14 @@ respawn:
         sta lives
         cld
         bne :+
-        lda #3                  ; no game over yet: back to 3 lives
+.ifdef AUTOPILOT
+        lda #3                  ; the test run never ends: back to 3 lives
         sta lives
-:       lda #1
+.else
+        jmp game_over           ; the last life: the player stays where it was lost
+.endif
+:       jsr player_init
+        lda #1
         sta hud_dirty
         sta cam_reset
         lda #INVUL_FRAMES
@@ -589,6 +593,11 @@ coin_at:
         tay
         ldx cidx
         jsr get_attr
+        sta cattr
+        and #ATTR_GOAL          ; a goal: the level is complete (game.inc)
+        beq :+
+        sta goal_hit
+:       lda cattr
         and #ATTR_COIN
         beq :+
         jmp collect_coin

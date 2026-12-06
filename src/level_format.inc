@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; level_format.inc - layout of a level block (format version 1)
+; level_format.inc - layout of a level block (format version 2)
 ;
 ; A level is one block of bytes. The game file is the engine followed directly
 ; by a level block, so a new level never needs the engine to be rebuilt:
@@ -8,7 +8,7 @@
 ; of the block; all 16-bit values are little-endian. See docs/level-format.md.
 ; ---------------------------------------------------------------------------
 
-LF_VERSION      = 1
+LF_VERSION      = 2
 
 ; header
 LF_MAGIC        = 0     ; 3 bytes "LVL"
@@ -45,7 +45,15 @@ LF_OFS_ENEMY    = 34    ; -> enemy sprite frames: NUM_ETYPES x 2 x 64 bytes
 LF_OFS_SQUASH   = 36    ; -> squashed enemy: 64 bytes
 LF_OFS_PHYSICS  = 38    ; -> player physics (PH_* below)
 LF_OFS_ANIMS    = 40    ; -> animated characters (AN_* below); 0 = none
-LF_HEADER_SIZE  = 42
+; version 2: games of several levels
+LF_LEVEL_NUM    = 42    ; this level's number in the game, 1-99
+LF_LEVEL_COUNT  = 43    ; levels in the game, 1-99 (level n is loaded from disk as "LEVEL nn")
+LF_FLAGS        = 44    ; LFF_* bits below
+LF_TITLE        = 45    ; the game's name for the title screen: TITLE_LEN glyph codes (font.inc)
+LF_HEADER_SIZE  = 66
+
+LFF_PLAY        = 1     ; start playing at once, without the title screen (the editor's Play)
+TITLE_LEN       = 21
 
 ; physics block (velocities in 1/256 pixel per frame, signed 16-bit)
 PH_ACCEL        = 0
@@ -88,3 +96,27 @@ EB_CHASE        = 3     ; walks towards the player when close
 ATTR_SOLID      = 1
 ATTR_ONEWAY     = 2     ; platform: solid from above only
 ATTR_COIN       = 4
+ATTR_GOAL       = 8     ; touching it finishes the level
+
+; ---------------------------------------------------------------------------
+; The status-bar font's glyph codes (src/font.inc), used for the game's name
+GLYPH_SPACE     = 12
+
+; Text as glyph codes: digits, space, A-Z, ! . -  (anything else becomes a space)
+.macro GTEXT s
+.repeat .strlen(s), i
+    .if .strat(s, i) >= '0' .and .strat(s, i) <= '9'
+        .byte .strat(s, i) - '0'
+    .elseif .strat(s, i) >= 'A' .and .strat(s, i) <= 'Z'
+        .byte .strat(s, i) - 'A' + 13
+    .elseif .strat(s, i) = '!'
+        .byte 39
+    .elseif .strat(s, i) = '.'
+        .byte 40
+    .elseif .strat(s, i) = '-'
+        .byte 41
+    .else
+        .byte GLYPH_SPACE
+    .endif
+.endrepeat
+.endmacro

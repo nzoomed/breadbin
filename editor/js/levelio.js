@@ -2,7 +2,10 @@
 // level block (what the engine reads), and builds the game file.
 //
 // A project is plain data, saved as JSON:
-//   name, colours {border, background, mc1, mc2, spriteMc1, spriteMc2, player},
+//   name (the game's), title (21 characters for the title screen),
+//   levels: [{name, map, objects, start}, ...], level (which one is edited:
+//     its map, objects and start are those below; see levels.js),
+//   colours {border, background, mc1, mc2, spriteMc1, spriteMc2, player},
 //   start {x, y}, coin {char, colour},
 //   chars: [hex string of 8 bytes, ...]       the character set
 //   charAttr: [256 numbers]                   ATTR_* bits per character
@@ -37,14 +40,17 @@ var LevelIO = (function () {
     // ---- level block -> project -------------------------------------------
     function importLevel(bytes, name) {
         var b = bytes;
-        if (b.length < LF.HEADER_SIZE || b[0] !== 0x4c || b[1] !== 0x56 || b[2] !== 0x4c)
+        if (b.length < LF.V1_HEADER_SIZE || b[0] !== 0x4c || b[1] !== 0x56 || b[2] !== 0x4c)
             throw new Error('This is not a level block: it should start with "LVL".');
-        if (b[LF.VER] !== LF.VERSION)
-            throw new Error('This level block is format version ' + b[LF.VER] + '; the editor reads version ' + LF.VERSION + '.');
+        var ver = b[LF.VER];
+        if (ver !== 1 && ver !== LF.VERSION)
+            throw new Error('This level block is format version ' + ver + '; the editor reads versions 1 and ' + LF.VERSION + '.');
+        var headerSize = ver === 1 ? LF.V1_HEADER_SIZE : LF.HEADER_SIZE;
+        if (b.length < headerSize) throw new Error('The level block is cut short.');
 
         function section(ofsField, length, what) {
             var o = u16(b, ofsField);
-            if (o < LF.HEADER_SIZE || o + length > b.length)
+            if (o < headerSize || o + length > b.length)
                 throw new Error('The ' + what + ' section is outside the level block.');
             return o;
         }
@@ -55,6 +61,9 @@ var LevelIO = (function () {
         var w = b[LF.MAP_W], h = b[LF.MAP_H];
         var p = {
             name: name || 'level',
+            // (kept as it was, so a level block reads back byte for byte; changing the name sets it)
+            title: ver === 1 ? LF.titleText(name || 'level') : LF.glyphText(Array.prototype.slice.call(b, LF.TITLE, LF.TITLE + LF.TITLE_LEN)),
+            levels: [{ name: 'Level ' + (ver === 1 ? 1 : b[LF.LEVEL_NUM] || 1) }], level: 0,
             colours: {
                 border: b[LF.BORDER], background: b[LF.BG], mc1: b[LF.MC1], mc2: b[LF.MC2],
                 spriteMc1: b[LF.SPR_MC1], spriteMc2: b[LF.SPR_MC2], player: b[LF.PLAYER_COL]
@@ -218,6 +227,8 @@ var LevelIO = (function () {
         if (!inRange(p.physics.coyote, 0, 255)) err('Coyote time must be 0-255 frames.');
         if (!inRange(p.physics.jumpBuffer, 0, 255)) err('The jump buffer must be 0-255 frames.');
 
+        if (p.levels && (p.levels.length < 1 || p.levels.length > LF.MAX_LEVELS))
+            err('A game has 1 to ' + LF.MAX_LEVELS + ' levels; this one has ' + p.levels.length + '.');
         if (p.anims.length > LF.MAX_ANIMS) err('At most ' + LF.MAX_ANIMS + ' animations; the level has ' + p.anims.length + '.');
         p.anims.forEach(function (a, i) {
             var n = 'Animation ' + (i + 1);
@@ -232,8 +243,11 @@ var LevelIO = (function () {
 
     // ---- project -> level block --------------------------------------------
     // Section order matches levels/test/level.s, so the test level round-trips
-    // byte for byte.
-    function exportLevel(p) {
+    // byte for byte. Exports the level being edited, as level p.level + 1 of
+    // the game (Levels.view gives the others). opts.play: start playing at once,
+    // without the title screen; opts.start {x, y}: start the player there instead.
+    function exportLevel(p, opts) {
+        opts = opts || {};
         var res = check(p);
         if (res.errors.length) {
             var e = new Error('The level has problems:\n' + res.errors.join('\n'));
@@ -249,9 +263,15 @@ var LevelIO = (function () {
         out[LF.BORDER] = c.border; out[LF.BG] = c.background; out[LF.MC1] = c.mc1; out[LF.MC2] = c.mc2;
         out[LF.SPR_MC1] = c.spriteMc1; out[LF.SPR_MC2] = c.spriteMc2; out[LF.PLAYER_COL] = c.player;
         out[LF.MAP_W] = p.map.width; out[LF.MAP_H] = p.map.height;
-        out[LF.START_X] = p.start.x; out[LF.START_Y] = p.start.y;
+        var st = opts.start || p.start;
+        out[LF.START_X] = st.x; out[LF.START_Y] = st.y;
         out[LF.COIN_CHAR] = p.coin.char; out[LF.COIN_COLOUR] = p.coin.colour;
         out[LF.NUM_CHARS] = nChars & 255; out[LF.NUM_TILES] = nTiles & 255; out[LF.NUM_ETYPES] = nTypes;
+        out[LF.LEVEL_NUM] = (p.level || 0) + 1;
+        out[LF.LEVEL_COUNT] = p.levels ? p.levels.length : 1;
+        out[LF.FLAGS] = opts.play ? LF.FLAG_PLAY : 0;
+        var title = LF.glyphs(typeof p.title === 'string' ? p.title : LF.titleText(p.name), LF.TITLE_LEN);
+        for (var g = 0; g < LF.TITLE_LEN; g++) out[LF.TITLE + g] = title[g];
 
         var ph = [];
         LF.PHYSICS_WORDS.forEach(function (k) { var v = p.physics[k] & 0xffff; ph.push(v & 255, v >> 8); });
@@ -326,8 +346,23 @@ var LevelIO = (function () {
         return g;
     }
 
+    // A level as a file of its own for the disk ("LEVEL nn"): a .prg that loads
+    // where the game file's level starts, straight after the engine.
+    function levelFile(enginePrg, levelBytes) {
+        var room = spaceFor(enginePrg), at = LF.LOAD_ADDR + enginePrg.length - 2;
+        if (levelBytes.length > room)
+            throw new Error('A level is ' + levelBytes.length + ' bytes; only ' + room + ' fit after the engine.');
+        var f = new Uint8Array(levelBytes.length + 2);
+        f[0] = at & 255; f[1] = at >> 8;
+        f.set(levelBytes, 2);
+        return f;
+    }
+    // The disk name of level n's file
+    function levelFileName(n) { return 'LEVEL ' + (n < 10 ? '0' : '') + n; }
+
     return {
         importLevel: importLevel, exportLevel: exportLevel, check: check,
-        buildGame: buildGame, spaceFor: spaceFor, hex: hex, unhex: unhex
+        buildGame: buildGame, spaceFor: spaceFor, levelFile: levelFile, levelFileName: levelFileName,
+        hex: hex, unhex: unhex
     };
 })();

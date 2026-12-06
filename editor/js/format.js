@@ -1,8 +1,9 @@
-// format.js - the level block layout (format version 1).
+// format.js - the level block layout (format version 2).
 // Mirrors src/level_format.inc; docs/level-format.md describes it.
 var LF = {
-    VERSION: 1,
-    HEADER_SIZE: 42,
+    VERSION: 2,
+    HEADER_SIZE: 66,
+    V1_HEADER_SIZE: 42,     // version 1 blocks (one level, no title) are still read
 
     // header offsets
     MAGIC: 0, VER: 3, BORDER: 4, BG: 5, MC1: 6, MC2: 7, SPR_MC1: 8, SPR_MC2: 9,
@@ -11,6 +12,10 @@ var LF = {
     OFS_CHARS: 20, OFS_ATTR: 22, OFS_TILES: 24, OFS_MAP: 26, OFS_OBJECTS: 28,
     OFS_ETYPES: 30, OFS_PLAYER: 32, OFS_ENEMY: 34, OFS_SQUASH: 36,
     OFS_PHYSICS: 38, OFS_ANIMS: 40,
+    // version 2: games of several levels
+    LEVEL_NUM: 42, LEVEL_COUNT: 43, FLAGS: 44, TITLE: 45,
+    TITLE_LEN: 21,
+    FLAG_PLAY: 1,       // start playing at once, without the title screen (Play)
 
     PHYSICS_SIZE: 18,
     // the 16-bit physics values, in block order
@@ -22,6 +27,7 @@ var LF = {
     MAX_ETYPES: 4,
     MAX_OBJECTS: 16,    // the engine uses the first 16 enemies
     MAX_ANIMS: 8,
+    MAX_LEVELS: 99,     // level n is loaded from the disk as "LEVEL nn"
     AN_MAX_CHARS: 8,
     PLAYER_FRAMES: 4,   // idle, run A, run B, jump
     ENEMY_FRAMES: 2,    // per type
@@ -36,5 +42,32 @@ var LF = {
     BEHAVIOURS: ['walk', 'hop', 'fly', 'chase'],
 
     // character behaviour bits
-    ATTR_SOLID: 1, ATTR_ONEWAY: 2, ATTR_COIN: 4
+    ATTR_SOLID: 1, ATTR_ONEWAY: 2, ATTR_COIN: 4, ATTR_GOAL: 8,
+
+    // The status bar's font (src/font.inc): 0-9 digits, 10 heart, 11 coin, 12 space,
+    // 13-38 A-Z, 39 !, 40 ., 41 -. Text as those glyph codes; anything else is a space.
+    GLYPH_SPACE: 12,
+    glyphs: function (text, len) {
+        var out = [], t = String(text || '').toUpperCase();
+        for (var i = 0; i < t.length && out.length < len; i++) {
+            var c = t.charCodeAt(i);
+            out.push(c >= 48 && c <= 57 ? c - 48 : c >= 65 && c <= 90 ? c - 65 + 13 :
+                t[i] === '!' ? 39 : t[i] === '.' ? 40 : t[i] === '-' ? 41 : 12);
+        }
+        while (out.length < len) out.push(12);
+        return out;
+    },
+    // Glyph codes back to text
+    glyphText: function (codes) {
+        return codes.map(function (g) {
+            return g <= 9 ? String(g) : g >= 13 && g <= 38 ? String.fromCharCode(g - 13 + 65) :
+                g === 39 ? '!' : g === 40 ? '.' : g === 41 ? '-' : ' ';
+        }).join('');
+    },
+    // The game's name as the title screen shows it: upper case, centred in 21 places
+    titleText: function (name) {
+        var t = String(name || '').toUpperCase().replace(/[^0-9A-Z!.\- ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 21);
+        var left = Math.floor((21 - t.length) / 2);
+        return (new Array(left + 1).join(' ') + t + '                     ').slice(0, 21);
+    }
 };

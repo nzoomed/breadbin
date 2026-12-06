@@ -11,6 +11,7 @@
 <script src="../../editor/js/format.js"></script>
 <script src="../../editor/js/palette.js"></script>
 <script src="../../editor/js/levelio.js"></script>
+<script src="../../editor/js/levels.js"></script>
 <script src="../../editor/js/project.js"></script>
 <script src="../../editor/js/render.js"></script>
 <script src="../../editor/js/mapops.js"></script>
@@ -321,6 +322,69 @@
         log(names[0] === 'L-UFT! -BER-ALLE' && names[1] === 'GAME' && names[2] === 'A VERY LONG LEVE', 'disk and file names: PETSCII, 16 characters', names.join(' | '));
     });
 
+    // A disk of many files (a game and its levels): more than one directory sector
+    attempt('disk of many files', function () {
+        var files = [], bad = [];
+        for (var i = 0; i < 13; i++) {
+            var d = new Uint8Array(300 + i * 517);
+            for (var k = 0; k < d.length; k++) d[k] = (k * (i + 3) + i) & 255;
+            files.push({ name: i ? LevelIO.levelFileName(i) : 'game', data: d });
+        }
+        var r = D64.read(D64.make('many', files)), used = 0;
+        files.forEach(function (f, i) {
+            var g = r.files[i], e = g ? same(g.data, f.data) : 'missing';
+            if (!e && g.name !== (i ? 'LEVEL ' + (i < 10 ? '0' : '') + i : 'GAME')) e = 'named ' + g.name;
+            if (e) bad.push('file ' + i + ': ' + e);
+            used += Math.ceil(f.data.length / 254);
+        });
+        log(!bad.length && r.files.length === 13 && r.free === 664 - used, 'a disk of 13 files (2 directory sectors) reads back',
+            bad.join('; ') || r.files.length + ' files, ' + r.free + ' blocks free');
+    });
+
+    // Games of several levels
+    attempt('levels', function () {
+        var q = Project.open(Project.save(p)), m0 = JSON.stringify(q.map), bad = [];
+        function want(ok, what) { if (!ok) bad.push(what); }
+        Levels.duplicate(q);
+        q.map.rows[0][0] = 4;
+        Levels.add(q);
+        want(q.levels.length === 3 && q.level === 2 && q.objects.length === 0 && q.levels[2].name === 'Level 3', 'add after duplicate');
+        Levels.select(q, 0);
+        want(JSON.stringify(q.map) === m0 && !q.levels[0].map && q.levels[1].map.rows[0][0] === 4, 'switching keeps each map');
+        var r = Project.open(Project.save(q));
+        want(r.level === 0 && JSON.stringify(r.map) === m0 && r.levels[1].map.rows[0][0] === 4 && r.levels[2].objects.length === 0 &&
+            !r.levels[0].map, 'saved and opened');
+        var blocks = Levels.exportAll(r), nums = blocks.map(function (b) { return b[LF.LEVEL_NUM] + '/' + b[LF.LEVEL_COUNT] + '/' + b[LF.FLAGS]; });
+        want(nums.join() === '1/3/0,2/3/0,3/3/0', 'level numbers ' + nums.join());
+        var pl = LevelIO.exportLevel(Levels.view(r, 1), { play: true, start: { x: 7, y: 9 } });
+        want(pl[LF.LEVEL_NUM] === 2 && pl[LF.FLAGS] === LF.FLAG_PLAY && pl[LF.START_X] === 7 && pl[LF.START_Y] === 9 &&
+            r.levels[1].start.x !== 7, 'played from a spot');
+        var w = Levels.check(r).warnings.filter(function (m) { return /no goal/.test(m); });
+        want(w.length === 1 && /^Level 3/.test(w[0]), 'only the empty level has no goal');
+        Levels.select(r, 2); Levels.move(r, -1);
+        want(r.level === 1 && r.levels[1].name === 'Level 3' && r.levels[2].name === 'Level 1 copy', 'move');
+        Levels.remove(r);
+        want(r.levels.length === 2 && r.level === 0 && JSON.stringify(r.map) === m0 && r.levels[1].map.rows[0][0] === 4, 'delete');
+        var lf = LevelIO.levelFile(engine, blocks[1]), at = 0x0801 + engine.length - 2;
+        want(lf[0] + 256 * lf[1] === at && !same(lf.subarray(2), blocks[1]), 'a level file loads after the engine');
+        log(!bad.length, 'levels: add, duplicate, switch, save, number, move, delete', bad.join('; ') || '$' + at.toString(16));
+    });
+
+    // A version 1 level block (before games of several levels) still reads
+    attempt('format version 1', function () {
+        var b = Array.prototype.slice.call(level), v1 = b.slice(0, 42).concat(b.slice(LF.HEADER_SIZE)), d = LF.HEADER_SIZE - 42;
+        v1[LF.VER] = 1;
+        for (var o = LF.OFS_CHARS; o <= LF.OFS_ANIMS; o += 2) {
+            var v = v1[o] + 256 * v1[o + 1];
+            if (v) { v -= d; v1[o] = v & 255; v1[o + 1] = v >> 8; }
+        }
+        var q = LevelIO.importLevel(new Uint8Array(v1), 'Old level');
+        var t = q.title;
+        q.title = p.title;
+        var e = same(LevelIO.exportLevel(q), level);
+        log(!e && t === LF.titleText('Old level'), 'a version 1 block reads, and exports as version 2', e || JSON.stringify(t));
+    });
+
     // Packing: what the packer makes unpacks to the same bytes (the 6502 unpacker is checked in VICE by the script).
     attempt('packing', function () {
         var game = bytes(window.TEST_GAME_B64), data = game.subarray(2);
@@ -370,10 +434,15 @@
             for (var x = 3; x < 9; x++) { h = SpriteOps.setPixel(h, x, 0, 3); h = SpriteOps.setPixel(h, x, 1, 3); }
             q.sprites.player[i] = h;
         }
+        // a second level: the same with the walker moved (it is on the disk as LEVEL 02)
+        Levels.duplicate(q);
+        q.objects[q.objects.length - 1].x = 12;
+        Levels.select(q, 0);
         var g = LevelIO.buildGame(engine, LevelIO.exportLevel(q)), s = '';
         for (var i = 0; i < g.length; i++) s += String.fromCharCode(g[i]);
         document.getElementById('game').textContent = btoa(s);
-        var dk = D64.make('Editor test', 'Editor test', g), ds = '';
+        var lvFiles = Levels.exportAll(q).map(function (b, n) { return { name: LevelIO.levelFileName(n + 1), data: LevelIO.levelFile(engine, b) }; });
+        var dk = D64.make('Editor test', [{ name: 'Editor test', data: g }].concat(lvFiles)), ds = '';
         for (var i = 0; i < dk.length; i++) ds += String.fromCharCode(dk[i]);
         document.getElementById('disk').textContent = btoa(ds);
         var pk = Pack.pack(g), ps = '';

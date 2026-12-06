@@ -35,6 +35,18 @@ aside {
 h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #9a9ca3; margin: 18px 0 8px; }
 .hint { color: #9a9ca3; font-size: 12px; margin: 8px 0 0; }
 
+.level-list {
+    width: 100%; padding: 2px; background: #1e1f22; border: 1px solid #45474e; border-radius: 4px;
+}
+.level-list option { padding: 2px 6px; }
+.level-list option:checked { background: #3d6fd6; color: #fff; }
+aside .row-buttons { gap: 4px; margin-top: 6px; }
+aside .row-buttons button { padding: 3px 8px; }
+.level-name { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: #c8cad0; }
+.level-name input {
+    flex: 1; min-width: 0; padding: 3px 8px; background: #1e1f22; border: 1px solid #45474e; border-radius: 4px;
+}
+
 .colours { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; }
 .colours select {
     width: 150px; padding: 3px 4px 3px 26px; border-radius: 4px;

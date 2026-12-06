@@ -376,7 +376,7 @@ hud_body:
 .repeat 7, h
         lda hud_x + h
         sta $d000 + h * 2
-        lda hud_colour + h
+        lda hud_cols + h
         sta $d027 + h
         lda #PTR_HUD + h
         sta SCREEN_A + $3f8 + h

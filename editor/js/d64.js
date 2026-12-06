@@ -1,4 +1,4 @@
-// d64.js - 1541 disk images (.d64): one program file on a fresh disk, for real
+// d64.js - 1541 disk images (.d64): program files on a fresh disk, for real
 // C64s (SD2IEC, Ultimate, Kung Fu Flash, a real 1541 via a cable) and emulators.
 //
 // A .d64 is the 683 sectors of a 35-track disk, 256 bytes each, in order.
@@ -45,41 +45,60 @@ var D64 = (function () {
         return order;
     }
 
-    // A disk image (Uint8Array) holding one program file.
-    //   diskName: up to 16 characters, fileName: up to 16, data: the .prg (load address first)
-    function make(diskName, fileName, data) {
+    // The directory's sectors on track 18, in the order a 1541 uses them (every third)
+    var DIR_SECTORS = [1, 4, 7, 10, 13, 16, 2, 5, 8, 11, 14, 17, 3, 6, 9, 12, 15, 18];
+    var MAX_FILES = DIR_SECTORS.length * 8;
+
+    // A disk image (Uint8Array) holding program files, in directory order.
+    //   make(diskName, [{ name, data }, ...])  or  make(diskName, fileName, data)
+    //   names: up to 16 characters; data: the .prg (load address first)
+    function make(diskName, files, data) {
+        if (!Array.isArray(files)) files = [{ name: files, data: data }];
+        if (!files.length || files.length > MAX_FILES) throw new Error('A disk holds 1 to ' + MAX_FILES + ' files.');
         var img = new Uint8Array(SIZE);
         var free = [];                       // free[t][s] = true if free
         for (var t = 1; t <= TRACKS; t++) { free[t] = []; for (var s = 0; s < sectorsIn(t); s++) free[t][s] = true; }
-        free[DIR_TRACK][0] = free[DIR_TRACK][1] = false;          // BAM and directory; the rest of track 18 is kept for the directory (files never go there)
+        free[DIR_TRACK][0] = false;          // the BAM; the rest of track 18 is kept for the directory (files never go there)
 
-        // pick the sectors for the file
-        var need = Math.max(1, Math.ceil(data.length / 254)), chain = [];
-        var tracks = trackOrder(), ti = 0, s = 0;
-        while (chain.length < need) {
-            if (ti >= tracks.length) throw new Error('The game is too big for a disk.');
-            var tr = tracks[ti], n = sectorsIn(tr), found = -1;
-            for (var k = 0; k < n; k++) { var c = (s + k) % n; if (free[tr][c]) { found = c; break; } }
-            if (found < 0) { ti++; s = 0; continue; }
-            free[tr][found] = false;
-            chain.push([tr, found]);
-            s = (found + INTERLEAVE) % n;
-        }
-        // write the file
-        chain.forEach(function (ts, i) {
-            var o = offset(ts[0], ts[1]), part = data.subarray(i * 254, i * 254 + 254);
-            if (i + 1 < chain.length) { img[o] = chain[i + 1][0]; img[o + 1] = chain[i + 1][1]; }
-            else { img[o] = 0; img[o + 1] = part.length + 1; }
-            img.set(part, o + 2);
+        // pick the sectors for each file, one after the other
+        var tracks = trackOrder(), ti = 0;
+        s = 0;
+        var chains = files.map(function (f) {
+            var need = Math.max(1, Math.ceil(f.data.length / 254)), chain = [];
+            while (chain.length < need) {
+                if (ti >= tracks.length) throw new Error('The game is too big for a disk.');
+                var tr = tracks[ti], n = sectorsIn(tr), found = -1;
+                for (var k = 0; k < n; k++) { var c = (s + k) % n; if (free[tr][c]) { found = c; break; } }
+                if (found < 0) { ti++; s = 0; continue; }
+                free[tr][found] = false;
+                chain.push([tr, found]);
+                s = (found + INTERLEAVE) % n;
+            }
+            // write the file
+            chain.forEach(function (ts, i) {
+                var o = offset(ts[0], ts[1]), part = f.data.subarray(i * 254, i * 254 + 254);
+                if (i + 1 < chain.length) { img[o] = chain[i + 1][0]; img[o + 1] = chain[i + 1][1]; }
+                else { img[o] = 0; img[o + 1] = part.length + 1; }
+                img.set(part, o + 2);
+            });
+            return chain;
         });
 
-        // directory: one entry
-        var d = offset(DIR_TRACK, 1);
-        img[d] = 0; img[d + 1] = 0xff;                            // no further directory sector
-        img[d + 2] = 0x82;                                        // PRG, closed
-        img[d + 3] = chain[0][0]; img[d + 4] = chain[0][1];
-        img.set(petscii(fileName, 16), d + 5);
-        img[d + 30] = chain.length & 255; img[d + 31] = chain.length >> 8;
+        // directory: 8 entries a sector
+        var nDir = Math.ceil(files.length / 8);
+        for (var ds = 0; ds < nDir; ds++) {
+            var d = offset(DIR_TRACK, DIR_SECTORS[ds]);
+            free[DIR_TRACK][DIR_SECTORS[ds]] = false;
+            if (ds + 1 < nDir) { img[d] = DIR_TRACK; img[d + 1] = DIR_SECTORS[ds + 1]; }
+            else { img[d] = 0; img[d + 1] = 0xff; }               // the last directory sector
+            for (var k = 0; k < 8 && ds * 8 + k < files.length; k++) {
+                var e = d + k * 32, fi = ds * 8 + k, chain = chains[fi];
+                img[e + 2] = 0x82;                                // PRG, closed
+                img[e + 3] = chain[0][0]; img[e + 4] = chain[0][1];
+                img.set(petscii(files[fi].name, 16), e + 5);
+                img[e + 30] = chain.length & 255; img[e + 31] = chain.length >> 8;
+            }
+        }
 
         // BAM
         var b = offset(DIR_TRACK, 0);

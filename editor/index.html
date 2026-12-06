@@ -8,9 +8,9 @@
 <body>
 <header>
   <h1>C64 Level Editor</h1>
-  <label class="name">Level name <input id="name" type="text" spellcheck="false"></label>
+  <label class="name" title="The game's name: the title screen shows it, and files are named after it">Game name <input id="name" type="text" spellcheck="false"></label>
   <div class="actions">
-    <button id="btn-new" title="Start a level with an empty map (the example's tiles and sprites)">New level</button>
+    <button id="btn-new" title="Start a game of one level with an empty map (the example's tiles and sprites)">New game</button>
     <button id="btn-example" title="Open the test level that comes with the engine">Open example</button>
     <button id="btn-open" title="Open a project file (.c64proj)">Open project…</button>
     <button id="btn-import" title="Read a level block (level.bin) made by the assembler build">Import level.bin…</button>
@@ -28,6 +28,20 @@
 
 <main>
   <aside>
+    <section>
+      <h2>Levels</h2>
+      <select id="level-list" class="level-list" size="4" title="The game's levels, in the order they are played. Pick one to edit it."></select>
+      <div class="row-buttons">
+        <button id="lv-add" title="Add a level with an empty map after this one">Add</button>
+        <button id="lv-dup" title="Add a copy of this level after it">Duplicate</button>
+        <button id="lv-del" title="Delete this level">Delete</button>
+        <button id="lv-up" title="Play this level earlier">&#9650;</button>
+        <button id="lv-down" title="Play this level later">&#9660;</button>
+      </div>
+      <label class="level-name">Name <input id="level-name" type="text" spellcheck="false" title="The level's name (only the editor shows it)"></label>
+      <p class="hint">All levels share the tiles, sprites, colours and settings; each has its own map and enemies.
+        A level ends when the player touches a Goal tile.</p>
+    </section>
     <section>
       <h2>Colours</h2>
       <div id="colours" class="colours"></div>
@@ -78,7 +92,7 @@
         <div class="side">
           <h2>Tiles</h2>
           <div id="palette" class="palette"></div>
-          <p class="hint">S solid, P platform, C coin. Double-click a tile to draw it.</p>
+          <p class="hint">S solid, P platform, C coin, G goal. Double-click a tile to draw it.</p>
           <h2>Enemy types</h2>
           <div id="etypes" class="etypes"></div>
         </div>
@@ -194,6 +208,7 @@
 <script src="js/format.js"></script>
 <script src="js/palette.js"></script>
 <script src="js/levelio.js"></script>
+<script src="js/levels.js"></script>
 <script src="js/project.js"></script>
 <script src="js/render.js"></script>
 <script src="js/help.js"></script>
