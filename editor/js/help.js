@@ -14,6 +14,8 @@ var Help = (function () {
         'game file instead: drop it onto VICE. <b>Export game.prg</b> makes the file to share; <b>Export disk</b> puts it on a 1541',
         'disk image (.d64) for a real C64 (SD2IEC, Ultimate, Kung Fu Flash) or any emulator: LOAD"*",8 and RUN.',
         'With <b>Pack</b> ticked, both exports are packed: smaller, so they load faster from a disk, and they unpack themselves.',
+        '<b>Export cartridge</b> makes an EasyFlash cartridge image (.crt) with the game and all its levels: it starts at',
+        'power-on and every level is there at once. Drop it onto VICE, or use it on an Ultimate 64, a Kung Fu Flash or an EasyFlash.',
         '</ol>',
         '<p>Your work is kept in this browser after every change, so closing the page loses nothing; it is back when you',
         'open the editor again (the same way: with editor.bat, or from the folder). To keep a copy for good, or to move it to another computer, use <b>Save project</b>',
@@ -24,7 +26,8 @@ var Help = (function () {
         'delete, move). They share the tiles, sprites, colours and settings; each has its own map, enemies and start.',
         'A level is finished when the player touches a tile with the <b>Goal</b> behaviour (the example’s flag). The game shows',
         'a title screen (PRESS FIRE), LEVEL COMPLETE! between levels, and GAME OVER or THE END before going back to the title.',
-        'It loads each next level from its disk, so share a game of several levels as a disk (<b>Export disk</b>).</p>',
+        'It loads each next level from its disk, so share a game of several levels as a disk (<b>Export disk</b>) or a',
+        'cartridge (<b>Export cartridge</b>).</p>',
 
         '<h2>The C64’s rules, and how the editor keeps to them</h2>',
         '<ul>',

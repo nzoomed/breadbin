@@ -14,7 +14,9 @@
 ; from the level block in memory. What has to survive that (lives, score,
 ; which level) is kept at GAME_VARS, which setup doesn't clear. Level n of a
 ; game of several is loaded from the disk the game came from, as "LEVEL nn",
-; with the KERNAL's LOAD; a game of one level never needs the disk.
+; with the KERNAL's LOAD; a game of one level never needs the disk. A game on
+; an EasyFlash cartridge (src/efboot.s starts it with $BA = CART_DEV) copies
+; its levels from the cartridge instead.
 ; ---------------------------------------------------------------------------
 
 GS_PLAY         = 0
@@ -24,6 +26,14 @@ GS_OVER         = 3
 GS_END          = 4
 
 WAIT_FRAMES     = 150           ; 3 seconds of a message before moving on
+
+; EasyFlash cartridge (src/efboot.s, editor/js/crt.js)
+CART_DEV        = $ff           ; g_dev: the game came from the cartridge
+EF_BANK         = $de00         ; bank register (write only)
+EF_CTRL         = $de02         ; control register
+EF_KILL         = $04           ; cartridge off: RAM everywhere
+EF_16K          = $07           ; 16K mode: ROML at $8000, ROMH at $A000
+EF_DIR          = $8000         ; bank 0: the directory (cart_load)
 
 ; kept from level to level
 g_dev           = GAME_VARS     ; the drive the game was loaded from
@@ -267,7 +277,12 @@ load_level:
         sta g_tries
 @try:   lda #$ff
         sta g_loaded            ; until it has loaded, memory holds no good level
-        lda #$36                ; KERNAL and I/O in, BASIC out
+        lda g_dev
+        cmp #CART_DEV
+        bne @disk
+        jsr cart_load
+        jmp @check
+@disk:  lda #$36                ; KERNAL and I/O in, BASIC out
         sta $01
         lda #0
         sta $90                 ; status
@@ -294,7 +309,7 @@ load_level:
         lda $90
         and #$bf                ; (bit 6 is end of file: fine)
         bne @err
-        lda level_data + LF_LEVEL_NUM
+@check: lda level_data + LF_LEVEL_NUM
         cmp g_level
         bne @err
         sta g_loaded
@@ -317,3 +332,71 @@ load_level:
 
 lname:  .byte "LEVEL 00"
 lname_end:
+
+; ---------------------------------------------------------------------------
+; EasyFlash: copy level g_level from the cartridge to level_data. Bank 0 holds
+; a directory at $8000 (EF_DIR: one table each of bank, address low, address
+; high, length low and length high, indexed by file: 0 the game, n level n);
+; the files follow from bank 1, 16 KB a bank ($8000-$BFFF in 16K mode), each
+; running on into the next bank. A missing level has length 0 (load_level
+; finds no level of the right number). Interrupts are off.
+cart_load:
+        lda #$37                ; the cartridge's ROM shows only with $01 = $37
+        sta $01
+        lda #0
+        sta EF_BANK
+        lda #EF_16K
+        sta EF_CTRL
+        ldx g_level
+        lda EF_DIR,x
+        sta ef_bank
+        lda EF_DIR + 100,x
+        sta lv_src
+        lda EF_DIR + 200,x
+        sta lv_src + 1
+        lda EF_DIR + 300,x
+        sta ef_len
+        lda EF_DIR + 400,x
+        sta ef_len + 1
+        lda ef_bank
+        sta EF_BANK
+        lda #<level_data
+        sta lv_dst
+        lda #>level_data
+        sta lv_dst + 1
+        ldy #0
+@copy:  lda ef_len
+        ora ef_len + 1
+        beq @done
+        lda (lv_src),y
+        sta (lv_dst),y
+        inc lv_dst
+        bne :+
+        inc lv_dst + 1
+:       inc lv_src
+        bne @count
+        inc lv_src + 1
+        lda lv_src + 1
+        cmp #$c0                ; the end of the bank: on in the next
+        bne @count
+        lda #$80
+        sta lv_src + 1
+        inc ef_bank
+        lda ef_bank
+        sta EF_BANK
+@count: lda ef_len
+        bne :+
+        dec ef_len + 1
+:       dec ef_len
+        jmp @copy
+@done:  lda #EF_KILL            ; the cartridge out of sight again
+        sta EF_CTRL
+        lda #$35
+        sta $01
+        rts
+
+.pushseg
+.segment "BSS"
+ef_bank:    .res 1
+ef_len:     .res 2
+.popseg

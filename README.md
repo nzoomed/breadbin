@@ -18,7 +18,8 @@ see [docs/editor.md](docs/editor.md)).
 6. **Games** - in progress: done so far: a game of several levels (a goal tile, LEVEL COMPLETE, the next level
    loaded from disk, GAME OVER, a title screen with the game's name); sound effects (a SID player, presets
    and sliders in the editor); music (a .sid from a tracker, a song per level and one for the title, its
-   cost measured in the editor). Still to come: EasyFlash cartridge output, polish
+   cost measured in the editor); EasyFlash cartridge export (the game and its levels on a .crt, levels
+   copied from the cartridge at once). Still to come: polish
 
 ## Build and run
 
@@ -31,6 +32,7 @@ see [docs/editor.md](docs/editor.md)).
 .\tests\editor_roundtrip.ps1  # editor: import + export the test level, must match the assembler build
 .\tests\helper.ps1        # editor helper: refuses other sites and wrong keys, runs a game in VICE
 .\tests\gameflow.ps1      # title, goal, game over, and a two-level game loading its levels from a disk
+.\tests\cartridge.ps1     # the same on an EasyFlash cartridge (after editor_roundtrip.ps1)
 .\tests\sfx.ps1           # the sound effects, recorded from VICE: each heard, at its pitch
 .\tests\music.ps1         # the music, recorded from VICE: the title's chords, the game's first notes
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites
@@ -53,7 +55,8 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/hud.inc` | status bar (lives, coins, score, messages) drawn into 7 sprites |
 | `src/sfx.inc` | sound effects on SID voice 3: one for each game event, from the level block |
 | `src/music.inc` | music: copies the game's tune to `$5900`, starts and stops songs, plays it once a frame |
-| `src/game.inc` | the game around the levels: title screen, level complete, game over, loading the next level from disk |
+| `src/game.inc` | the game around the levels: title screen, level complete, game over, loading the next level from disk or cartridge |
+| `src/efboot.s` | the start-up code of an EasyFlash cartridge (bank 0): copies the game to `$0801` and starts it |
 | `src/mux.inc` | sprite multiplexer and the raster IRQ chain (flip, sprite reuse, status bar) |
 | `src/enemies.inc` | enemy behaviours, stomp and damage |
 | `src/anim.inc` | animated characters: timers, and copying frames into the character set |

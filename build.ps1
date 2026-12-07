@@ -77,6 +77,14 @@ if (-not $Debug -and -not $Auto) {
     [IO.File]::WriteAllText("$gen\unpack.js",
         "// Made by build.ps1: the unpacker for packed games (src\unpack.s)`nwindow.UNPACK_PRG_B64 = '" +
         [Convert]::ToBase64String([IO.File]::ReadAllBytes("$out\unpack.prg")) + "';`n", $utf8)
+    # bank 0 of an EasyFlash cartridge: the start-up code (src\efboot.s)
+    & $ca65 -g -o "$out\efboot.o" (Join-Path $root 'src\efboot.s')
+    if ($LASTEXITCODE) { exit 1 }
+    & $ld65 -C (Join-Path $root 'src\efboot.cfg') -Ln "$out\efboot.lbl" -o "$out\efboot.bin" "$out\efboot.o"
+    if ($LASTEXITCODE) { exit 1 }
+    [IO.File]::WriteAllText("$gen\efboot.js",
+        "// Made by build.ps1: bank 0 of an EasyFlash cartridge, ROML then ROMH (src\efboot.s)`nwindow.EFBOOT_B64 = '" +
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes("$out\efboot.bin")) + "';`n", $utf8)
     if ($Level -eq 'test') {
         [IO.File]::WriteAllText("$gen\example.js",
             "// Made by build.ps1: the test level block (levels\test\level.s)`nwindow.EXAMPLE_LEVEL_B64 = '" + [Convert]::ToBase64String($lvl) + "';`n", $utf8)

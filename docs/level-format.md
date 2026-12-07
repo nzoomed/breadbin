@@ -74,6 +74,14 @@ When a level is finished the engine loads the next one with the KERNAL from the 
 loaded from (it tries 3 times; then the border turns red and fire tries again), and after the last
 one it loads level 1 for the title screen. A game of one level never touches the disk.
 
+On an EasyFlash cartridge (`.crt`, made by the editor: `editor/js/crt.js`) the same files are on the
+cartridge, without their load addresses: bank 0 holds the start-up code (`src/efboot.s`) and a
+directory in its first 500 bytes (five tables of 100 bytes: bank, address low, address high, length
+low, length high; entry 0 is the game file, entry n `LEVEL nn`); the files follow from bank 1 on,
+16 KB a bank (`$8000-$BFFF`), each running on into the next bank. At power-on the start-up code copies
+the game to `$0801` and starts it with `$BA` = `$FF`, and the engine then copies each level from the
+cartridge instead of loading it (`cart_load` in `src/game.inc`).
+
 What survives from level to level (lives, coins, score, which level, the drive) is kept at `$7E00`.
 
 ## Sections

@@ -152,6 +152,10 @@ var Editor = (function () {
         g.levels.forEach(function (f, i) { files.push({ name: LevelIO.levelFileName(i + 1), data: f }); });
         return D64.make(name, files);
     }
+    // An EasyFlash cartridge: the game file, then the levels (the same files as on a disk)
+    function gameCartridge(g) {
+        return CRT.make(E.project.name || 'game', [g.prg].concat(g.levels));
+    }
 
     // ---- playing ------------------------------------------------------------------
     // Builds the game and runs it in VICE (through the helper that editor.bat starts),
@@ -408,7 +412,7 @@ var Editor = (function () {
         res.errors.forEach(function (m) { add('error', m); });
         res.warnings.forEach(function (m) { add('warning', m); });
         if (!res.errors.length && !res.warnings.length) add('ok', 'No problems found.');
-        $('btn-game').disabled = $('btn-disk').disabled = !engine || res.errors.length > 0;
+        $('btn-game').disabled = $('btn-disk').disabled = $('btn-crt').disabled = !engine || res.errors.length > 0;
         $('btn-level').disabled = res.errors.length > 0;
     }
 
@@ -468,6 +472,17 @@ var Editor = (function () {
                 E.status('Exported ' + fileBase() + '.d64, a 1541 disk holding the game (' + g.note + ')' +
                     (g.levels.length ? ' and its ' + g.levels.length + ' levels' : '') + ', ' + blocks +
                     ' blocks. On a C64: LOAD"' + file + '",8 then RUN (or LOAD"*",8 and RUN). In VICE, drop the disk onto the window.', 'ok');
+            } catch (e) { E.status(e.message, 'error'); }
+        };
+        // A cartridge holds the game unpacked: it is copied from the cartridge in a moment
+        $('btn-crt').onclick = function () {
+            try {
+                var g = gameFiles(0, {}, false), crt = gameCartridge(g);
+                download(fileBase() + '.crt', crt);
+                E.status('Exported ' + fileBase() + '.crt, an EasyFlash cartridge holding the game' +
+                    (g.levels.length ? ' and its ' + g.levels.length + ' levels' : '') + ' (' + Math.round(crt.length / 1024) +
+                    ' KB). In VICE, drop it onto the window (or File, Attach cartridge image, CRT). On a real C64: an Ultimate 64, ' +
+                    'Kung Fu Flash or EasyFlash (written with EasyProg).', 'ok');
             } catch (e) { E.status(e.message, 'error'); }
         };
         $('btn-level').onclick = function () {
@@ -554,7 +569,7 @@ var Editor = (function () {
                 '<p class="hint" style="margin-top:20px">Run <b>.\\build.ps1</b> in the project folder once, then reload this page. ' +
                 'It makes editor\\generated\\, which holds the engine and the example level.</p>';
             E.status('The engine and the example level are missing.', 'error');
-            ['btn-new', 'btn-example', 'btn-open', 'btn-import', 'btn-save', 'btn-play', 'btn-game', 'btn-disk', 'btn-level'].forEach(function (id) { $(id).disabled = true; });
+            ['btn-new', 'btn-example', 'btn-open', 'btn-import', 'btn-save', 'btn-play', 'btn-game', 'btn-disk', 'btn-crt', 'btn-level'].forEach(function (id) { $(id).disabled = true; });
         }
     }
 

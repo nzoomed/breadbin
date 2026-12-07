@@ -7,6 +7,7 @@
 <pre id="disk"></pre>
 <pre id="packed"></pre>
 <pre id="packeddisk"></pre>
+<pre id="crt"></pre>
 <!-- the editor's own code -->
 <script src="../../editor/js/format.js"></script>
 <script src="../../editor/js/palette.js"></script>
@@ -23,9 +24,11 @@
 <script src="../../editor/js/settingsops.js"></script>
 <script src="../../editor/js/d64.js"></script>
 <script src="../../editor/js/pack.js"></script>
+<script src="../../editor/js/crt.js"></script>
 <script src="../../editor/generated/engine.js"></script>
 <script src="../../editor/generated/example.js"></script>
 <script src="../../editor/generated/unpack.js"></script>
+<script src="../../editor/generated/efboot.js"></script>
 <!-- written by tests/editor_roundtrip.ps1: build\engine.prg from the assembler build -->
 <script src="../../build/test-game.js"></script>
 <script>
@@ -519,6 +522,27 @@
             ', packed bytes moved to $' + first.toString(16) + '-$cfff');
     });
 
+    // EasyFlash cartridges: the header, bank 0 (start-up code, directory), the files read back
+    attempt('cartridge', function () {
+        var game = bytes(window.TEST_GAME_B64), bad = [];
+        var lv = function (n, len) { var f = new Uint8Array(len); f[0] = 1; f[1] = 0x24; for (var i = 2; i < len; i++) f[i] = (i * n + n) & 255; return f; };
+        // a game and 3 levels, the last two crossing into the next bank
+        var files = [game, lv(1, 3000), lv(2, 9000), lv(3, 7000)];
+        var crt = CRT.make('My Game!', files), r = CRT.read(crt);
+        if (r.type !== 32 || r.exrom !== 1 || r.game !== 0) bad.push('header: type ' + r.type + ', EXROM ' + r.exrom + ', GAME ' + r.game);
+        if (r.name !== 'MY GAME!') bad.push('name "' + r.name + '"');
+        if (r.files.length !== files.length) bad.push(r.files.length + ' files read back');
+        files.forEach(function (f, i) { var e = r.files[i] && same(r.files[i], f.subarray(2)); if (!r.files[i] || e) bad.push('file ' + i + ': ' + e); });
+        var romh = r.chips[1].bytes, reset = romh[0x1ffc] + 256 * romh[0x1ffd];
+        if (r.chips[0].bank || r.chips[0].addr !== 0x8000 || r.chips[1].addr !== 0xa000 || reset !== 0xe000) bad.push('bank 0: reset at $' + reset.toString(16));
+        var total = 0; files.forEach(function (f) { total += f.length - 2; });
+        if (r.chips.length !== 2 + Math.ceil(total / 8192)) bad.push(r.chips.length + ' chips');
+        if (r.files[0].length !== game.length - 2 || r.chips[2].bank !== 1) bad.push('the game is not first in bank 1');
+        try { CRT.make('x', [game, new Uint8Array(CRT.MAX)]); bad.push('a game too big is not refused'); } catch (e) { if (!/too big/.test(e.message)) bad.push(e.message); }
+        log(!bad.length, 'a cartridge image (EasyFlash .crt) holds the game and its levels, byte for byte',
+            bad.join('; ') || r.chips.length + ' chips, ' + crt.length + ' bytes');
+    });
+
     // An edited level to try in VICE (written to build\editor-edited.prg by the script):
     // a brick wall above the start, a walker next to the player, the start one tile right.
     attempt('edited game', function () {
@@ -562,6 +586,9 @@
         var pdk = D64.make('Editor test', 'Editor test', pk), pds = '';
         for (var i = 0; i < pdk.length; i++) pds += String.fromCharCode(pdk[i]);
         document.getElementById('packeddisk').textContent = btoa(pds);
+        var ct = CRT.make('Editor test', [g].concat(lvFiles.map(function (f) { return f.data; }))), cs = '';
+        for (var i = 0; i < ct.length; i++) cs += String.fromCharCode(ct[i]);
+        document.getElementById('crt').textContent = btoa(cs);
         log(true, 'an edited game was made (' + g.length + ' bytes)');
     });
 

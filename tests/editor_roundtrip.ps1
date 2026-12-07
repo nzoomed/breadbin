@@ -72,6 +72,26 @@ if (Test-Path $shot) {
 if ($colours -ge 6) { "PASS VICE boots the game from the disk (screenshot build\editor-test-disk.png, $colours colours)" }
 else { 'FAIL VICE did not boot the game from the disk'; exit 1 }
 
+# The same game on an EasyFlash cartridge: VICE must start it at power-on
+# (tests\cartridge.ps1 plays it further: the levels from the cartridge)
+$c = [regex]::Match($dom, '<pre id="crt">([A-Za-z0-9+/=]+)</pre>')
+if (-not $c.Success) { 'FAIL the test page made no cartridge'; exit 1 }
+$crt = "$root\build\editor-test.crt"
+[IO.File]::WriteAllBytes($crt, [Convert]::FromBase64String($c.Groups[1].Value))
+$shot = "$root\build\editor-test-crt.png"
+Remove-Item $shot -ErrorAction SilentlyContinue
+$v = Start-Process "$viceBin\x64sc.exe" -PassThru -WindowStyle Minimized -ArgumentList (
+    "-default -sounddev dummy -warp -cartcrt `"$crt`" -limitcycles 10000000 -exitscreenshot `"$shot`"")
+$v.WaitForExit(60000) | Out-Null
+$colours = 0
+if (Test-Path $shot) {
+    $bmp = New-Object Drawing.Bitmap $shot; $seen = @{}
+    for ($y = 0; $y -lt $bmp.Height; $y += 4) { for ($x = 0; $x -lt $bmp.Width; $x += 4) { $seen[$bmp.GetPixel($x, $y).ToArgb()] = 1 } }
+    $bmp.Dispose(); $colours = $seen.Count
+}
+if ($colours -ge 6) { "PASS VICE starts the game from the cartridge (build\editor-test.crt; screenshot build\editor-test-crt.png, $colours colours)" }
+else { 'FAIL VICE did not start the game from the cartridge'; exit 1 }
+
 # The packed game: stop VICE where the 6502 unpacker has finished (label done),
 # save the memory it unpacked to, and compare it with the game itself.
 $pk = [regex]::Match($dom, '<pre id="packed">([A-Za-z0-9+/=]+)</pre>')

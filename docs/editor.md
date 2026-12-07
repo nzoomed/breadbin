@@ -39,6 +39,12 @@ when they are missing. Rebuild after changing the engine so the editor uses the 
 * **Export disk** makes a 1541 disk image (`.d64`) with the game on it, named after the game, and in a game
   of several levels every level as a file of its own (`LEVEL 01`, `LEVEL 02`, ...), for a real C64
   (SD2IEC, Ultimate, Kung Fu Flash, or written to a floppy) and any emulator: `LOAD"*",8` then `RUN`.
+* **Export cartridge** makes an EasyFlash cartridge image (`.crt`) with the game and all its levels.
+  It starts at power-on, and the next level is there at once (copied from the cartridge, no drive).
+  In VICE drop it onto the window; on a real C64 use an Ultimate 64 / 1541 Ultimate, a Kung Fu Flash,
+  or an EasyFlash written with EasyProg. Up to 1008 KB of game (63 banks of 16 KB). Never packed: the
+  game is copied from the cartridge in a moment anyway. How it works: `editor/js/crt.js` and
+  `src/efboot.s`.
 * **Pack** (ticked unless you untick it; the choice is remembered) packs both exports: the game file
   gets smaller and loads faster from a disk, then unpacks itself on the C64 (0.6 s) and starts as
   usual. The test game: 29 blocks instead of 44, playing after about 24 s instead of 33 s from a
@@ -62,7 +68,8 @@ the right end of its map). Problems warns about a level with no goal on its map.
 * starts on a **title screen**: level 1 runs without the player while the status bar shows the game's
   name and PRESS FIRE in turn; fire starts.
 * **LEVEL COMPLETE!** after a goal, then the next level, which the game loads from its disk (a moment
-  from an SD card or VICE, about 10 seconds from a real 1541). Lives, coins and score carry on.
+  from an SD card or VICE, about 10 seconds from a real 1541) or its cartridge (at once). Lives, coins
+  and score carry on.
 * **WELL DONE - THE END!** after the last level, and **GAME OVER** after the last life; then the title.
 
 ## Map
@@ -202,6 +209,8 @@ The editor warns when a tune takes more than 15 lines on average or 30 in its sl
 | `editor/js/help.js` | the built-in help (Help button, F1) |
 | `editor/js/vicelink.js` | talks to the helper: play a game in VICE, listen to a tune |
 | `editor/js/d64.js` | 1541 disk images: writing one with the game and its levels, reading it back (tests) |
+| `editor/js/crt.js` | EasyFlash cartridge images: the game and its levels, reading them back (tests) |
+| `src/efboot.s` | the cartridge's start-up code, bank 0 (built into `editor/generated/efboot.js`) |
 | `editor/js/pack.js` | packing games: the packer (optimal parsing), an unpacker in JS for the tests |
 | `src/unpack.s` | the 6502 unpacker put in front of packed games (built into `editor/generated/unpack.js`) |
 | `editor/helper.ps1` | the helper: serves the editor, starts VICE (`editor.bat` runs it) |
@@ -222,7 +231,7 @@ works when opened from disk.
 1. Game flow and several levels: goal, level complete, game over, title screen, levels loaded from disk - **done**
 2. Sound effects: a SID effects player, presets and sliders in Settings - **done**
 3. Music: an imported .sid, its cost measured, a song per level and one for the title - **done**
-4. EasyFlash cartridge export
+4. EasyFlash cartridge export: the game and its levels on a .crt, levels copied from the cartridge - **done**
 5. A stronger packer (optional)
 6. Polish: measurements, NTSC, docs
 
@@ -252,7 +261,9 @@ the test level edited by the editor's code (a brick wall above the start, an ext
 ? blocks, a hat on the player, floaty physics, fast yellow walkers, coins that leave a speck), to
 play in VICE, and the same game with a second level on a disk image, `build\editor-test.d64`: VICE's `c1541`
 must list it with `LEVEL 01` and `LEVEL 02`, read the game back byte for byte and find nothing to fix in
-its block map, and VICE must boot the game from it with the 1541 emulated. The
+its block map, and VICE must boot the game from it with the 1541 emulated. The same game goes on an
+EasyFlash cartridge, `build\editor-test.crt` (made and read back first, with files that cross banks),
+and VICE must start it. The
 packed game (`build\editor-packed.prg`) runs in VICE until the 6502 unpacker finishes; the memory it
 unpacked to must equal the game byte for byte. Then both disks, packed and not, load in VICE with the
 1541 emulated and the packed one must start sooner (the times are printed). Finally
@@ -277,6 +288,15 @@ screen, fire, the goal (THE END), game over, and a game of two levels on a disk:
 tune copied into place and still there after a level is loaded, the title's song and the level's
 song playing, silence at THE END and GAME OVER. `-TrueDrive` loads through an emulated 1541 instead
 of VICE's fast drive.
+
+```powershell
+.\tests\cartridge.ps1
+```
+
+The game on a cartridge (`build\editor-test.crt`: run `editor_roundtrip.ps1` first), in VICE: it starts
+at power-on and knows it is on a cartridge; level 1 complete, `LEVEL 02` copied from the cartridge
+(byte for byte as the disk holds it) with its song playing; game over, and back on the title with
+`LEVEL 01` copied in again.
 
 ```powershell
 .\tests\sfx.ps1
