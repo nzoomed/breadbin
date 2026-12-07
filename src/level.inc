@@ -23,6 +23,13 @@ lv_coin_char:  .res 1
 lv_coin_col:   .res 1
 lv_start_x: .res 2              ; player start, pixels (top-left of the hitbox)
 lv_start_y: .res 2
+; enemy movement (speed_init: PAL values, or scaled for NTSC)
+e_grav2:    .res 1              ; gravity a move (enemies move every 2nd frame)
+e_max_fall: .res 1
+e_hop_vel:  .res 1
+e_hop_t:    .res 1              ; moves between hops
+e_squash_t: .res 1              ; moves a squashed enemy stays
+e_bob_step: .res 1              ; flyer bob phase a move (32 steps of 8)
 .popseg
 
 ph_accel    = phys + PH_ACCEL
@@ -102,6 +109,7 @@ level_init:
         sta phys,y
         dey
         bpl :-
+        jsr speed_init          ; NTSC: per-frame values for 60 frames a second
         lda #0
         sec
         sbc ph_max_run
@@ -153,10 +161,259 @@ level_init:
         LV_PTR LF_OFS_MAP, lv_map
         LV_PTR LF_OFS_OBJECTS, lv_obj
         jsr sfx_init            ; sound effects (sfx.inc)
-        rts
+        lda ntsc                ; NTSC: enemy speeds x 5/6 (after the copy above)
+        beq @done
+        lda #5
+        ldy #6
+        jsr md_set
+        ldx #MAX_ETYPES - 1
+:       lda et_speed,x
+        jsr muldiv8
+        sta et_speed,x
+        dex
+        bpl :-
+@done:  rts
 
 @bad:   lda #2                  ; not a level block (or a newer format): red border, stop
         sta $d020
         jmp @bad
 
 lv_magic: .byte "LVL", LF_VERSION
+
+
+; ---------------------------------------------------------------------------
+; Speeds and timers count frames, and NTSC shows 60 frames a second, not 50.
+; There: speeds x 5/6, accelerations x 25/36, frame counts x 6/5. Gravity is a
+; small whole number, so rounding it changes jump heights: the jump, short-jump
+; and stomp-bounce speeds are scaled by (25 g + 36 g') / 60 g instead (g the
+; PAL gravity, g' the NTSC one), which keeps jumps within a few percent of
+; their PAL height. Timers kept by the main loop (blinking, animations, the
+; game-flow waits) count only game time instead (pal_tick, main.s).
+md_v    = p0                    ; muldiv: value (16-bit)
+md_mul  = p1                    ; multiplier (16-bit)
+md_div  = q0                    ; divisor (16-bit, below 32768)
+md_p    = src                   ; product, then quotient (24-bit: src, src+1, dst)
+md_rem  = q1
+md_gpal = gptr2                 ; the PAL gravity
+
+speed_init:
+        ldx #5
+        lda ntsc
+        beq :+
+        ldx #11
+:       ldy #5
+:       lda e_speeds,x
+        sta e_grav2,y
+        dex
+        dey
+        bpl :-
+        lda ntsc
+        bne :+
+        rts
+:       lda ph_gravity
+        sta md_gpal
+        lda ph_gravity+1
+        sta md_gpal+1
+        lda #25                 ; accelerations x 25/36
+        ldy #36
+        jsr md_set
+        ldx #PH_ACCEL
+        jsr ph_muldiv
+        ldx #PH_FRICTION
+        jsr ph_muldiv
+        ldx #PH_GRAVITY
+        jsr ph_muldiv
+        lda #5                  ; top speeds x 5/6
+        ldy #6
+        jsr md_set
+        ldx #PH_MAX_RUN
+        jsr ph_muldiv
+        ldx #PH_MAX_FALL
+        jsr ph_muldiv
+        lda md_gpal+1           ; jumps: x (25 g + 36 g') / 60 g, for a gravity
+        bne @jumps              ; of 1-255 (else x 5/6, still set)
+        lda md_gpal
+        beq @jumps
+        lda #0
+        sta t16
+        sta t16+1
+        lda md_gpal
+        ldy #60
+        jsr add_times
+        lda t16
+        sta md_div
+        lda t16+1
+        sta md_div+1
+        lda #0
+        sta t16
+        sta t16+1
+        lda md_gpal
+        ldy #25
+        jsr add_times
+        lda ph_gravity          ; g' (below 256 too)
+        ldy #36
+        jsr add_times
+        lda t16
+        sta md_mul
+        lda t16+1
+        sta md_mul+1
+@jumps: ldx #PH_JUMP_VEL
+        jsr ph_muldiv
+        ldx #PH_JUMP_CUT
+        jsr ph_muldiv
+        ldx #PH_STOMP_BOUNCE
+        jsr ph_muldiv
+        lda #6                  ; frame counts x 6/5
+        ldy #5
+        jsr md_set
+        lda ph_coyote
+        jsr muldiv8
+        sta ph_coyote
+        lda ph_jumpbuf
+        jsr muldiv8
+        sta ph_jumpbuf
+        rts                     ; (level_init scales the enemy speeds later)
+
+; enemy movement: gravity a move, top falling speed, hop speed, moves between
+; hops, moves a squashed enemy stays, flyer bob step. PAL, then NTSC.
+e_speeds:
+        .byte E_GRAVITY * 2, E_MAX_FALL, <E_HOP_VEL, E_HOP_FRAMES / 2, SQUASH_FRAMES / 2, 8
+        .byte (E_GRAVITY * 2 * 25 + 18) / 36, (E_MAX_FALL * 5 + 3) / 6
+        .byte <(-((-E_HOP_VEL * 5 + 3) / 6)), (E_HOP_FRAMES * 6 / 5 + 1) / 2
+        .byte (SQUASH_FRAMES * 6 + 5) / 10, 7
+
+; md_mul = A, md_div = Y
+md_set:
+        sta md_mul
+        sty md_div
+        lda #0
+        sta md_mul+1
+        sta md_div+1
+        rts
+
+; t16 += A x Y (Y at least 1)
+add_times:
+        sta tmp
+:       lda t16
+        clc
+        adc tmp
+        sta t16
+        bcc :+
+        inc t16+1
+:       dey
+        bne :--
+        rts
+
+; phys+X (signed 16-bit) x md_mul / md_div, rounded. Keeps X.
+ph_muldiv:
+        lda phys,x
+        sta md_v
+        lda phys+1,x
+        sta md_v+1
+        php
+        bpl :+
+        lda #0
+        sec
+        sbc md_v
+        sta md_v
+        lda #0
+        sbc md_v+1
+        sta md_v+1
+:       jsr muldiv
+        plp
+        bpl :+
+        lda #0
+        sec
+        sbc md_p
+        sta md_p
+        lda #0
+        sbc md_p+1
+        sta md_p+1
+:       lda md_p
+        sta phys,x
+        lda md_p+1
+        sta phys+1,x
+        rts
+
+; A x md_mul / md_div, rounded, at most 255. Keeps X.
+muldiv8:
+        sta md_v
+        lda #0
+        sta md_v+1
+        jsr muldiv
+        lda md_p+1
+        ora md_p+2
+        beq :+
+        lda #$ff
+        rts
+:       lda md_p
+        rts
+
+; md_p = (md_v x md_mul + md_div / 2) / md_div (unsigned; the product must fit
+; in 24 bits). Keeps X.
+muldiv:
+        lda #0
+        sta md_p
+        sta md_p+1
+        sta md_p+2
+        lda md_mul              ; the multiplier, shifted out bit by bit
+        sta md_rem
+        lda md_mul+1
+        sta md_rem+1
+        lda #0
+        sta tmp2                ; md_v's third byte as it is shifted up
+        ldy #16
+@mul:   lsr md_rem+1
+        ror md_rem
+        bcc :+
+        lda md_p
+        clc
+        adc md_v
+        sta md_p
+        lda md_p+1
+        adc md_v+1
+        sta md_p+1
+        lda md_p+2
+        adc tmp2
+        sta md_p+2
+:       asl md_v
+        rol md_v+1
+        rol tmp2
+        dey
+        bne @mul
+        lda md_div+1            ; + md_div / 2: rounded
+        lsr a
+        sta tmp2
+        lda md_div
+        ror a
+        clc
+        adc md_p
+        sta md_p
+        lda tmp2
+        adc md_p+1
+        sta md_p+1
+        bcc :+
+        inc md_p+2
+:       lda #0                  ; divide: 24 steps of shift and subtract
+        sta md_rem
+        sta md_rem+1
+        ldy #24
+@div:   asl md_p
+        rol md_p+1
+        rol md_p+2
+        rol md_rem
+        rol md_rem+1
+        lda md_rem
+        sec
+        sbc md_div
+        sta tmp2
+        lda md_rem+1
+        sbc md_div+1
+        bcc :+
+        sta md_rem+1
+        lda tmp2
+        sta md_rem
+        inc md_p
+:       dey
+        bne @div
+        rts

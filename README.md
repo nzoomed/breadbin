@@ -20,7 +20,8 @@ see [docs/editor.md](docs/editor.md)).
    and sliders in the editor); music (a .sid from a tracker, a song per level and one for the title, its
    cost measured in the editor); EasyFlash cartridge export (the game and its levels on a .crt, levels
    copied from the cartridge at once); a stronger packer (games packed to 57% instead of 68%);
-   measured again on PAL and checked on NTSC (it runs, with the limits below)
+   measured again on PAL; NTSC plays the same game at the same speed (colour RAM split around the
+   flip, physics and timers scaled to 60 frames a second)
 
 ## Build and run
 
@@ -83,11 +84,13 @@ never needs the engine rebuilt. The format is described in [docs/level-format.md
 * The engine predicts the next coarse step from the camera's speed and direction, and prepares the
   hidden screen for it a few rows per frame.
 * At a character boundary the screens flip in the bottom border (raster IRQ at line 250). Colour RAM
-  cannot be double-buffered, so it is updated right after the flip, racing ahead of the beam:
-  * **right / down / left:** a generated, fully unrolled routine shifts colour RAM by one cell
-    (about 8.5 cycles per cell), then fills the new edge from the colour map.
-  * **up:** the bottom half is shifted bottom-up first (the beam is still in the border), then the
-    top half is rewritten from the colour map ahead of the beam.
+  cannot be double-buffered, so it is rewritten row by row, top to bottom, split around the flip:
+  in the frame that takes the step (when there is no screen to prepare), each row as soon as the
+  beam has read it for the old frame; right after the flip, the rows that are left (usually one
+  or two), ahead of the beam.
+  * **right / down / left:** a generated, fully unrolled routine (one part per row) shifts colour
+    RAM by one cell (about 8.5 cycles per cell), then fills the new edge from the colour map.
+  * **up:** every row is rewritten from the colour map.
 * If the hidden screen is not ready, the camera holds on that axis for a frame instead of tearing.
 * Only screen rows 0-22 are kept up to date (`SCR_ROWS` = 23): rows 23-24 are always under the
   status strip, so screen preparation and colour shifting skip them (about 8% less scrolling work),
@@ -121,10 +124,11 @@ never needs the engine rebuilt. The format is described in [docs/level-format.md
 * Jumping on a stompable enemy squashes it and bounces you (higher if you hold jump). Any other
   touch costs a life; you then blink for 2 seconds and the enemies go back to their start.
 
-**Frame budget:** colour RAM first (it races the beam), then the game logic, then screen preparation
-with whatever time is left, until the next flip starts. Frames with no colour work also prepare
-before the logic, so a finished screen can be used in the same frame. Frames that shift colour RAM
-are the busiest, so enemy moves are held back from them and the next frame catches up.
+**Frame budget:** the colour RAM rows left from the step (they race the beam), then the game logic,
+then screen preparation with whatever time is left, until the next flip starts. Frames with no colour
+work also prepare before the logic, so a finished screen can be used in the same frame. On a frame
+that takes a step there is nothing to prepare after the logic, so that time goes to colour RAM.
+Enemy moves are held back from frames with colour work and the next frame catches up.
 
 **Animated characters**
 * A level can list up to 8 runs of characters with frames (waterfalls, water, spinning coins). The
@@ -140,35 +144,36 @@ deaths still count.
 
 | | PAL | NTSC |
 |---|---|---|
-| Frames run | 12,084 | 13,443 |
-| Missed frames | **1** | 359 (2.7%) |
-| Camera waits (the camera holds one axis for a frame) | 12.2% | 30.8% |
-| Latest end of the game logic, raster lines after the flip | 303 of 312 | 262 of 263 |
+| Frames run | 11,942 | 13,702 |
+| Missed frames | **1** | **5** (0.04%) |
+| Camera waits (the camera holds one axis for a frame) | 10.7% | 19.4% |
+| Latest end of the game logic, raster lines after the flip | 299 of 312 | 261 of 263 |
 | Sprites dropped | 0 | 0 |
-| Moves up where colour RAM fell behind the beam | 0 | 345 (nearly all of them) |
+| Moves where colour RAM fell behind the beam (`up moves late`) | 0 | 0 |
 
-* Colour RAM checked cell by cell (`tests\check_colour.ps1`): correct.
+* Colour RAM checked cell by cell (`tests\check_colour.ps1`): correct, on PAL and on NTSC.
 * The test tune takes about 7 raster lines a frame on average, 17 at most; a sound effect about 1.5.
 * Camera waits come from screen preparation running out of time, mostly in diagonal moves; the
-  camera catches up after.
+  camera catches up after. NTSC has fewer cycles a frame, so it waits more.
 
 **NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and
 less time in the bottom border before the beam reaches the top of the screen. The engine tells PAL and
-NTSC apart at start-up (`ntsc` in `src/main.s`). On NTSC the game runs and looks right, and the music
-and sound effects keep their PAL speed (every sixth frame they are left out), but:
-* the game itself runs a fifth faster (its physics and timers count frames);
-* 2.7% of frames are missed (the screen stands still for a frame);
-* when the camera moves up, the rows rewritten from the colour map can't stay ahead of the beam, so for
-  one frame some rows in the top half show the colours of the row above.
+NTSC apart at start-up (`ntsc` in `src/main.s`) and plays the same game at the same speed:
+* colour RAM is mostly rewritten before the flip (above), so the short NTSC border is enough;
+* at level setup the player physics are scaled to 60 frames a second (speeds x 5/6, accelerations
+  x 25/36; the jump, short-jump and stomp-bounce speeds are fitted to the rounded gravity, so jumps
+  stay within about 2% of their PAL height), and so are the enemy speeds, their gravity and hops,
+  and the coyote and jump-buffer frames (`speed_init` in `src/level.inc`);
+* timers kept by the main loop (blinking, animations, the waits between game states, the autopilot)
+  count five frames in six (`pal_tick`), and the music and sound effects leave out every sixth frame.
 
 ## Known limits / next optimisations
 
-* Proper NTSC support: colour RAM work split around the flip (rows the beam has already passed in the
-  old frame updated before the flip, the rest after it), and the physics and timers scaled to 60 frames
-  a second.
-* Frames that move the camera up are near the limit on PAL (about 11,000 cycles of colour work).
 * Camera waits: the next gain is a faster screen preparation (generated copy code, which needs memory
-  to be rearranged).
+  to be rearranged). On NTSC the camera waits about twice as often as on PAL.
+* On NTSC the game logic can end as late as 2 lines before the flip in the busiest frames.
+* Rounding: on NTSC very small speeds (an enemy speed under 10) can be up to 5% off, and a flyer's bob
+  is 5% quicker.
 * The flat maps limit levels to 256 characters wide and 8 KB each; maps are 80 x 25 tiles. Larger
   levels will stream from tiles.
 * A sprite only partly above the status strip isn't shown (it pops in/out at the strip edge, like

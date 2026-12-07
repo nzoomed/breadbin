@@ -33,19 +33,22 @@ CAMY_MAX        = CY_MAX * 8
 ; $5900-$66FF  music: the game's tune (music.inc); it may also use zero page $F0-$FF
 ; $8000-$9F3F  expanded character map (MAP_W x MAP_H)
 ; $A000-$BF3F  expanded colour map    (under BASIC ROM, which is banked out)
-; $6700-$7D1A  generated colour shift routine (camera moving left)
-; $C000-$C9D8  generated colour shift routine (up, bottom half of the screen)
+; $6700-$7D30  generated colour shift routine (camera moving left)
+; $C000-$C07F  entry points of the generated colour shift rows
 ; $CA00-$CEFF  BSS: level tables (character behaviour, physics, enemy types),
 ;              multiplexer lists + enemy tables
 ; $CF00-$CF3F  edge buffers ($CF40-$CFDF: debug histogram)
-; $E000-$F6A4  generated colour shift routine (right / down), under KERNAL ROM
+; $E000-$F6BA  generated colour shift routine (right / down), under KERNAL ROM
 ; $7E00-$7E0F  game variables kept from level to level (game.inc; +10..+13 the
 ;              tune's init and play addresses, music.inc)
 GAME_VARS       = $7E00
 COLSHIFT_LEFT   = $6700
 COLSHIFT_ASC    = $E000
-COLSHIFT_UP     = $C000
-UP_SPLIT        = 13    ; moving up: rows 13-22 shifted, rows 0-12 from the map
+COLROW_TABS     = $C000 ; entry points of the generated rows (gen_colour_shifts)
+colrow_asc_lo   = COLROW_TABS
+colrow_asc_hi   = COLROW_TABS + $20
+colrow_left_lo  = COLROW_TABS + $40
+colrow_left_hi  = COLROW_TABS + $60
 edge_left       = $CF00
 edge_right      = $CF20
 DBG_HIST        = $CF40 ; debug builds: logic-time histogram, 2 x 40 buckets x 2 bytes
@@ -114,5 +117,3 @@ DZ_RIGHT        = 168
 DZ_TOP          = VIEW_H / 2 - 14
 DZ_BOTTOM       = VIEW_H / 2 + 14
 
-; the generated up-shift routine (10 rows x 252 bytes + rts) must end below BSS
-.assert COLSHIFT_UP + (SCR_ROWS - UP_SPLIT) * 252 + 1 <= $CA00, error, "COLSHIFT_UP runs into BSS"

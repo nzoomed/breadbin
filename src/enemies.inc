@@ -89,7 +89,7 @@ enemies_init:
         sta e_dir,x             ; start facing left
         lda #$ff
         sta e_ccol,x
-        lda #E_HOP_FRAMES / 2
+        lda e_hop_t
         sta e_timer,x
         iny
         inx
@@ -243,9 +243,9 @@ beh_hop:
         sta e_vx,x
         dec e_timer,x
         bne @fall
-        lda #E_HOP_FRAMES / 2
+        lda e_hop_t
         sta e_timer,x
-        lda #<E_HOP_VEL
+        lda e_hop_vel
         sta e_vy,x
         lda #0
         sta e_ground,x
@@ -278,9 +278,13 @@ beh_fly:
 @left:  BLT16S t16, -E_FLY_RANGE + 1, @turn
         jmp @bob
 @turn:  jsr e_turn
-@bob:   inc e_phase,x
-        lda e_phase,x
-        and #31
+@bob:   lda e_phase,x           ; 8 a move (NTSC 7): the sine's 32 steps are phase / 8
+        clc
+        adc e_bob_step
+        sta e_phase,x
+        lsr a
+        lsr a
+        lsr a
         tay
         lda fly_sine,y
         sta et
@@ -555,11 +559,11 @@ e_fall:
 e_gravity:
         lda e_vy,x
         clc
-        adc #E_GRAVITY * 2
+        adc e_grav2
         bmi @set
-        cmp #E_MAX_FALL
+        cmp e_max_fall
         bcc @set
-        lda #E_MAX_FALL
+        lda e_max_fall
 @set:   sta e_vy,x
         jsr vel_to_t16
         lda e_yf,x
@@ -694,7 +698,7 @@ enemy_touch:
         jsr sfx_play            ; (keeps X)
         lda #2
         sta e_state,x
-        lda #SQUASH_FRAMES / 2
+        lda e_squash_t
         sta e_timer,x
         lda jump_now            ; holding jump bounces higher
         beq :+

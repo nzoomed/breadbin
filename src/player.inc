@@ -31,6 +31,8 @@ player_init:
 player_update:
         lda invul               ; blinking after losing a life
         beq :+
+        lda pal_tick            ; (game time: NTSC as fast as PAL)
+        beq :+
         dec invul
 :
         ; --- jump button: up or fire (a new press is remembered for a few frames)
@@ -249,8 +251,10 @@ player_update:
         bne :+
         sta anim                ; standing: idle frame 0
         beq @frame
-:       inc anim
-        lda anim
+:       lda pal_tick            ; (game time)
+        beq :+
+        inc anim
+:       lda anim
         lsr a
         lsr a
         lsr a

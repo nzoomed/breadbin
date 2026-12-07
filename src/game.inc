@@ -124,6 +124,8 @@ game_logic:
 @other: cmp #GS_TITLE
         bne @wait
         jsr enemies_update
+        lda pal_tick            ; (game time: anim_tick did not move otherwise)
+        beq @fire
         lda anim_tick           ; every 128 frames: the name, then PRESS FIRE
         and #$7f
         bne @fire
@@ -146,7 +148,9 @@ game_logic:
         jmp game_begin
 :       rts
 
-@wait:  dec st_timer
+@wait:  lda pal_tick            ; game time: NTSC waits as long as PAL
+        beq :+
+        dec st_timer
         bne :+
         lda gstate
         cmp #GS_DONE

@@ -238,8 +238,8 @@ works when opened from disk.
 3. Music: an imported .sid, its cost measured, a song per level and one for the title - **done**
 4. EasyFlash cartridge export: the game and its levels on a .crt, levels copied from the cartridge - **done**
 5. A stronger packer: bits instead of bytes, 57% instead of 68% - **done**
-6. Polish: measured again, NTSC checked (it runs; music and sounds at PAL speed; the limits are in
-   the README), docs - **done**
+6. Polish: measured again; NTSC plays the same game at the same speed (physics, timers, music and
+   sounds scaled to 60 frames a second; the numbers are in the README), docs - **done**
 
 ## Test
 

@@ -43,4 +43,4 @@ $resets = $hex[6] + 256 * $hex[7]
 $tmax = $hex[14] + 256 * $hex[15]; $drops = $hex[16] + 256 * $hex[17]
 "logic time (max):    $tmax raster lines after the flip (one frame = $(if ($Ntsc) { 263 } else { 312 }))"
 "sprites dropped:     $drops"
-"up moves late:      $($hex[18] + 256 * $hex[19])  (moving up: frames whose last rewritten row came after the beam read it)"
+"up moves late:      $($hex[18] + 256 * $hex[19])  (any coarse step: frames whose last colour RAM row came after the beam read it)"

@@ -14,7 +14,8 @@
 ;   * Fine scrolling uses the VIC-II XSCROLL/YSCROLL bits (38x24 window).
 ;   * When the camera crosses a character boundary the screens are flipped in
 ;     the bottom border (raster IRQ), and colour RAM - which cannot be double-
-;     buffered - is rewritten from the colour map, racing ahead of the beam.
+;     buffered - is rewritten row by row: before the flip behind the beam, the
+;     rest after it ahead of the beam (colour_pre, colour_apply).
 ;   * If the prepared buffer is not ready, the camera waits on that axis for a
 ;     frame instead of tearing.
 ;
@@ -90,6 +91,8 @@ prep_budget:    .res 1
 
 colour_pending: .res 1      ; 0 none, 1 full rewrite, 2 shift by colour_off
 colour_off:     .res 1
+col_next:       .res 1      ; next colour RAM row to rewrite for the queued change
+colvec:         .res 2      ; colour_next_row: entry of the generated row copy
 gen:            .res 2      ; code generator output pointer
 frame_ready:    .res 1      ; main loop -> IRQ: next_* registers are valid
 tick:           .res 1      ; IRQ -> main loop: registers applied, new frame
@@ -104,7 +107,7 @@ dbg_resets:     .res 2
 dbg_wtype:      .res 6      ; waits: diagonal remainder / prep unfinished / wrong prep
 dbg_tmax:       .res 2      ; most raster lines from the flip to the end of the logic
 dbg_drops:      .res 2      ; sprites the multiplexer had to leave out
-dbg_late:       .res 2      ; moving up: frames whose last rewritten row came after the beam read it
+dbg_late:       .res 2      ; coarse steps whose last colour RAM row came after the beam read it
 auto_pos:       .res 1
 auto_left:      .res 1
 auto_joy:       .res 1
@@ -158,6 +161,8 @@ e_owed:         .res 1
 e_half:         .res 1
 had_colour:     .res 1
 ntsc:           .res 1      ; 1 on an NTSC machine (263 lines, 60 frames a second)
+pal_tick:       .res 1      ; this frame counts as game time (NTSC: 5 frames in 6)
+pal_cnt:        .res 1      ; NTSC: frames until one is not counted
 dcx:            .res 2
 dcy:            .res 2
 
@@ -370,7 +375,7 @@ main_loop:
         ldx #2
         stx $d020
 .endif
-        jsr colour_apply
+        jsr colour_apply        ; the rows the beam had not passed at the flip
         jmp @logic
 
         ; --- no colour work: prepare first, so a screen that gets finished
@@ -389,8 +394,12 @@ main_loop:
         lda #6
         sta $d020
 .endif
+        jsr pal_time            ; NTSC: is this frame game time? (pal_tick)
+        lda pal_tick
+        beq :+
         inc anim_tick
         jsr anims_tick
+:
 .ifdef DEBUG
         lda cam_reset
         bne :+
@@ -445,14 +454,39 @@ main_loop:
         sta $d020
 .endif
         lda no_prep
-        bne :+
+        bne @colpre
         jsr prep_timed
-:
+        jmp @next
+        ; this frame took a step: the back buffer is shown from the flip on,
+        ; so there is nothing to prepare. Instead, rewrite colour RAM rows as
+        ; the beam passes them in the old frame (colour_pre).
+@colpre:
+.ifdef DEBUG
+        lda #2
+        sta $d020
+.endif
+        jsr colour_pre
+@next:
 .ifdef DEBUG
         lda lv_border
         sta $d020
 .endif
         jmp main_loop
+
+; pal_tick = 1 if this frame counts as game time: always on PAL, five frames
+; in six on NTSC (60 frames a second), so timers and animations that count
+; frames keep their PAL speed.
+pal_time:
+        lda #1
+        ldx ntsc
+        beq @set
+        dec pal_cnt
+        bpl @set
+        ldx #5
+        stx pal_cnt
+        lda #0
+@set:   sta pal_tick
+        rts
 
 ; Prepare back-buffer rows before the logic, until PREP_EARLY_LINE (it leaves
 ; the logic at least ~180 raster lines before the flip).
@@ -592,44 +626,91 @@ colour_row:
         adc #>$d800
         sta dst+1
         jmp copy40
+; ---------------------------------------------------------------------------
+; Colour RAM after a coarse step. It can't be double-buffered, so it is
+; rewritten row by row, top to bottom, split around the flip:
+;   * before the flip (colour_pre, the time after the logic on a frame that
+;     took a step, when there is nothing to prepare): each row as soon as the
+;     beam has read it in the old frame;
+;   * just after the flip (colour_apply): the rows that are left, ahead of the
+;     beam in the new frame (usually the last one or two).
+; Moves up and full rewrites take each row from the colour map (colour_pending
+; 1); the other moves shift colour RAM by colour_off (colour_pending 2): row r
+; reads row r or r+1, which are still the old ones in top-down order.
 
-; Apply the queued colour RAM change, just after the flip.
+; Before the flip: rewrite the rows the beam has passed, until the flip IRQ
+; starts the next frame (tick) or all are done.
+colour_pre:
+@row:   lda col_next
+        cmp #SCR_ROWS
+        bcs @done
+        asl a
+        asl a
+        asl a
+        adc #$30                ; the row's first line: $30 + YSCROLL + 8 x row
+        sta tmp
+@wait:  lda tick
+        bne @done
+        lda $d011
+        bmi @wait               ; lines 256+: the old frame has not started
+        and #7
+        clc
+        adc tmp
+        sta tmp2
+        lda $d012
+        cmp #FLIP_LINE
+        bcs @wait               ; lines 250-255: likewise
+        cmp tmp2
+        beq @wait
+        bcc @wait               ; the beam has not read the row yet
+        jsr colour_next_row
+        jmp @row
+@done:  rts
+
+; Just after the flip: the rest of the rows.
 colour_apply:
-        jsr @do
-        lda #0                  ; cleared only when done (tests rely on this)
-        sta colour_pending
-        rts
-@do:    lda colour_pending
-        cmp #1
-        beq colour_update
-        cmp #3
-        bne @shift
-        ; up: rows UP_SPLIT..SCR_ROWS-1 shift from the row above (bottom-up, starts in
-        ; the border so the beam is far away), then rows 0..UP_SPLIT-1 from the
-        ; map ahead of the beam
-        ldx colour_off
-        jsr COLSHIFT_UP
-        ldx #0
-@top:   jsr colour_row
-        inx
-        cpx #UP_SPLIT
-        bne @top
+        lda col_next
+        cmp #SCR_ROWS
+        bcs @fin
+@row:   jsr colour_next_row
+        lda col_next
+        cmp #SCR_ROWS
+        bcc @row
 .ifdef DEBUG
-        dex                     ; the last row is the closest to the beam
+        ldx #SCR_ROWS - 1       ; the last row is the closest to the beam
         jsr check_late
 .endif
+@fin:   lda #0                  ; cleared only when done (tests rely on this)
+        sta colour_pending
         rts
-@shift: ldx colour_off
-        cpx #$ff
-        bne :+
-        jsr COLSHIFT_LEFT       ; camera moved left: shift right within rows
-        rts
-:       jsr COLSHIFT_ASC        ; right / down: ascending copy from +X
-        lda cdy
+
+; Rewrite colour RAM row col_next for the queued change, then the next one.
+colour_next_row:
+        ldx col_next
+        inc col_next
+        lda colour_pending
+        cmp #2
         beq :+
-        ldx #SCR_ROWS - 1       ; moved down: new bottom row from the map
+        jmp colour_row          ; up / full rewrite: from the map
+:       lda colour_off
+        cmp #$ff
+        beq @left
+        cpx #SCR_ROWS - 1       ; moved down: the new bottom row from the map
+        bne :+
+        cmp #39
+        bcc :+
         jmp colour_row
-:       rts
+:       lda colrow_asc_lo,x     ; right / down: ascending copy from +colour_off
+        sta colvec
+        lda colrow_asc_hi,x
+        sta colvec+1
+        ldx colour_off
+        jmp (colvec)
+@left:  lda colrow_left_lo,x    ; left: shift right within the row
+        sta colvec
+        lda colrow_left_hi,x
+        sta colvec+1
+        jmp (colvec)
 
 .ifdef DEBUG
 ; After writing colour RAM row X: count it in dbg_late if the beam has
@@ -684,13 +765,15 @@ edge_prep:
         rts
 
 ; ---------------------------------------------------------------------------
-; Generate the two unrolled colour RAM shift routines (run once at start-up).
+; Generate the two unrolled colour RAM shift routines (run once at start-up),
+; one subroutine per row so the rows can be split around the flip
+; (colour_next_row); their entry points go in colrow_asc_* / colrow_left_*.
 ;
-;   COLSHIFT_ASC  for each row r, each column c:  lda $d800+i,x / sta $d800+i
-;                 (i = r*40+c, X = offset) - then the row's two edge cells
-;   COLSHIFT_LEFT for each row r, columns 39..1:   lda $d800+i-1 / sta $d800+i
-;                 - then the row's two edge cells
-; Rows go top to bottom so the copy stays ahead of the beam. ~8.5 cycles/cell.
+;   COLSHIFT_ASC  row r, each column c:  lda $d800+i,x / sta $d800+i
+;                 (i = r*40+c, X = offset) - then the row's two edge cells, rts
+;   COLSHIFT_LEFT row r, columns 39..1:   lda $d800+i-1 / sta $d800+i
+;                 - then the row's two edge cells, rts
+; ~8.5 cycles/cell.
 gen_colour_shifts:
         lda #<COLSHIFT_ASC
         sta gen
@@ -698,7 +781,12 @@ gen_colour_shifts:
         sta gen+1
         lda #0
         sta trow
-@arow:  lda #0
+@arow:  ldx trow
+        lda gen
+        sta colrow_asc_lo,x
+        lda gen+1
+        sta colrow_asc_hi,x
+        lda #0
         sta tcol
 @acol:  jsr gen_cell_addr       ; src = $d800 + r*40 + c
         lda #$bd                ; lda abs,x
@@ -710,12 +798,13 @@ gen_colour_shifts:
         cmp #SCR_COLS
         bne @acol
         jsr gen_edges
+        lda #$60                ; rts
+        jsr gen_byte
         inc trow
         lda trow
         cmp #SCR_ROWS
         bne @arow
-        lda #$60                ; rts
-        jsr gen_byte
+        .assert COLSHIFT_ASC + SCR_ROWS * 253 <= $fffa, error, "COLSHIFT_ASC runs into the vectors"
 
         lda #<COLSHIFT_LEFT
         sta gen
@@ -723,7 +812,12 @@ gen_colour_shifts:
         sta gen+1
         lda #0
         sta trow
-@lrow:  lda #SCR_COLS - 1
+@lrow:  ldx trow
+        lda gen
+        sta colrow_left_lo,x
+        lda gen+1
+        sta colrow_left_hi,x
+        lda #SCR_COLS - 1
         sta tcol
 @lcol:  dec tcol                ; source: column c-1
         jsr gen_cell_addr
@@ -737,44 +831,14 @@ gen_colour_shifts:
         lda tcol
         bne @lcol
         jsr gen_edges
+        lda #$60                ; rts
+        jsr gen_byte
         inc trow
         lda trow
         cmp #SCR_ROWS
         bne @lrow
-        lda #$60
-        jsr gen_byte
-
-        ; COLSHIFT_UP: rows SCR_ROWS-1 down to UP_SPLIT, columns 39..0:
-        ;   lda $d800+i-41,x / sta $d800+i    (X = 0, 1, 2 for up-left/up/up-right)
-        lda #<COLSHIFT_UP
-        sta gen
-        lda #>COLSHIFT_UP
-        sta gen+1
-        lda #SCR_ROWS - 1
-        sta trow
-@urow:  lda #SCR_COLS - 1
-        sta tcol
-@ucol:  jsr gen_cell_addr
-        lda src
-        sec
-        sbc #41
-        sta src
-        bcs :+
-        dec src+1
-:       lda #$bd                ; lda abs,x
-        jsr gen_op_src
-        jsr gen_cell_addr
-        lda #$8d                ; sta abs
-        jsr gen_op_src
-        dec tcol
-        bpl @ucol
-        jsr gen_edges
-        dec trow
-        lda trow
-        cmp #UP_SPLIT - 1
-        bne @urow
-        lda #$60
-        jmp gen_byte
+        rts
+        .assert COLSHIFT_LEFT + SCR_ROWS * 247 <= GAME_VARS, error, "COLSHIFT_LEFT runs into GAME_VARS"
 
 ; src = $d800 + trow*40 + tcol
 gen_cell_addr:
@@ -919,8 +983,10 @@ read_input:
         inx
         inx
         stx auto_pos
-@run:   dec auto_left
-        lda auto_joy
+@run:   lda pal_tick            ; the script counts game time (NTSC: as on PAL)
+        beq :+
+        dec auto_left
+:       lda auto_joy
         sta joy
         rts
 .endif
@@ -1570,14 +1636,7 @@ commit:
         lda #2
         sta colour_pending
         jmp edge_prep
-@up:    ; moving up: bottom half shifted bottom-up, top half from the map
-        lda cdx
-        clc
-        adc #1
-        sta colour_off          ; X for COLSHIFT_UP: 0, 1 or 2
-        lda #3
-        sta colour_pending
-        jmp edge_prep
+@up:    rts                     ; moving up: every row from the map (colour_pending 1)
 
 ; Show the back buffer from the next IRQ on, and queue the colour RAM rewrite
 flip_buffers:
@@ -1599,6 +1658,7 @@ flip_buffers:
         sta no_prep             ; the new back buffer is shown until the flip
         lda #0
         sta prep_active
+        sta col_next            ; colour RAM: from the top row (colour_pre)
         rts
 
 ; Clamp newx/newy (signed) to 0..CAMX_MAX / 0..CAMY_MAX

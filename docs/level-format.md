@@ -119,7 +119,8 @@ The 16x16 hitbox is the bottom middle of the sprite (5 empty rows on top).
 
 **Squashed enemy**: 64 bytes, shared by all types.
 
-**Physics** (18 bytes; speeds in 1/256 pixel per frame, signed):
+**Physics** (18 bytes; speeds in 1/256 pixel per frame, signed). All values are for PAL (50 frames a
+second); on NTSC the engine scales them to 60 frames a second when it sets up the level:
 
 | Offset | Size | Meaning | Test level |
 |---|---|---|---|
