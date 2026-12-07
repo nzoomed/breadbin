@@ -19,7 +19,8 @@ see [docs/editor.md](docs/editor.md)).
    loaded from disk, GAME OVER, a title screen with the game's name); sound effects (a SID player, presets
    and sliders in the editor); music (a .sid from a tracker, a song per level and one for the title, its
    cost measured in the editor); EasyFlash cartridge export (the game and its levels on a .crt, levels
-   copied from the cartridge at once). Still to come: polish
+   copied from the cartridge at once); a stronger packer (games packed to 57% instead of 68%).
+   Still to come: polish
 
 ## Build and run
 

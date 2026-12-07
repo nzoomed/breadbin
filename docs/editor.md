@@ -46,10 +46,14 @@ when they are missing. Rebuild after changing the engine so the editor uses the 
   game is copied from the cartridge in a moment anyway. How it works: `editor/js/crt.js` and
   `src/efboot.s`.
 * **Pack** (ticked unless you untick it; the choice is remembered) packs both exports: the game file
-  gets smaller and loads faster from a disk, then unpacks itself on the C64 (0.6 s) and starts as
-  usual. The test game: 29 blocks instead of 44, playing after about 24 s instead of 33 s from a
-  plain 1541. Play never packs (VICE loads instantly anyway). How it works: `editor/js/pack.js` and
-  `src/unpack.s`.
+  gets smaller and loads faster from a disk, then unpacks itself on the C64 (about a second) and
+  starts as usual. The test game (with its tune): 34 blocks instead of 57, playing after about 28 s
+  instead of 41 s from a plain 1541. Play never packs (VICE loads instantly anyway). How it works:
+  `editor/js/pack.js` and `src/unpack.s`. The packer writes lengths and distances in as few bits as
+  they need, with a short code for "copy again from the same distance", and picks the cheapest way
+  through the whole file: the test game packs to 57% of its size (the first, byte-based packer: 68%).
+  The price is a slower unpacker: 1.2 s instead of 0.6 s, more than made up from a disk (3 s sooner
+  from a 1541).
 * **Export level.bin** writes the block of the level being edited alone, for the assembler build.
 * The overview on the left shows the colours (which can be changed), what the level contains, how
   much of the memory after the engine it uses, and any problems. A level with problems can't be
@@ -211,7 +215,7 @@ The editor warns when a tune takes more than 15 lines on average or 30 in its sl
 | `editor/js/d64.js` | 1541 disk images: writing one with the game and its levels, reading it back (tests) |
 | `editor/js/crt.js` | EasyFlash cartridge images: the game and its levels, reading them back (tests) |
 | `src/efboot.s` | the cartridge's start-up code, bank 0 (built into `editor/generated/efboot.js`) |
-| `editor/js/pack.js` | packing games: the packer (optimal parsing), an unpacker in JS for the tests |
+| `editor/js/pack.js` | packing games: the format, the packer (optimal parsing), an unpacker in JS for the tests |
 | `src/unpack.s` | the 6502 unpacker put in front of packed games (built into `editor/generated/unpack.js`) |
 | `editor/helper.ps1` | the helper: serves the editor, starts VICE (`editor.bat` runs it) |
 
@@ -232,7 +236,7 @@ works when opened from disk.
 2. Sound effects: a SID effects player, presets and sliders in Settings - **done**
 3. Music: an imported .sid, its cost measured, a song per level and one for the title - **done**
 4. EasyFlash cartridge export: the game and its levels on a .crt, levels copied from the cartridge - **done**
-5. A stronger packer (optional)
+5. A stronger packer: bits instead of bytes, 57% instead of 68% - **done**
 6. Polish: measurements, NTSC, docs
 
 ## Test
