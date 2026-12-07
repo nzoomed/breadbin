@@ -169,7 +169,8 @@ Any tracker that saves a .sid works; GoatTracker 2 is a good free one. Its packe
 * the **start address `$5900`** (the editor refuses a tune at any other address), and at most
   3584 bytes (up to `$66FF`);
 * **zero page `$F0`-`$FF`** (GoatTracker: zero page address `$F0`);
-* **played once a frame** (PAL, 50 times a second, not by a CIA timer: "multispeed" tunes are refused);
+* **played once a frame** (PAL, 50 times a second, not by a CIA timer: "multispeed" tunes are refused;
+  on an NTSC C64 the engine leaves out every sixth frame, so the tune keeps its speed);
 * a tune that leaves the **third voice** free, so the sound effects don't cut into it. A tune that
   uses it still plays, but each effect replaces its third voice while the effect sounds.
 
@@ -237,7 +238,8 @@ works when opened from disk.
 3. Music: an imported .sid, its cost measured, a song per level and one for the title - **done**
 4. EasyFlash cartridge export: the game and its levels on a .crt, levels copied from the cartridge - **done**
 5. A stronger packer: bits instead of bytes, 57% instead of 68% - **done**
-6. Polish: measurements, NTSC, docs
+6. Polish: measured again, NTSC checked (it runs; music and sounds at PAL speed; the limits are in
+   the README), docs - **done**
 
 ## Test
 

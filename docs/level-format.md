@@ -187,7 +187,8 @@ file's level (the level files on a disk have 0 at offset 68). It is the C64 part
 The engine (`src/music.inc`) copies the data to `$5900` once, when the game starts, and keeps the
 init and play addresses at `$7E0A`; a tune at another address or too long is not played. The tune may
 use zero page `$F0-$FF` and should leave SID voice 3 to the sound effects. Its play routine runs once
-a frame from the main loop, after the game logic.
+a frame from the main loop, after the game logic. On an NTSC machine (60 frames a second) the music
+and the sound effects skip every sixth frame, so they keep their PAL speed.
 
 ## Not in the format yet
 

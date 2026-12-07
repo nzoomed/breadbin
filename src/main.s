@@ -104,6 +104,7 @@ dbg_resets:     .res 2
 dbg_wtype:      .res 6      ; waits: diagonal remainder / prep unfinished / wrong prep
 dbg_tmax:       .res 2      ; most raster lines from the flip to the end of the logic
 dbg_drops:      .res 2      ; sprites the multiplexer had to leave out
+dbg_late:       .res 2      ; moving up: frames whose last rewritten row came after the beam read it
 auto_pos:       .res 1
 auto_left:      .res 1
 auto_joy:       .res 1
@@ -156,6 +157,7 @@ enew:           .res 1
 e_owed:         .res 1
 e_half:         .res 1
 had_colour:     .res 1
+ntsc:           .res 1      ; 1 on an NTSC machine (263 lines, 60 frames a second)
 dcx:            .res 2
 dcy:            .res 2
 
@@ -275,6 +277,16 @@ setup:
         bne @hst
 .endif
 
+        ; PAL or NTSC: the last raster line before the count starts again is
+        ; $137 on PAL (312 lines) and $106 or $105 on NTSC (263 or 262)
+@ln:    lda $d012
+@same:  cmp $d012
+        beq @same
+        bmi @ln                 ; still counting up
+        cmp #$20
+        bcs :+
+        inc ntsc
+:
         lda $dd02               ; VIC bank 1 ($4000-$7FFF)
         ora #$03
         sta $dd02
@@ -494,8 +506,9 @@ measure_logic:
         sbc #FLIP_LINE
         sta t16
         jmp @cmp
-@wrap:  clc
-        adc #312 - FLIP_LINE
+@wrap:  ldx ntsc
+        clc
+        adc wrap_add,x
         sta t16
         bcc @cmp
         inc t16+1
@@ -520,7 +533,8 @@ measure_logic:
         lsr a
         lsr a
         asl a
-        ; fall through
+        jmp hist_add
+wrap_add: .byte 312 - FLIP_LINE, 263 - FLIP_LINE   ; lines from the flip to line 0: PAL, NTSC
 ; Count a frame in histogram bucket A (byte offset). Frames that started
 ; with colour RAM work go in the second table.
 hist_add:
@@ -600,6 +614,10 @@ colour_apply:
         inx
         cpx #UP_SPLIT
         bne @top
+.ifdef DEBUG
+        dex                     ; the last row is the closest to the beam
+        jsr check_late
+.endif
         rts
 @shift: ldx colour_off
         cpx #$ff
@@ -612,6 +630,33 @@ colour_apply:
         ldx #SCR_ROWS - 1       ; moved down: new bottom row from the map
         jmp colour_row
 :       rts
+
+.ifdef DEBUG
+; After writing colour RAM row X: count it in dbg_late if the beam has
+; already reached the row's first line (where the VIC reads colour RAM).
+check_late:
+        lda $d011
+        bmi @ok                 ; lines 256+: still in the border
+        and #7
+        sta t16
+        txa
+        asl a
+        asl a
+        asl a
+        clc
+        adc #$30                ; the row's first line: $30 + YSCROLL + 8 x row
+        adc t16
+        sta t16
+        lda $d012
+        cmp #FLIP_LINE
+        bcs @ok                 ; lines 250-255: the border, before the wrap
+        cmp t16
+        bcc @ok
+        inc dbg_late
+        bne @ok
+        inc dbg_late + 1
+@ok:    rts
+.endif
 
 ; Before the shift: the new left/right edge columns, from the colour map.
 edge_prep:

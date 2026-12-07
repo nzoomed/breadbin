@@ -15,12 +15,12 @@ see [docs/editor.md](docs/editor.md)).
    editing with C64 colour rules enforced; player and enemy settings; autosave and built-in help
 5. **One-click build** - done: `editor.bat` starts the editor with a helper; Play (F9) and Play from here
    run the level in VICE; Export disk makes a 1541 disk image; exports are packed so they load faster
-6. **Games** - in progress: done so far: a game of several levels (a goal tile, LEVEL COMPLETE, the next level
+6. **Games** - done: a game of several levels (a goal tile, LEVEL COMPLETE, the next level
    loaded from disk, GAME OVER, a title screen with the game's name); sound effects (a SID player, presets
    and sliders in the editor); music (a .sid from a tracker, a song per level and one for the title, its
    cost measured in the editor); EasyFlash cartridge export (the game and its levels on a .crt, levels
-   copied from the cartridge at once); a stronger packer (games packed to 57% instead of 68%).
-   Still to come: polish
+   copied from the cartridge at once); a stronger packer (games packed to 57% instead of 68%);
+   measured again on PAL and checked on NTSC (it runs, with the limits below)
 
 ## Build and run
 
@@ -36,8 +36,8 @@ see [docs/editor.md](docs/editor.md)).
 .\tests\cartridge.ps1     # the same on an EasyFlash cartridge (after editor_roundtrip.ps1)
 .\tests\sfx.ps1           # the sound effects, recorded from VICE: each heard, at its pitch
 .\tests\music.ps1         # the music, recorded from VICE: the title's chords, the game's first notes
-.\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites
-.\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work
+.\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC)
+.\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work (-Ntsc too)
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
 .\tests\colourmix.ps1 -Run  # test screen for flicker and PAL line colour mixing
 .\tests\peek.ps1 -Labels px,py   # print engine variables from a running build
@@ -89,6 +89,9 @@ never needs the engine rebuilt. The format is described in [docs/level-format.md
   * **up:** the bottom half is shifted bottom-up first (the beam is still in the border), then the
     top half is rewritten from the colour map ahead of the beam.
 * If the hidden screen is not ready, the camera holds on that axis for a frame instead of tearing.
+* Only screen rows 0-22 are kept up to date (`SCR_ROWS` = 23): rows 23-24 are always under the
+  status strip, so screen preparation and colour shifting skip them (about 8% less scrolling work),
+  and the camera can go two rows lower, so the whole map can be seen.
 
 **Player**
 * 12x20 hitbox with 1/256-pixel positions. Moves X then Y, and resolves each against the character map.
@@ -128,33 +131,48 @@ are the busiest, so enemy moves are held back from them and the next frame catch
   engine copies a due frame into the character set right after the flip, on frames without colour
   RAM work, so every copy on screen changes at once and the cost doesn't depend on how many there are.
 
-## Measured (VICE, PAL, autopilot run through the level with 9 enemies)
+## Measured
 
-* 20,374 frames: **18 missed frames** (0.09%). Respawns redraw the whole screen and are counted apart.
-* Worst frame: the logic ended 296 raster lines after the flip (a frame is 312).
-* Camera waits: 14.6% of frames (8.6% in phase 2). The enemies take CPU time from screen preparation,
-  so the camera more often holds one axis for a frame, mostly in diagonal moves. It catches up after.
-* No sprites had to be dropped. Colour RAM checked cell by cell: correct.
-* The autopilot isn't hurt by enemies, so it gets through the level; stomps and pit deaths still count.
+`tests\measure.ps1`: the autopilot runs through the test level (9 enemies, spinning coins, the test
+tune and the sound effects) for 25 seconds in VICE at warp speed. Respawns redraw the whole screen and
+are counted apart. The autopilot isn't hurt by enemies, so it gets through the level; stomps and pit
+deaths still count.
+
+| | PAL | NTSC |
+|---|---|---|
+| Frames run | 12,084 | 13,443 |
+| Missed frames | **1** | 359 (2.7%) |
+| Camera waits (the camera holds one axis for a frame) | 12.2% | 30.8% |
+| Latest end of the game logic, raster lines after the flip | 303 of 312 | 262 of 263 |
+| Sprites dropped | 0 | 0 |
+| Moves up where colour RAM fell behind the beam | 0 | 345 (nearly all of them) |
+
+* Colour RAM checked cell by cell (`tests\check_colour.ps1`): correct.
+* The test tune takes about 7 raster lines a frame on average, 17 at most; a sound effect about 1.5.
+* Camera waits come from screen preparation running out of time, mostly in diagonal moves; the
+  camera catches up after.
+
+**NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and
+less time in the bottom border before the beam reaches the top of the screen. The engine tells PAL and
+NTSC apart at start-up (`ntsc` in `src/main.s`). On NTSC the game runs and looks right, and the music
+and sound effects keep their PAL speed (every sixth frame they are left out), but:
+* the game itself runs a fifth faster (its physics and timers count frames);
+* 2.7% of frames are missed (the screen stands still for a frame);
+* when the camera moves up, the rows rewritten from the colour map can't stay ahead of the beam, so for
+  one frame some rows in the top half show the colours of the row above.
+
 ## Known limits / next optimisations
 
-* Frames that move the camera up are near the limit (about 11,000 cycles of colour work).
-* Camera waits could be reduced further with a faster screen preparation, for example an unrolled
-  char shift like the colour one.
-* The flat maps limit levels to 256 characters wide and 8 KB each. Larger levels will stream from tiles.
-* PAL only so far. NTSC has fewer cycles per frame and needs its own timing check.
-* Placeholder art. The `?` blocks are solid but don't react yet.
-* Camera waits went up with the enemies. The next gain is a faster screen preparation (generated copy
-  code, which needs memory to be rearranged).
+* Proper NTSC support: colour RAM work split around the flip (rows the beam has already passed in the
+  old frame updated before the flip, the rest after it), and the physics and timers scaled to 60 frames
+  a second.
+* Frames that move the camera up are near the limit on PAL (about 11,000 cycles of colour work).
+* Camera waits: the next gain is a faster screen preparation (generated copy code, which needs memory
+  to be rearranged).
+* The flat maps limit levels to 256 characters wide and 8 KB each; maps are 80 x 25 tiles. Larger
+  levels will stream from tiles.
 * A sprite only partly above the status strip isn't shown (it pops in/out at the strip edge, like
   at the sides).
-* Only screen rows 0-22 are kept up to date (`SCR_ROWS` = 23): rows 23-24 are always under the
-  status strip, so screen preparation and colour shifting skip them (about 8% less scrolling work),
-  and the camera can go two rows lower, so the whole map can be seen.
-* After the black status strip, the mid-screen culling fix and skipping the hidden rows: a 25-second
-  run gave 1 missed frame in 10,590 (11 before skipping the rows), worst logic frame 299 lines (307
-  before), no sprites dropped, colour RAM correct. Camera waits 11.9%: the autopilot route now
-  scrolls further down, so this isn't directly comparable. The status IRQ waits about 1.5 lines to
-  time the blanking.
-* With the spinning coins (animated characters): 1 missed frame in 10,805, worst logic frame 302 lines.
-* Enemies far from the screen are frozen, not simulated. No game over yet: lives go back to 3.
+* Enemies far from the screen are frozen, not simulated.
+* Placeholder art. The `?` blocks are solid but don't react yet.
+* A packed game takes 1.2 s to unpack (a fast loader would make that the longer part of starting it).

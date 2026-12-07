@@ -1,6 +1,6 @@
 # Run the autopilot debug build in VICE (warp speed) and report the frame counters.
-#   .\tests\measure.ps1 [-Seconds 25]
-param([int]$Seconds = 25)
+#   .\tests\measure.ps1 [-Seconds 25] [-Ntsc]
+param([int]$Seconds = 25, [switch]$Ntsc)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 & "$root\build.ps1" -Auto -Debug
@@ -10,7 +10,7 @@ $addr = (Select-String -Path "$root\build\engine.lbl" -Pattern '\.dbg_frames$').
 $start = [Convert]::ToInt32($addr, 16)
 $vice = Get-ChildItem "$root\tools\vice" -Recurse -Filter x64sc.exe | Select-Object -First 1
 $p = Start-Process $vice.FullName -PassThru -WindowStyle Minimized -ArgumentList @(
-    '-default', '-pal', '-warp', '-sounddev', 'dummy', '-autostartprgmode', '1',
+    '-default', $(if ($Ntsc) { '-ntsc' } else { '-pal' }), '-warp', '-sounddev', 'dummy', '-autostartprgmode', '1',
     '-autostart', "`"$root\build\engine.prg`"",
     '-remotemonitor', '-remotemonitoraddress', 'ip4://127.0.0.1:6510')
 try {
@@ -18,7 +18,7 @@ try {
     $c = New-Object System.Net.Sockets.TcpClient('127.0.0.1', 6510)
     $s = $c.GetStream()
     $w = New-Object System.IO.StreamWriter($s); $w.AutoFlush = $true
-    $w.WriteLine(('m ${0:x4} ${1:x4}' -f $start, ($start + 17)))
+    $w.WriteLine(('m ${0:x4} ${1:x4}' -f $start, ($start + 19)))
     Start-Sleep 1
     $buf = New-Object byte[] 4096
     $text = [Text.Encoding]::ASCII.GetString($buf, 0, $s.Read($buf, 0, 4096))
@@ -32,7 +32,7 @@ $hex = @()
 foreach ($m in ([regex]'>C:[0-9a-fA-F]{4}((?:\s+[0-9a-fA-F]{2})+)').Matches($text)) {
     $hex += $m.Groups[1].Value.Trim() -split '\s+' | ForEach-Object { [Convert]::ToInt32($_, 16) }
 }
-if ($hex.Count -lt 18) { "Could not read the monitor output:"; $text; exit 1 }
+if ($hex.Count -lt 20) { "Could not read the monitor output:"; $text; exit 1 }
 $frames = $hex[0] + 256 * $hex[1]; $missed = $hex[2] + 256 * $hex[3]; $waits = $hex[4] + 256 * $hex[5]
 $resets = $hex[6] + 256 * $hex[7]
 "frames run:          $frames  (wraps at 65536)"
@@ -41,5 +41,6 @@ $resets = $hex[6] + 256 * $hex[7]
 "  wait reasons:      diagonal remainder $($hex[8] + 256 * $hex[9]), prep unfinished $($hex[10] + 256 * $hex[11]), prepared the wrong step $($hex[12] + 256 * $hex[13])"
 "respawns:            $resets  (each one redraws the whole screen; frames missed doing that are not counted above)"
 $tmax = $hex[14] + 256 * $hex[15]; $drops = $hex[16] + 256 * $hex[17]
-"logic time (max):    $tmax raster lines after the flip (one frame = 312)"
+"logic time (max):    $tmax raster lines after the flip (one frame = $(if ($Ntsc) { 263 } else { 312 }))"
 "sprites dropped:     $drops"
+"up moves late:      $($hex[18] + 256 * $hex[19])  (moving up: frames whose last rewritten row came after the beam read it)"

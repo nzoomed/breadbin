@@ -22,6 +22,7 @@ g_mplay         = GAME_VARS + 12 ; high byte of play 0: no tune
 .pushseg
 .segment "BSS"
 m_on:       .res 1              ; a song is playing
+m_skip:     .res 1              ; NTSC: frames until one is left out
 .popseg
 
 ; From level_init: if the level holds a tune, copy it into place.
@@ -128,9 +129,18 @@ music_stop:
         sta $d418
         rts
 
-; Once a frame, from the main loop: the music, then the sound effects.
+; Once a frame, from the main loop: the music, then the sound effects. On
+; NTSC (60 frames a second) every sixth frame is left out, so tunes and
+; effects keep the speed they have on PAL.
 music_frame:
-        lda m_on
+        lda ntsc
+        beq @on
+        dec m_skip
+        bpl @on
+        lda #5
+        sta m_skip
+        rts
+@on:    lda m_on
         beq :+
         jsr @play
 :       jmp sfx_update

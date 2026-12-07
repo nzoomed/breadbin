@@ -1,16 +1,16 @@
 # Run the autopilot debug build and print when the game logic finished each
 # frame (raster lines after the flip), split into frames with and without
-# colour RAM work. A frame has 312 lines; the logic must end before the next
+# colour RAM work. A frame has 312 lines (NTSC: 263); the logic must end before the next
 # flip, and screen preparation gets what is left.
-#   .\tests\histogram.ps1 [-Seconds 25]
-param([int]$Seconds = 25)
+#   .\tests\histogram.ps1 [-Seconds 25] [-Ntsc]
+param([int]$Seconds = 25, [switch]$Ntsc)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 & "$root\build.ps1" -Auto -Debug
 if ($LASTEXITCODE) { exit 1 }
 $vice = Get-ChildItem "$root\tools\vice" -Recurse -Filter x64sc.exe | Select-Object -First 1
 $p = Start-Process $vice.FullName -PassThru -WindowStyle Minimized -ArgumentList @(
-    '-default', '-pal', '-warp', '-sounddev', 'dummy', '-autostartprgmode', '1',
+    '-default', $(if ($Ntsc) { '-ntsc' } else { '-pal' }), '-warp', '-sounddev', 'dummy', '-autostartprgmode', '1',
     '-autostart', "`"$root\build\engine.prg`"",
     '-remotemonitor', '-remotemonitoraddress', 'ip4://127.0.0.1:6510')
 try {
