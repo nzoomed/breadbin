@@ -1,4 +1,4 @@
-// settingseditor.js - the Settings view: player physics, enemy types, coins.
+// settingseditor.js - the Settings view: player physics, enemy types, coins, sound effects.
 var SettingsEditor = (function () {
     'use strict';
     var $ = function (id) { return document.getElementById(id); };
@@ -260,11 +260,120 @@ var SettingsEditor = (function () {
         ctx.putImageData(img, 0, 0);
     }
 
+    // ---- sound effects -------------------------------------------------------------
+    // pos: slider position <-> value (the pitch slider is logarithmic, like notes)
+    var PITCH_LOG = Math.log(1024);
+    var SFX_SLIDERS = [
+        { key: 'pitch', label: 'Pitch', min: 0, max: 1000, step: 1,
+          pos: function (v) { return Math.round(1000 * Math.log(Math.max(64, v) / 64) / PITCH_LOG); },
+          val: function (x) { return Math.min(65535, Math.round(64 * Math.exp(x / 1000 * PITCH_LOG))); } },
+        { key: 'slide', label: 'Slide', min: -1024, max: 1024, step: 8 },
+        { key: 'length', label: 'Note held', min: 1, max: 100, step: 1 },
+        { key: 'attack', label: 'Attack', min: 0, max: 15, step: 1 },
+        { key: 'decay', label: 'Decay', min: 0, max: 15, step: 1 },
+        { key: 'sustain', label: 'Sustain', min: 0, max: 15, step: 1 },
+        { key: 'release', label: 'Release', min: 0, max: 15, step: 1 },
+        { key: 'pulse', label: 'Pulse width', min: 8, max: 248, step: 8 },
+        { key: 'stepAt', label: 'Second note', min: 0, max: 60, step: 1 },
+        { key: 'step', label: 'Second note pitch', min: -16384, max: 16384, step: 64 }
+    ];
+    var openSfx = {};
+    function showSounds() {
+        var box = $('sfx-cards');
+        box.innerHTML = '';
+        SoundOps.EVENTS.forEach(function (ev, e) {
+            var s = p.sounds[e], card = document.createElement('div');
+            card.className = 'sfx-card';
+            var head = document.createElement('div');
+            head.className = 'sfx-head';
+            var name = document.createElement('b');
+            name.textContent = ev.name;
+            head.appendChild(name);
+            var sel = document.createElement('select');
+            sel.title = 'Pick a ready-made sound';
+            var cur = SoundOps.presetOf(e, s);
+            SoundOps.PRESETS[e].forEach(function (pr, i) {
+                var o = document.createElement('option');
+                o.value = i; o.textContent = pr.name;
+                sel.appendChild(o);
+            });
+            if (cur === -1) {
+                var oc = document.createElement('option');
+                oc.value = -1; oc.textContent = 'Your own'; oc.disabled = true;
+                sel.appendChild(oc);
+            }
+            var off = document.createElement('option');
+            off.value = -2; off.textContent = 'No sound';
+            sel.appendChild(off);
+            sel.value = cur;
+            sel.onchange = function () {
+                var i = +sel.value;
+                commit(i === -2 ? 'Turn off the ' + ev.name.toLowerCase() + ' sound' : 'Use the ' + SoundOps.PRESETS[e][i].name.toLowerCase() + ' sound',
+                    function () { if (i === -2) SoundOps.setOff(p, e); else SoundOps.applyPreset(p, e, i); }, 'settings');
+                if (i !== -2) SoundOps.play(p.sounds[e]);
+            };
+            head.appendChild(sel);
+            var play = document.createElement('button');
+            play.innerHTML = '&#9654;';
+            play.title = 'Listen (an imitation of the C64’s sound chip; VICE plays the real thing)';
+            play.disabled = !s.wave;
+            play.onclick = function () { SoundOps.play(p.sounds[e]); };
+            head.appendChild(play);
+            card.appendChild(head);
+
+            var det = document.createElement('details');
+            det.open = !!openSfx[e];
+            det.ontoggle = function () { openSfx[e] = det.open; };
+            det.innerHTML = '<summary>Adjust</summary>';
+            var sl = document.createElement('div');
+            sl.className = 'sliders';
+            var wrow = document.createElement('div');
+            wrow.className = 'slider';
+            wrow.innerHTML = '<label>Waveform</label>';
+            var wsel = document.createElement('select');
+            SoundOps.WAVES.forEach(function (w) {
+                var o = document.createElement('option');
+                o.value = w[0]; o.textContent = w[1];
+                wsel.appendChild(o);
+            });
+            wsel.value = s.wave;
+            wsel.onchange = function () {
+                commit('Change the ' + ev.name.toLowerCase() + ' sound', function () { p.sounds[e].wave = +wsel.value; }, 'settings');
+                SoundOps.play(p.sounds[e]);
+            };
+            wrow.appendChild(wsel);
+            sl.appendChild(wrow);
+            SFX_SLIDERS.forEach(function (d) {
+                if (d.key === 'pulse' && s.wave !== 64) return;
+                if (d.key === 'step' && !s.stepAt) return;
+                var row = document.createElement('div');
+                row.className = 'slider';
+                row.innerHTML = '<label>' + d.label + '</label><input type="range" min="' + d.min + '" max="' + d.max + '" step="' + d.step +
+                    '"><span></span><div class="desc"></div>';
+                var inp = row.querySelector('input'), desc = row.querySelector('.desc');
+                function val() { return d.val ? d.val(+inp.value) : +inp.value; }
+                inp.value = d.pos ? d.pos(s[d.key]) : s[d.key];
+                desc.textContent = SoundOps.describe[d.key](s[d.key]);
+                inp.oninput = function () { desc.textContent = SoundOps.describe[d.key](val()); };
+                inp.onchange = function () {
+                    var v = val();
+                    commit('Change the ' + ev.name.toLowerCase() + ' sound', function () { p.sounds[e][d.key] = v; }, 'settings');
+                    SoundOps.play(p.sounds[e]);
+                };
+                sl.appendChild(row);
+            });
+            det.appendChild(sl);
+            card.appendChild(det);
+            box.appendChild(card);
+        });
+    }
+
     function refresh() {
         if (!p || !visible()) return;
         showPhysics(p.physics);
         showEnemies();
         showCoins();
+        showSounds();
     }
 
     return { init: init, load: load, refresh: refresh, key: function () { return false; } };

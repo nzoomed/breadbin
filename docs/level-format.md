@@ -1,4 +1,4 @@
-# Level block format (version 2)
+# Level block format (version 3)
 
 A level is one block of bytes. The game file is the engine with the level block appended:
 
@@ -14,12 +14,12 @@ prebuilt engine and append its level block. The engine and the level together mu
 All 16-bit values are little-endian. Offsets are counted from the start of the block.
 The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is a complete example.
 
-## Header (66 bytes)
+## Header (68 bytes)
 
 | Offset | Size | Meaning |
 |---|---|---|
 | 0 | 3 | `"LVL"` |
-| 3 | 1 | format version, 2 |
+| 3 | 1 | format version, 3 |
 | 4 | 1 | border colour |
 | 5 | 1 | background colour (`$D021`, character bit pair 00) |
 | 6 | 1 | shared multicolour 1 (`$D022`, bit pair 01) |
@@ -46,7 +46,31 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 34 | 2 | offset of the enemy sprite frames |
 | 36 | 2 | offset of the squashed-enemy sprite frame |
 | 38 | 2 | offset of the physics block |
-LVL` and version 1, the engine stops with a red border."LVL"` and version 1, the engine stops with a red border.
+| 40 | 2 | offset of the animated characters, or 0 for none |
+| 42 | 1 | this level's number in the game, 1-99 |
+| 43 | 1 | the number of levels in the game, 1-99 |
+| 44 | 1 | flags: 1 = start playing at once, without the title screen (the editor's Play) |
+| 45 | 21 | the game's name for the title screen, as status-bar glyph codes (below) |
+| 66 | 2 | offset of the sound effects, or 0 for none |
+
+If the block doesn't start with `"LVL"` and version 3, the engine stops with a red border.
+Version 1 was the same without bytes 42-67 (a game of one level, no title, no sounds), and version 2
+without bytes 66-67 (no sounds). The editor still reads both, giving them its first sound presets,
+and writes version 3.
+
+**Glyph codes** (the status bar's font, `src/font.inc`): 0-9 the digits, 10 a heart, 11 a coin,
+12 a space, 13-38 A-Z, 39 `!`, 40 `.`, 41 `-`. In assembler the `GTEXT` macro makes them from text.
+
+## Games of several levels
+
+The game file holds level 1 (its header says how many levels there are). Every level, the first
+included, is also on the disk as a file of its own named `LEVEL 01`, `LEVEL 02`, ...: a .prg of the
+level block that loads where the game file's block starts (`level_data`, straight after the engine).
+When a level is finished the engine loads the next one with the KERNAL from the drive the game was
+loaded from (it tries 3 times; then the border turns red and fire tries again), and after the last
+one it loads level 1 for the title screen. A game of one level never touches the disk.
+
+What survives from level to level (lives, coins, score, which level, the drive) is kept at `$7E00`.
 
 ## Sections
 
@@ -115,6 +139,27 @@ border, on frames without colour RAM work, so a frame can show up to a frame or 
 Frame 0 should match the characters in the character set, which are shown until the first change.
 The test level spins its coins: characters 11-14, 4 frames, a new one every 6 game frames.
 
-## Not in version 1 yet
+**Sound effects** (version 3): a count byte (0-8), then one effect of 12 bytes for each game event,
+in this order: jump, coin, stomp, losing a life, level complete, game over. The engine
+(`src/sfx.inc`) plays them on SID voice 3, one at a time: a new effect replaces the one playing
+unless that one comes later in the list and its note is still held.
 
-The status panel, music, several levels per game, and maps of other sizes.
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 1 | waveform: `$10` triangle, `$20` sawtooth, `$40` pulse, `$80` noise; 0 = no sound for this event |
+| 1 | 1 | SID attack/decay |
+| 2 | 1 | SID sustain/release |
+| 3 | 2 | the starting pitch, a SID frequency value (PAL: Hz x 17.03) |
+| 5 | 2 | signed: added to the pitch every frame (the pitch stops at the top and the bottom) |
+| 7 | 1 | pulse width / 16 (128 = a square wave) |
+| 8 | 1 | frames the note is held, 1-205; then the release |
+| 9 | 1 | the frame at which the pitch steps once, 0 = never |
+| 10 | 2 | signed: the step |
+
+Each effect starts with a frame of silence with the envelope at zero (a hard restart), so it always
+gets its full attack. The player runs once a frame from the status-bar interrupt, about 1.5 raster
+lines while an effect sounds.
+
+## Not in the format yet
+
+Music, and maps of other sizes.

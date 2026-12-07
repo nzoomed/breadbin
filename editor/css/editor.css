@@ -186,6 +186,17 @@ footer.ok { color: #8bd49b; }
 .et-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
 .et-sprite { width: 48px; height: 42px; image-rendering: pixelated; background: #1e1f22; border-radius: 4px; }
 .et-remove { margin-left: auto; font-size: 12px; padding: 3px 8px; }
+.sfx-cards { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.sfx-card { padding: 8px 10px; background: #25262a; border: 1px solid #3a3c42; border-radius: 6px; }
+.sfx-head { display: grid; grid-template-columns: 120px 1fr auto; gap: 8px; align-items: center; }
+.sfx-head select { padding: 3px 4px; background: #1e1f22; border: 1px solid #45474e; border-radius: 4px; min-width: 0; }
+.sfx-head option, .sfx-card .slider select option { color: #000; }
+.sfx-card details { margin-top: 6px; }
+.sfx-card summary { cursor: pointer; color: #9a9ca3; font-size: 12px; }
+.sfx-card .sliders { margin-top: 6px; }
+.sfx-card .slider { grid-template-columns: 110px 1fr 0; }
+.sfx-card .slider select { padding: 3px 4px; background: #1e1f22; border: 1px solid #45474e; border-radius: 4px; }
+.sfx-card .slider .desc { grid-column: 2 / 3; }
 .et-field { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 8px; font-size: 13px; }
 .et-field select, .et-field input { width: 100%; min-width: 0; }
 .et-field select.swatch { padding-left: 26px; background: #1e1f22 no-repeat 6px center / 14px 14px; }

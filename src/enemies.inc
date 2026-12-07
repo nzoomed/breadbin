@@ -690,6 +690,8 @@ enemy_touch:
         cmp #STOMP_DEPTH
         bcs @hurt
         ; stomp
+        lda #SFX_STOMP
+        jsr sfx_play            ; (keeps X)
         lda #2
         sta e_state,x
         lda #SQUASH_FRAMES / 2

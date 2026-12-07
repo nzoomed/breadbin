@@ -19,6 +19,7 @@
 //   physics: {accel, friction, maxRun, gravity, jumpVel, jumpCut, maxFall,
 //             stompBounce, coyote, jumpBuffer}
 //   anims: [{firstChar, numChars, delay, frames: [hex, ...]}, ...]
+//   sounds: [{wave, attack, ...}, ...]       one per event (sounds.js)
 var LevelIO = (function () {
     'use strict';
 
@@ -40,12 +41,12 @@ var LevelIO = (function () {
     // ---- level block -> project -------------------------------------------
     function importLevel(bytes, name) {
         var b = bytes;
-        if (b.length < LF.V1_HEADER_SIZE || b[0] !== 0x4c || b[1] !== 0x56 || b[2] !== 0x4c)
+        if (b.length < LF.HEADER_SIZES[1] || b[0] !== 0x4c || b[1] !== 0x56 || b[2] !== 0x4c)
             throw new Error('This is not a level block: it should start with "LVL".');
         var ver = b[LF.VER];
-        if (ver !== 1 && ver !== LF.VERSION)
-            throw new Error('This level block is format version ' + ver + '; the editor reads versions 1 and ' + LF.VERSION + '.');
-        var headerSize = ver === 1 ? LF.V1_HEADER_SIZE : LF.HEADER_SIZE;
+        var headerSize = LF.HEADER_SIZES[ver];
+        if (!headerSize)
+            throw new Error('This level block is format version ' + ver + '; the editor reads versions 1 to ' + LF.VERSION + '.');
         if (b.length < headerSize) throw new Error('The level block is cut short.');
 
         function section(ofsField, length, what) {
@@ -74,7 +75,8 @@ var LevelIO = (function () {
             map: { width: w, height: h, rows: [] },
             objects: [], enemyTypes: [],
             sprites: { player: [], enemies: [], squash: '' },
-            physics: {}, anims: []
+            physics: {}, anims: [],
+            sounds: SoundOps.defaults()     // (version 3 blocks have their own: below)
         };
 
         var o = section(LF.OFS_CHARS, nChars * 8, 'character');
@@ -150,6 +152,12 @@ var LevelIO = (function () {
                 }
                 p.anims.push(a);
             }
+        }
+        o = ver >= 3 ? u16(b, LF.OFS_SOUNDS) : 0;
+        if (o) {
+            var n = b[o];
+            if (o + 1 + n * LF.SOUND_SIZE > b.length) throw new Error('The sound effects are cut short.');
+            for (i = 0; i < n && i < p.sounds.length; i++) p.sounds[i] = SoundOps.fromBytes(b, o + 1 + i * LF.SOUND_SIZE);
         }
         return p;
     }
@@ -229,6 +237,7 @@ var LevelIO = (function () {
 
         if (p.levels && (p.levels.length < 1 || p.levels.length > LF.MAX_LEVELS))
             err('A game has 1 to ' + LF.MAX_LEVELS + ' levels; this one has ' + p.levels.length + '.');
+        SoundOps.check(p, err);
         if (p.anims.length > LF.MAX_ANIMS) err('At most ' + LF.MAX_ANIMS + ' animations; the level has ' + p.anims.length + '.');
         p.anims.forEach(function (a, i) {
             var n = 'Animation ' + (i + 1);
@@ -326,6 +335,10 @@ var LevelIO = (function () {
         p.objects.forEach(function (ob) { out.push(ob.type, ob.x, ob.y); });
         out.push(0xff);
         ofs(LF.OFS_OBJECTS, o);
+
+        o = put([p.sounds.length]);
+        p.sounds.forEach(function (s) { put(SoundOps.toBytes(s)); });
+        ofs(LF.OFS_SOUNDS, o);
 
         return new Uint8Array(out);
     }

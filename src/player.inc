@@ -130,6 +130,8 @@ player_update:
         sta jump_buf
         sta coyote
         sta on_ground
+        lda #SFX_JUMP
+        jsr sfx_play
 @nojump:
         ; --- releasing jump early makes a shorter jump
         lda jump_now
@@ -266,6 +268,8 @@ player_update:
 
 ; ---------------------------------------------------------------------------
 respawn:
+        lda #SFX_HURT
+        jsr sfx_play
         sed
         lda lives
         sec
@@ -627,6 +631,8 @@ collect_coin:
         adc #1
         sta coins
         cld
+        lda #SFX_COIN
+        jsr sfx_play
         lda #$10
         jmp add_score
 

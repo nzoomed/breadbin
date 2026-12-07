@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; levels/test/level.s - the hand-made test level as a level block (format 2)
+; levels/test/level.s - the hand-made test level as a level block (format 3)
 ;
 ; Until the editor exists this file is how a level is written by hand.
 ; Build: assembled and linked on its own (levels/level.cfg) into
@@ -39,6 +39,7 @@ start:
         .byte 1, 1              ; level 1 of a game of 1
         .byte 0                 ; flags: the title screen first
         GTEXT "  ENGINE TEST LEVEL  "
+        .word sounds - start
         .assert * - start = LF_HEADER_SIZE, error, "header size does not match the format"
 
 ; --- player physics (velocities in 1/256 pixel per frame) -----------------
@@ -569,3 +570,21 @@ level_objects:
         .byte 0, 66, 19
         .byte 2, 73, 16
         .byte $ff
+
+; Sound effects (src/sfx.inc), one per event in SFX_* order. Pitch values are
+; SID frequencies (PAL: Hz x 17.03); a slide is added every frame.
+;              wave  AD   SR   pitch   slide   pulse len step at, by
+.macro SFX w, ad, sr, f, sl, pw, ln, sa, st
+        .byte w, ad, sr
+        .word f, (sl) & $ffff
+        .byte pw, ln, sa
+        .word (st) & $ffff
+.endmacro
+sounds:
+        .byte SFX_EVENTS
+        SFX $40, $09, $00, $1a90,  $00c0, $80,  8,  0, 0         ; jump: a quick rising blip
+        SFX $40, $08, $00, $41be,  0,      $20, 12,  4, $1606     ; coin: two bright notes (B, then E)
+        SFX $40, $06, $00, $2000,  -$180, $80,  6,  0, 0         ; stomp: a short falling thump
+        SFX $20, $0a, $00, $1800,  -$60,  $80, 20,  8, $0800    ; hurt: a falling buzz
+        SFX $10, $08, $a8, $22cf,  0,      $80, 30, 10, $1158     ; goal: C, then G
+        SFX $10, $0a, $a9, $1800,  -$20,  $80, 60,  0, 0         ; game over: a long slow fall

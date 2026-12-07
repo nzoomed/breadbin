@@ -19,6 +19,7 @@ var Levels = (function () {
             p.level = 0;
         }
         delete p.levelName;
+        if (!Array.isArray(p.sounds)) p.sounds = SoundOps.defaults();   // (projects from before sound effects)
         if (!(p.level >= 0 && p.level < p.levels.length)) p.level = 0;
         var L = p.levels[p.level];
         if (L.map) {                                    // from a file: take the current level out

@@ -1,9 +1,10 @@
-// format.js - the level block layout (format version 2).
+// format.js - the level block layout (format version 3).
 // Mirrors src/level_format.inc; docs/level-format.md describes it.
 var LF = {
-    VERSION: 2,
-    HEADER_SIZE: 66,
-    V1_HEADER_SIZE: 42,     // version 1 blocks (one level, no title) are still read
+    VERSION: 3,
+    HEADER_SIZE: 68,
+    // older blocks are still read: version 1 (one level, no title), 2 (no sounds)
+    HEADER_SIZES: { 1: 42, 2: 66, 3: 68 },
 
     // header offsets
     MAGIC: 0, VER: 3, BORDER: 4, BG: 5, MC1: 6, MC2: 7, SPR_MC1: 8, SPR_MC2: 9,
@@ -16,6 +17,10 @@ var LF = {
     LEVEL_NUM: 42, LEVEL_COUNT: 43, FLAGS: 44, TITLE: 45,
     TITLE_LEN: 21,
     FLAG_PLAY: 1,       // start playing at once, without the title screen (Play)
+    // version 3: sound effects (sounds.js)
+    OFS_SOUNDS: 66,
+    SOUND_SIZE: 12,
+    MAX_SOUNDS: 8,
 
     PHYSICS_SIZE: 18,
     // the 16-bit physics values, in block order

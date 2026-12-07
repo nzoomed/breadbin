@@ -186,6 +186,10 @@ level_done:
         lda #<msg_end
         ldy #>msg_end
         ldx #7                  ; yellow
+        pha
+        lda #SFX_GOAL           ; (both: the end too)
+        jsr sfx_play
+        pla
 @show:  jsr hud_message
         lda #WAIT_FRAMES
         sta st_timer
@@ -195,6 +199,8 @@ level_done:
 game_over:
         lda #GS_OVER
         sta gstate
+        lda #SFX_OVER
+        jsr sfx_play
         lda #<msg_over
         ldy #>msg_over
         ldx #10                 ; light red
@@ -224,6 +230,7 @@ goto_level:
         sta $d01a               ; no raster IRQs
         sta $d015               ; no sprites
         sta $d011               ; screen off: only the border shows while loading
+        sta $d412               ; and voice 3 (sound effects) quiet
         lda #$ff
         sta $d019
         lda g_level

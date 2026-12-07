@@ -136,6 +136,12 @@ per enemy type, and the squashed enemy shared by all types.
   speed, own colour, points for a stomp. **Add** copies the last type; **Remove** also removes its
   enemies from the map (after asking).
 * **Coins:** what a collected coin turns into (the top-left cell of a tile, usually the sky).
+* **Sound effects:** one for each moment of the game: jump, coin, stomp, losing a life, level complete,
+  game over. Pick one of three ready-made sounds for each (or none), press the play button to hear it,
+  and open **Adjust** to change it: waveform, pitch and how it slides, how long the note is held, the
+  envelope (attack, decay, sustain, release), pulse width, and a second note. Every change plays the
+  sound. The editor's sound imitates the C64's; VICE (Play) gives the real thing. The engine plays one
+  effect at a time on the third SID voice; a more important one (later in the list) isn't cut off.
 * Problems lists settings that won't play well: running or falling faster than the camera scrolls
   (4 pixels a frame), enemies faster than 2 pixels a frame, a short jump stronger than the full one.
 
@@ -155,6 +161,7 @@ per enemy type, and the squashed enemy shared by all types.
 | `editor/js/format.js` | the level block layout; mirrors `src/level_format.inc` |
 | `editor/js/levelio.js` | project <-> level block, the checks, building the game file |
 | `editor/js/project.js` | saving and opening project files |
+| `editor/js/sounds.js` | sound effects: presets, the bytes in a level block, the preview (an imitation SID) |
 | `editor/js/levels.js` | games of several levels: switching, adding, moving, the checks of every level |
 | `editor/js/render.js` | drawing characters, tiles, the map and sprites in C64 colours |
 | `editor/js/palette.js` | the 16 C64 colours (Colodore palette) |
@@ -188,7 +195,7 @@ works when opened from disk.
 ## Phase 6 plan: games
 
 1. Game flow and several levels: goal, level complete, game over, title screen, levels loaded from disk - **done**
-2. Sound effects
+2. Sound effects: a SID effects player, presets and sliders in Settings - **done**
 3. Music (an imported .sid)
 4. EasyFlash cartridge export
 5. A stronger packer (optional)
@@ -210,7 +217,8 @@ operations (pixels, flip, move, clear, frames exported to the right place) and s
 jump simulation against a hand calculation, presets, warnings, adding and removing enemy types) and disk images
 (the game reads back from the image; a 100000-byte file across many tracks; names; 13 files) and games of
 several levels (add, duplicate, switch, save and open, level numbers, move, delete, a level file's load
-address; a version 1 level block still reads) and packing (packed
+address; version 1 and 2 level blocks still read) and sound effects (every preset is valid and makes a
+sound, a changed sound reads back, a sound turned off is silent) and packing (packed
 and unpacked again in JS; empty, tiny, repetitive, far-copy and random inputs; the unpacker's
 parameters). Last, it writes `build\editor-edited.prg`:
 the test level edited by the editor's code (a brick wall above the start, an extra walker, blinking
@@ -240,3 +248,11 @@ The game around the levels, in VICE, driven through its monitor (`tests\vicemon.
 screen, fire, the goal (THE END), game over, and a game of two levels on a disk: level 1 complete,
 `LEVEL 02` loaded and finished, back to the title with `LEVEL 01` loaded again. `-TrueDrive` loads
 through an emulated 1541 instead of VICE's fast drive.
+
+```powershell
+.\tests\sfx.ps1
+```
+
+The sound effects, heard: VICE records its sound to `build\sfx-test.wav` while the test asks the engine
+for each of the test level's six effects in turn. Each must be heard, start at the pitch the level gives
+it, and, if it sustains, last as long as its note is held.

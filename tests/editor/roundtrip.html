@@ -12,6 +12,7 @@
 <script src="../../editor/js/palette.js"></script>
 <script src="../../editor/js/levelio.js"></script>
 <script src="../../editor/js/levels.js"></script>
+<script src="../../editor/js/sounds.js"></script>
 <script src="../../editor/js/project.js"></script>
 <script src="../../editor/js/render.js"></script>
 <script src="../../editor/js/mapops.js"></script>
@@ -370,6 +371,33 @@
         log(!bad.length, 'levels: add, duplicate, switch, save, number, move, delete', bad.join('; ') || '$' + at.toString(16));
     });
 
+    // Sound effects: every preset is valid and makes a sound; a change reads back
+    attempt('sounds', function () {
+        var q = Project.open(Project.save(p)), bad = [];
+        var d = JSON.stringify(q.sounds) === JSON.stringify(SoundOps.defaults());
+        if (!d) bad.push('the test level\'s sounds are not the first presets');
+        SoundOps.PRESETS.forEach(function (list, e) {
+            list.forEach(function (pr, i) {
+                SoundOps.applyPreset(q, e, i);
+                var errs = LevelIO.check(q).errors, pcm = SoundOps.render(q.sounds[e], 22050), peak = 0;
+                for (var k = 0; k < pcm.length; k++) peak = Math.max(peak, Math.abs(pcm[k]));
+                if (errs.length) bad.push(pr.name + ': ' + errs.join(', '));
+                if (peak < 0.05) bad.push(pr.name + ' is silent');
+                if (SoundOps.presetOf(e, q.sounds[e]) !== i) bad.push(pr.name + ' is not recognised');
+            });
+        });
+        SoundOps.setOff(q, 1);
+        q.sounds[3].slide = -1000; q.sounds[3].step = -300; q.sounds[3].stepAt = 7; q.sounds[3].pitch = 65000;
+        var back = LevelIO.importLevel(LevelIO.exportLevel(q));
+        if (JSON.stringify(back.sounds) !== JSON.stringify(q.sounds)) bad.push('sounds do not read back');
+        var pc = SoundOps.render(q.sounds[1]), silent = true;
+        for (var k = 0; k < pc.length; k++) if (pc[k]) silent = false;
+        if (!silent || SoundOps.presetOf(1, q.sounds[1]) !== -2) bad.push('a sound turned off still sounds');
+        q.sounds[0].length = 0;
+        if (!LevelIO.check(q).errors.length) bad.push('a note held 0 frames is not refused');
+        log(!bad.length, 'sound effects: presets, preview, read back, checks', bad.join('; ') || SoundOps.PRESETS.reduce(function (a, l) { return a + l.length; }, 0) + ' presets');
+    });
+
     // A version 1 level block (before games of several levels) still reads
     attempt('format version 1', function () {
         var b = Array.prototype.slice.call(level), v1 = b.slice(0, 42).concat(b.slice(LF.HEADER_SIZE)), d = LF.HEADER_SIZE - 42;
@@ -382,7 +410,16 @@
         var t = q.title;
         q.title = p.title;
         var e = same(LevelIO.exportLevel(q), level);
-        log(!e && t === LF.titleText('Old level'), 'a version 1 block reads, and exports as version 2', e || JSON.stringify(t));
+        log(!e && t === LF.titleText('Old level'), 'a version 1 block reads, and exports as version ' + LF.VERSION, e || JSON.stringify(t));
+        // version 2: a title, no sounds (the game gets the first presets)
+        var v2 = b.slice(0, 66).concat(b.slice(LF.HEADER_SIZE)), d2 = LF.HEADER_SIZE - 66;
+        v2[LF.VER] = 2;
+        for (o = LF.OFS_CHARS; o <= LF.OFS_ANIMS; o += 2) {
+            v = v2[o] + 256 * v2[o + 1];
+            if (v) { v -= d2; v2[o] = v & 255; v2[o + 1] = v >> 8; }
+        }
+        var e2 = same(LevelIO.exportLevel(LevelIO.importLevel(new Uint8Array(v2), 'Test level')), level);
+        log(!e2, 'a version 2 block reads, and exports as version ' + LF.VERSION, e2);
     });
 
     // Packing: what the packer makes unpacks to the same bytes (the 6502 unpacker is checked in VICE by the script).

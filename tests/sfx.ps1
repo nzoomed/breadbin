@@ -1,0 +1,77 @@
+# sfx.ps1 - the sound effects, heard: VICE records its sound to a WAV file
+# while the test asks the engine (on its title screen, where nothing else
+# makes a sound) for each of the test level's six effects in turn. Each must
+# be heard, start at the pitch the level gives it, and last about as long.
+# Run build.ps1 first (the normal build). Writes build\sfx-test.wav.
+param([int]$Port = 6508)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$build = Join-Path $root 'build'
+. (Join-Path $PSScriptRoot 'vicemon.ps1')
+
+$lbl = @{}
+foreach ($l in Get-Content (Join-Path $build 'engine.lbl')) {
+    $q = $l.Split(' '); if ($q.Count -ge 3) { $lbl[$q[2].TrimStart('.')] = [Convert]::ToInt32($q[1], 16) }
+}
+# the effects, as the game file holds them
+$prg = [IO.File]::ReadAllBytes((Join-Path $build 'engine.prg'))
+$lv = 2 + $lbl['level_data'] - 0x801
+$so = $lv + ($prg[$lv + 66] + 256 * $prg[$lv + 67])
+$count = $prg[$so]
+$names = 'jump', 'coin', 'stomp', 'hurt', 'goal', 'game over'
+
+$wav = Join-Path $build 'sfx-test.wav'
+Remove-Item $wav -ErrorAction SilentlyContinue
+$vm = Start-ViceMon "-sound -sounddev wav -soundarg `"$wav`" -soundrate 22050 -autostartprgmode 1 -autostart `"$build\engine.prg`"" $Port
+try {
+    if (-not (Wait-Mem $vm $lbl['gstate'] 1 30)) { throw 'the title screen did not come' }
+    $t0 = Get-Date
+    $asked = @()
+    for ($e = 0; $e -lt $count; $e++) {
+        Start-Sleep -Milliseconds 1500
+        $asked += ((Get-Date) - $t0).TotalSeconds
+        Set-Mem $vm $lbl['sfx_req'] ([byte[]]($e + 1))
+    }
+    Start-Sleep -Milliseconds 2000
+} finally { Stop-ViceMon $vm }
+
+# the sounds in the recording: 20 ms windows, loud or quiet
+$b = [IO.File]::ReadAllBytes($wav)
+$rate = [BitConverter]::ToInt32($b, 24); $win = [int]($rate / 50)
+$n = [math]::Floor(($b.Length - 44) / 2 / $win)
+$sounds = @(); $on = $false
+for ($w = 0; $w -lt $n; $w++) {
+    $sum = 0.0; $zc = 0; $prev = 0
+    for ($i = 0; $i -lt $win; $i++) {
+        $v = [BitConverter]::ToInt16($b, 44 + ($w * $win + $i) * 2)
+        $sum += $v * $v
+        if (($v -ge 0) -ne ($prev -ge 0)) { $zc++ }
+        $prev = $v
+    }
+    $loud = [math]::Sqrt($sum / $win) -gt 250
+    if ($loud -and -not $on) { $on = $true; $start = $w; $hz = 0 }
+    if ($on -and $w -eq $start + 1) { $hz = $zc * 25 }          # pitch in the first whole window
+    # (VICE sometimes pops as it starts, before the C64 runs: anything in the first half second is ignored)
+    if (-not $loud -and $on) { $on = $false; if ($w - $start -gt 1 -and $start -ge 25) { $sounds += @{ at = $start; frames = $w - $start; hz = $hz } } }
+}
+
+$fail = 0
+"$($sounds.Count) sounds heard for $count asked for"
+if ($sounds.Count -ne $count) { $fail++ }
+for ($e = 0; $e -lt [math]::Min($count, $sounds.Count); $e++) {
+    $o = $so + 1 + $e * 12
+    $wave = $prg[$o]; $pitch = $prg[$o + 3] + 256 * $prg[$o + 4]; $slide = $prg[$o + 5] + 256 * $prg[$o + 6]
+    if ($slide -ge 32768) { $slide -= 65536 }
+    $len = $prg[$o + 8]
+    $want = ($pitch + $slide) * 985248 / 16777216                 # (in the first whole window the pitch has slid once)
+    $s = $sounds[$e]
+    $pitchOk = $wave -band 128 -or [math]::Abs($s.hz - $want) -le [math]::Max(60, $want * 0.2)
+    # a sound that sustains is heard while held; one without sustain fades during its decay
+    $lenOk = if ($prg[$o + 2] -shr 4) { $s.frames -ge $len - 1 } else { $s.frames -ge 3 }
+    $ok = $pitchOk -and $lenOk
+    if (-not $ok) { $fail++ }
+    "{0} {1,-10} heard for {2,3} frames (held {3}), pitch {4,5} Hz{5}" -f $(if ($ok) { 'ok  ' } else { 'FAIL' }), $names[$e], $s.frames, $len, $s.hz,
+        $(if ($wave -band 128) { ' (noise)' } else { " (wanted about {0:n0})" -f $want })
+}
+if ($fail) { "$fail check(s) failed"; exit 1 }
+'all sound effect checks passed'

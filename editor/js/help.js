@@ -68,6 +68,9 @@ var Help = (function () {
         '<h2>Settings</h2>',
         '<p>Move the sliders and watch the jump picture: it shows exactly how high and far the player can jump.',
         'Not sure? Pick a preset under <b>Start from</b> and adjust from there.</p>',
+        '<p><b>Sound effects:</b> pick a sound for each moment of the game (jump, coin, stomp, losing a life, level complete,',
+        'game over), press &#9654; to hear it, and open <b>Adjust</b> to change it. The editor imitates the C64’s sound chip;',
+        'Play in VICE gives the real sound.</p>',
 
         '<h2>Keys everywhere</h2>',
         '<table>',

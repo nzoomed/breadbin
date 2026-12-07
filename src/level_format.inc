@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; level_format.inc - layout of a level block (format version 2)
+; level_format.inc - layout of a level block (format version 3)
 ;
 ; A level is one block of bytes. The game file is the engine followed directly
 ; by a level block, so a new level never needs the engine to be rebuilt:
@@ -8,7 +8,7 @@
 ; of the block; all 16-bit values are little-endian. See docs/level-format.md.
 ; ---------------------------------------------------------------------------
 
-LF_VERSION      = 2
+LF_VERSION      = 3
 
 ; header
 LF_MAGIC        = 0     ; 3 bytes "LVL"
@@ -50,7 +50,9 @@ LF_LEVEL_NUM    = 42    ; this level's number in the game, 1-99
 LF_LEVEL_COUNT  = 43    ; levels in the game, 1-99 (level n is loaded from disk as "LEVEL nn")
 LF_FLAGS        = 44    ; LFF_* bits below
 LF_TITLE        = 45    ; the game's name for the title screen: TITLE_LEN glyph codes (font.inc)
-LF_HEADER_SIZE  = 66
+; version 3: sound effects
+LF_OFS_SOUNDS   = 66    ; -> sound effects (SF_* below); 0 = none
+LF_HEADER_SIZE  = 68
 
 LFF_PLAY        = 1     ; start playing at once, without the title screen (the editor's Play)
 TITLE_LEN       = 21
@@ -69,6 +71,30 @@ PH_JUMPBUF      = 17    ; 1 byte: frames a jump press is remembered before landi
 PH_SIZE         = 18
 
 MAX_ETYPES      = 4     ; enemy sprite memory holds 4 types x 2 frames (+ mirrored)
+
+; sound effects: a count byte (0-SFX_MAX), then that many effects of SF_SIZE
+; bytes, one for each event in SFX_* order (sfx.inc plays them on SID voice 3)
+SF_WAVE         = 0     ; SID control bits without the gate: $10 triangle, $20 saw,
+                        ; $40 pulse, $80 noise; 0 = no sound for this event
+SF_AD           = 1     ; SID attack/decay
+SF_SR           = 2     ; SID sustain/release
+SF_FREQ         = 3     ; 2 bytes: starting pitch (SID frequency value)
+SF_SLIDE        = 5     ; 2 bytes, signed: added to the pitch every frame
+SF_PULSE        = 7     ; pulse width / 16 (128 = square)
+SF_LEN          = 8     ; frames the note is held, 1-205; then it fades (release)
+SF_STEP_AT      = 9     ; the frame the pitch steps (0 = never) ...
+SF_STEP         = 10    ; 2 bytes, signed: ... by this much
+SF_SIZE         = 12
+SFX_MAX         = 8
+
+; events, least important first (a more important one isn't cut off)
+SFX_JUMP        = 0
+SFX_COIN        = 1
+SFX_STOMP       = 2
+SFX_HURT        = 3
+SFX_GOAL        = 4
+SFX_OVER        = 5
+SFX_EVENTS      = 6
 
 ; animated characters: a count byte (0-MAX_ANIMS), then for each animation
 ; a 4-byte entry followed by its frames: NUM_FRAMES x NUM_CHARS x 8 bytes

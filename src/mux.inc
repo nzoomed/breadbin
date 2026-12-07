@@ -388,6 +388,7 @@ hud_body:
         sta $fffe
         lda #>flip_irq
         sta $ffff
+        jsr sfx_update          ; sound effects, once a frame (sfx.inc)
         jmp irq_ack
 
 sprmask: .byte $00, $01, $03, $07, $0f, $1f, $3f, $7f, $ff

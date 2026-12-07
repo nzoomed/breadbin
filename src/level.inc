@@ -150,6 +150,7 @@ level_init:
         LV_PTR LF_OFS_TILES, lv_tiles
         LV_PTR LF_OFS_MAP, lv_map
         LV_PTR LF_OFS_OBJECTS, lv_obj
+        jsr sfx_init            ; sound effects (sfx.inc)
         rts
 
 @bad:   lda #2                  ; not a level block (or a newer format): red border, stop

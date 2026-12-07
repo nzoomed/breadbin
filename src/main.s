@@ -1822,6 +1822,7 @@ init_charset:
 .include "level.inc"
 .include "anim.inc"
 .include "game.inc"
+.include "sfx.inc"
 
 ; ---------------------------------------------------------------------------
 .segment "RODATA"
