@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; levels/test/level.s - the hand-made test level as a level block (format 3)
+; levels/test/level.s - the hand-made test level as a level block (format 4)
 ;
 ; Until the editor exists this file is how a level is written by hand.
 ; Build: assembled and linked on its own (levels/level.cfg) into
@@ -40,6 +40,8 @@ start:
         .byte 0                 ; flags: the title screen first
         GTEXT "  ENGINE TEST LEVEL  "
         .word sounds - start
+        .word music - start
+        .byte 1, 2              ; songs: 1 in the level, 2 on the title screen
         .assert * - start = LF_HEADER_SIZE, error, "header size does not match the format"
 
 ; --- player physics (velocities in 1/256 pixel per frame) -----------------
@@ -588,3 +590,15 @@ sounds:
         SFX $20, $0a, $00, $1800,  -$60,  $80, 20,  8, $0800    ; hurt: a falling buzz
         SFX $10, $08, $a8, $22cf,  0,      $80, 30, 10, $1158     ; goal: C, then G
         SFX $10, $0a, $a9, $1800,  -$20,  $80, 60,  0, 0         ; game over: a long slow fall
+
+; --- music: the test tune (music/test-tune.s, built into build/test-tune.sid)
+; Only the game file's level holds the tune; the engine copies it to $5900.
+music:
+        .byte 2                 ; songs
+        .word MUSIC_ADDR        ; made for
+        .word MUSIC_ADDR        ; init (A = song - 1)
+        .word MUSIC_ADDR + 3    ; play, once a frame
+        .word music_end - music_data
+music_data:
+        .incbin "test-tune.sid", $7c + 2   ; (after the .sid header and the load address)
+music_end:

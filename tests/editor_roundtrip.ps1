@@ -9,7 +9,8 @@ if ($LASTEXITCODE) { exit 1 }
 # the assembler-built game, for comparison
 $game = [IO.File]::ReadAllBytes("$root\build\engine.prg")
 [IO.File]::WriteAllText("$root\build\test-game.js",
-    "window.TEST_GAME_B64 = '" + [Convert]::ToBase64String($game) + "';`n")
+    "window.TEST_GAME_B64 = '" + [Convert]::ToBase64String($game) + "';`n" +
+    "window.TEST_SID_B64 = '" + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$root\build\test-tune.sid")) + "';`n")
 
 $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
           "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
@@ -112,7 +113,11 @@ function Stop-At($file, [int]$addr, $then, $extra = '-autostartprgmode 1') {
         if ($then -and $cycles) { $w.WriteLine($then); Start-Sleep -Milliseconds 800 }
         $c.Close()
         return $cycles
-    } finally { Stop-Process -Id $v.Id -ErrorAction SilentlyContinue }
+    } finally {
+        # wait until it has gone: the next VICE needs the monitor port
+        Stop-Process -Id $v.Id -ErrorAction SilentlyContinue
+        $v.WaitForExit(10000) | Out-Null
+    }
 }
 
 $cycles = Stop-At $packedPrg $done ('bsave "{0}" 0 0801 {1:x4}' -f ($dump -replace '\\', '/'), $end)

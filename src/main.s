@@ -258,6 +258,7 @@ setup:
         dex
         bne @clr
         .assert zp_end - zp_start < 256, error, "zero page variables overflow"
+        .assert zp_end <= MUSIC_ZP, error, "zero page variables run into the music's ($F0-$FF)"
 
         ldx #0                  ; clear BSS (level tables, multiplexer, enemies)
 @bss:
@@ -419,6 +420,18 @@ main_loop:
 .endif
         lda #1
         sta frame_ready
+        ; music and sound effects (music.inc): after the logic, so the time
+        ; comes out of screen preparation, not the logic (which must end
+        ; before the next flip)
+.ifdef DEBUG
+        lda #4
+        sta $d020
+.endif
+        jsr music_frame
+.ifdef DEBUG
+        lda #5
+        sta $d020
+.endif
         lda no_prep
         bne :+
         jsr prep_timed
@@ -1823,6 +1836,7 @@ init_charset:
 .include "anim.inc"
 .include "game.inc"
 .include "sfx.inc"
+.include "music.inc"
 
 ; ---------------------------------------------------------------------------
 .segment "RODATA"

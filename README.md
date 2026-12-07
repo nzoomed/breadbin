@@ -17,8 +17,8 @@ see [docs/editor.md](docs/editor.md)).
    run the level in VICE; Export disk makes a 1541 disk image; exports are packed so they load faster
 6. **Games** - in progress: done so far: a game of several levels (a goal tile, LEVEL COMPLETE, the next level
    loaded from disk, GAME OVER, a title screen with the game's name); sound effects (a SID player, presets
-   and sliders in the editor). Still to come: music,
-   EasyFlash cartridge output, polish
+   and sliders in the editor); music (a .sid from a tracker, a song per level and one for the title, its
+   cost measured in the editor). Still to come: EasyFlash cartridge output, polish
 
 ## Build and run
 
@@ -32,6 +32,7 @@ see [docs/editor.md](docs/editor.md)).
 .\tests\helper.ps1        # editor helper: refuses other sites and wrong keys, runs a game in VICE
 .\tests\gameflow.ps1      # title, goal, game over, and a two-level game loading its levels from a disk
 .\tests\sfx.ps1           # the sound effects, recorded from VICE: each heard, at its pitch
+.\tests\music.ps1         # the music, recorded from VICE: the title's chords, the game's first notes
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
@@ -51,6 +52,7 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/player.inc` | player physics, tile collision, coins, respawn, changing level cells |
 | `src/hud.inc` | status bar (lives, coins, score, messages) drawn into 7 sprites |
 | `src/sfx.inc` | sound effects on SID voice 3: one for each game event, from the level block |
+| `src/music.inc` | music: copies the game's tune to `$5900`, starts and stops songs, plays it once a frame |
 | `src/game.inc` | the game around the levels: title screen, level complete, game over, loading the next level from disk |
 | `src/mux.inc` | sprite multiplexer and the raster IRQ chain (flip, sprite reuse, status bar) |
 | `src/enemies.inc` | enemy behaviours, stomp and damage |
@@ -59,7 +61,8 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/level_format.inc` | the level block layout: header offsets, physics, enemy flags, character behaviour bits, animations |
 | `src/engine.inc` | memory map, screen layout, enemy and camera settings |
 | `src/font.inc` | status-bar font, drawn as text |
-| `levels/test/level.s` | the test level: colours, characters, tiles, map, enemies, sprite frames, physics, coin animation |
+| `levels/test/level.s` | the test level: colours, characters, tiles, map, enemies, sprite frames, physics, coin animation, sounds, the test tune |
+| `music/test-tune.s` | an original test tune (two songs) and its small player, built into `build\test-tune.sid` |
 | `levels/level.cfg` | linker config that turns a level source into a level block |
 
 The game file is the engine with a **level block** appended: `engine.prg = engine + level.bin`.

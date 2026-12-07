@@ -386,7 +386,7 @@ var Editor = (function () {
         list.innerHTML = '';
         var bar = $('gauge-bar'), text = $('gauge-text');
         var size = null;
-        if (!res.errors.length) size = LevelIO.exportLevel(p).length;
+        if (!res.errors.length) size = LevelIO.exportLevel(p, { music: false }).length;     // (the tune goes elsewhere)
         if (engine && size !== null) {
             var room = LevelIO.spaceFor(engine), pct = Math.min(100, size / room * 100);
             bar.style.width = pct + '%';

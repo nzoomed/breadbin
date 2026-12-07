@@ -7,8 +7,9 @@
 ; and how long the note is held. The editor makes them from presets and
 ; sliders.
 ;
-; sfx_play (main loop) asks for an effect; sfx_update (the status-bar IRQ,
-; once a frame) plays it. One effect plays at a time: a new one replaces the
+; sfx_play (game logic) asks for an effect; sfx_update (the main loop, once a
+; frame, straight after the music: music.inc) plays it, writing all of voice
+; 3 each frame, so it wins over a tune that uses voice 3 too. One effect plays at a time: a new one replaces the
 ; one playing unless that one is more important (a higher SFX_* number) and
 ; still held. Starting takes one frame of silence first, with the envelope
 ; at zero (a "hard restart"), so every effect starts with its full attack.
@@ -76,7 +77,7 @@ sfx_play:
 @no:    ldx sfx_x
         rts
 
-; Once a frame, from the status-bar IRQ (uses A, X; not Y).
+; Once a frame, from music_frame (uses A, X; not Y).
 sfx_update:
         ldx sfx_req
         beq @run
@@ -192,6 +193,29 @@ sfx_update:
         sta SFX_V + 1
         lda sfx_f
         sta SFX_V + 0
+        ; the rest of voice 3 again, in case the music wrote to it this frame
+        lda sfx_data + 1 + SF_AD,x
+        sta SFX_V + 5
+        lda sfx_data + 1 + SF_SR,x
+        sta SFX_V + 6
+        lda sfx_data + 1 + SF_PULSE,x
+        asl a
+        asl a
+        asl a
+        asl a
+        sta SFX_V + 2
+        lda sfx_data + 1 + SF_PULSE,x
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta SFX_V + 3
+        lda sfx_t               ; gate on while the note is held
+        cmp sfx_data + 1 + SF_LEN,x
+        lda sfx_data + 1 + SF_WAVE,x
+        bcs :+
+        ora #1
+:       sta SFX_V + 4
         rts
 
 sfx_ofstab:

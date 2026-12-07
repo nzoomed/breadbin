@@ -40,6 +40,9 @@ var ViceLink = (function () {
     // Runs a game (Uint8Array, a .prg) in VICE. Resolves { ok, vice, bytes } or { ok: false, error }.
     function play(prg) { return request('POST', '/helper/play', prg); }
 
+    // Plays a tune (Uint8Array, a .sid file) in VSID, VICE's tune player.
+    function listen(sid) { return request('POST', '/helper/listen', sid); }
+
     init();
-    return { available: available, status: status, play: play };
+    return { available: available, status: status, play: play, listen: listen };
 })();

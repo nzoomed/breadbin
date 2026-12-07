@@ -5,7 +5,9 @@
 #
 # Safety: it answers only connections from this PC, asks the browser for a
 # random key that only the editor page it opened knows, and writes one file
-# (build\play\game.prg, or game.d64 for a game of several levels). Nothing else on the PC can be read or changed through it.
+# (build\play\game.prg, or game.d64 for a game of several levels, or tune.sid to
+# listen to the game's music in VSID). Nothing else on the PC can be read or
+# changed through it.
 #
 #   -Port n        another port (if 6464 is taken)
 #   -NoBrowser     don't open the browser (tests)
@@ -104,6 +106,22 @@ function Start-Game([byte[]]$prg, [bool]$disk) {
     return @{ ok = $true; vice = [IO.Path]::GetFileName($vicePath); bytes = $prg.Length }
 }
 
+# Play a tune (a .sid file) in VSID, VICE's tune player, next to x64sc. One VICE
+# at a time: it replaces a game or tune started before.
+function Start-Tune([byte[]]$sid) {
+    $vicePath = Find-Vice
+    $vsid = if ($vicePath) { Join-Path (Split-Path $vicePath) 'vsid.exe' }
+    if (-not $vsid -or -not (Test-Path $vsid)) { return @{ ok = $false; error = 'VSID (VICE''s tune player) was not found next to x64sc.' } }
+    New-Item -ItemType Directory -Force $playDir | Out-Null
+    $file = Join-Path $playDir 'tune.sid'
+    if ($script:vice -and -not $script:vice.HasExited) {
+        $script:vice.Kill(); $script:vice.WaitForExit(3000) | Out-Null
+    }
+    [IO.File]::WriteAllBytes($file, $sid)
+    $script:vice = Start-Process $vsid -PassThru -ArgumentList "-pal $ViceArgs `"$file`""
+    return @{ ok = $true; vice = 'vsid.exe'; bytes = $sid.Length }
+}
+
 function Handle($ctx) {
     $req = $ctx.Request; $res = $ctx.Response
     # Only this PC, and only under our own name (stops DNS rebinding).
@@ -131,6 +149,17 @@ function Handle($ctx) {
             if (-not $ok) { Send-Json $res 400 @{ ok = $false; error = 'not a game file' }; return }
             $r = Start-Game $prg $disk
             Write-Host $(if ($r.ok) { "Playing ($len bytes) in $($r.vice)" } else { $r.error })
+            Send-Json $res 200 $r; return
+        }
+        if ($path -eq '/helper/listen' -and $req.HttpMethod -eq 'POST') {
+            $len = $req.ContentLength64
+            if ($len -lt 0x7e -or $len -gt 65536) { Send-Json $res 400 @{ ok = $false; error = 'not a tune' }; return }
+            $sid = New-Object byte[] $len
+            $got = 0
+            while ($got -lt $len) { $n = $req.InputStream.Read($sid, $got, $len - $got); if ($n -le 0) { break }; $got += $n }
+            if ($got -ne $len -or [Text.Encoding]::ASCII.GetString($sid, 0, 4) -ne 'PSID') { Send-Json $res 400 @{ ok = $false; error = 'not a tune' }; return }
+            $r = Start-Tune $sid
+            Write-Host $(if ($r.ok) { "Playing a tune ($len bytes) in VSID" } else { $r.error })
             Send-Json $res 200 $r; return
         }
         Send-Json $res 404 @{ ok = $false; error = 'unknown' }; return

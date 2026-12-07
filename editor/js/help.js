@@ -71,6 +71,10 @@ var Help = (function () {
         '<p><b>Sound effects:</b> pick a sound for each moment of the game (jump, coin, stomp, losing a life, level complete,',
         'game over), press &#9654; to hear it, and open <b>Adjust</b> to change it. The editor imitates the C64’s sound chip;',
         'Play in VICE gives the real sound.</p>',
+        '<p><b>Music:</b> make a tune in a music tracker such as GoatTracker and save it as a .sid for address <b>$5900</b>',
+        '(at most 3584 bytes, zero page $F0-$FF, played once a frame; leave the third voice free for the sound effects).',
+        '<b>Load .sid</b> brings it in and shows how much time it takes each frame; <b>Listen</b> plays it in VICE.',
+        'Then choose a song for the title screen and one for each level.</p>',
 
         '<h2>Keys everywhere</h2>',
         '<table>',

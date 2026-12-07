@@ -13,7 +13,7 @@ if (-not (Test-Path "$root\build\engine.prg")) { & "$root\build.ps1" | Out-Null 
 
 $helper = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList @(
     '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$root\editor\helper.ps1`"", '-Port', $port, '-NoBrowser',
-    '-StateDir', "`"$state`"", '-ViceArgs', "`"-default -sounddev dummy -warp -limitcycles 40000000 -exitscreenshot $shot`"")
+    '-StateDir', "`"$state`"", '-ViceArgs', "`"-default -sounddev dummy -warp -limitcycles 70000000 -exitscreenshot $shot`"")
 
 $fails = 0
 function Check($ok, $what) {
@@ -61,7 +61,7 @@ try {
     $out = & powershell -NoProfile -ExecutionPolicy Bypass -File "$root\editor\helper.ps1" -Port $port -NoBrowser -StateDir $state
     Check ($LASTEXITCODE -eq 0 -and "$out" -match 'already running') 'a second start opens the running editor'
 
-    # play the test game; VICE runs it in warp for 40 million cycles, saves the screen and quits
+    # play the test game; VICE runs it in warp for 70 million cycles, saves the screen and quits
     $game = [IO.File]::ReadAllBytes("$root\build\engine.prg")
     $r = Ask POST '/helper/play' (@{ 'X-Editor-Key' = $key; Origin = "http://localhost:$port" }) $game
     Check ($r.code -eq 200 -and $r.text -match '"ok":true') "accepts a game from the editor ($($r.text))"
@@ -90,6 +90,14 @@ try {
         $sent = [IO.File]::ReadAllBytes("$root\build\play\game.d64")
         Check ([Convert]::ToBase64String($sent) -eq [Convert]::ToBase64String($disk)) 'build\play\game.d64 is the disk, byte for byte'
     } else { Write-Host 'skip  the disk image checks: run tests\editor_roundtrip.ps1 first' }
+
+    # Listen: a tune goes to VICE's SID player
+    Check ((Ask POST '/helper/listen' $k ([byte[]](1..200 | ForEach-Object { 0 }))).code -eq 400) 'refuses something that is not a tune'
+    $sid = [IO.File]::ReadAllBytes("$root\build\test-tune.sid")
+    $r = Ask POST '/helper/listen' $k $sid
+    Check ($r.code -eq 200 -and $r.text -match '"ok":true') "accepts a tune ($($r.text))"
+    $sent = [IO.File]::ReadAllBytes("$root\build\play\tune.sid")
+    Check ([Convert]::ToBase64String($sent) -eq [Convert]::ToBase64String($sid)) 'build\play\tune.sid is the tune, byte for byte'
 } finally {
     Stop-Process -Id $helper.Id -ErrorAction SilentlyContinue
 }

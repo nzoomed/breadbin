@@ -19,6 +19,24 @@ function Check([string]$what, [bool]$ok) {
 }
 function Get-State($vm) { (Get-Mem $vm $lbl['gstate'] 1)[0] }
 
+# The music: the test tune's own variable `speed` tells its songs apart (song 1: 6, song 2: 7)
+$tune = @{}
+foreach ($l in Get-Content (Join-Path $build 'test-tune.lbl')) {
+    $q = $l.Split(' '); if ($q.Count -ge 3) { $tune[$q[2].TrimStart('.')] = [Convert]::ToInt32($q[1], 16) }
+}
+function Get-Song($vm) {
+    if (-not (Get-Mem $vm $lbl['m_on'] 1)[0]) { return 0 }
+    return @{ 6 = 1; 7 = 2 }[[int](Get-Mem $vm $tune['speed'] 1)[0]]
+}
+$sid = [IO.File]::ReadAllBytes((Join-Path $build 'test-tune.sid'))
+function Test-TuneInPlace($vm) {
+    $want = $sid[0x7e..($sid.Length - 1)]
+    $got = Get-Mem $vm 0x5900 64
+    $vec = Get-Mem $vm 0x7e0a 4                                   # g_minit, g_mplay
+    return ([Convert]::ToBase64String($got) -eq [Convert]::ToBase64String([byte[]]$want[0..63])) -and
+        $vec[0] -eq 0x00 -and $vec[1] -eq 0x59 -and $vec[2] -eq 0x03 -and $vec[3] -eq 0x59
+}
+
 # Level header offsets (src/level_format.inc)
 $START_X = 13; $START_Y = 14; $LEVEL_NUM = 42; $LEVEL_COUNT = 43; $TITLE = 45
 $GOAL_X = 77; $GOAL_Y = 18                                        # the test level's flag
@@ -41,13 +59,19 @@ try {
     Check 'the title shows' (Wait-Mem $vm $lbl['gstate'] 1 30)
     Start-Sleep -Milliseconds 500
     Save-Shot $vm "$build\flow-title.png"
+    Check 'the tune is copied to $5900' (Test-TuneInPlace $vm)
+    Check "the title plays song 2 (playing: $(Get-Song $vm))" ((Get-Song $vm) -eq 2)
     Start-OnGoal $vm
     Check 'fire starts the game, the goal ends it: THE END' (Wait-Mem $vm $lbl['gstate'] 4 5)
+    Check 'the music stops' ((Get-Song $vm) -eq 0)
     Save-Shot $vm "$build\flow-end.png"
     Check 'then the title again' (Wait-Mem $vm $lbl['gstate'] 1 10)
 
+    # a new game (the start is still on the flag): fire held, let go, held again
+    # (the title starts a game on a press it has seen begin: a let-go first)
+    Send-Input $vm $lbl['game_logic'] $lbl['joy'] 0x10
     Send-Input $vm $lbl['game_logic'] $lbl['joy'] 0
-    Send-Input $vm $lbl['game_logic'] $lbl['joy'] 0x10            # a new game (the start is still on the flag)
+    Send-Input $vm $lbl['game_logic'] $lbl['joy'] 0x10
     $st = Get-State $vm
     Check "a new game starts on fire (state $st)" ($st -in 0, 4)
     Check 'lives back to 3' ((Get-Mem $vm $lbl['lives'] 1)[0] -eq 3)
@@ -58,9 +82,11 @@ try {
     $null = Wait-Mem $vm $lbl['gstate'] 1 30
     Send-Input $vm $lbl['game_logic'] $lbl['joy'] 0x10
     Check 'playing' (Wait-Mem $vm $lbl['gstate'] 0 5)
+    Check "the level plays song 1 (playing: $(Get-Song $vm))" ((Get-Song $vm) -eq 1)
     Set-Mem $vm $lbl['lives'] ([byte[]](1))
     Set-Mem $vm $lbl['py'] ([byte[]](0, 0x0f))                    # far below the map: falls out
     Check 'the last life lost: GAME OVER' (Wait-Mem $vm $lbl['gstate'] 3 5)
+    Check 'the music stops' ((Get-Song $vm) -eq 0)
     Save-Shot $vm "$build\flow-over.png"
     Check 'then the title again' (Wait-Mem $vm $lbl['gstate'] 1 10)
 } finally { Stop-ViceMon $vm }
@@ -68,7 +94,10 @@ try {
 # --- 2. A game of two levels on a disk: level 1 is in the game file and on the
 # disk as LEVEL 01; level 2 is LEVEL 02 and starts on its flag.
 "two levels from a disk:"
-$level = $prg[$lvAt..($prg.Length - 1)]
+# (the level files on the disk hold no tune: only the game file has it)
+$musOfs = $prg[$lvAt + 68] + 256 * $prg[$lvAt + 69]
+$level = $prg[$lvAt..($lvAt + $musOfs - 1)]
+$level[68] = 0; $level[69] = 0
 $game = [byte[]]$prg.Clone(); $game[$lvAt + $LEVEL_COUNT] = 2
 $l1 = [byte[]]$level.Clone(); $l1[$LEVEL_COUNT] = 2
 $l2 = [byte[]]$level.Clone(); $l2[$LEVEL_NUM] = 2; $l2[$LEVEL_COUNT] = 2
@@ -99,9 +128,11 @@ try {
     }
     if (-not $ok) { "        (game vars {0}, state {1}, border {2})" -f (($g | % { '{0:x2}' -f $_ }) -join ' '), (Get-State $vm), ((Get-Mem $vm 0xd020 1)[0] -band 15) }
     Check 'LEVEL 02 loaded from the disk and started' $ok
+    Check 'the tune is still in place' (Test-TuneInPlace $vm)
     Check 'level 2 is the last: THE END' (Wait-Mem $vm $lbl['gstate'] 4 5)
     Check 'then the title, with LEVEL 01 loaded again' (Wait-Mem $vm $lbl['gstate'] 1 $wait)
     Check 'level 1 in memory' ((Get-Mem $vm ($lbl['level_data'] + $LEVEL_NUM) 1)[0] -eq 1)
+    Check "the title plays song 2 again (playing: $(Get-Song $vm))" ((Get-Song $vm) -eq 2)
     Check 'the drive is remembered' ((Get-Mem $vm 0x7e00 1)[0] -eq 8)
 } finally { Stop-ViceMon $vm }
 

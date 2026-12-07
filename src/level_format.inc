@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; level_format.inc - layout of a level block (format version 3)
+; level_format.inc - layout of a level block (format version 4)
 ;
 ; A level is one block of bytes. The game file is the engine followed directly
 ; by a level block, so a new level never needs the engine to be rebuilt:
@@ -8,7 +8,7 @@
 ; of the block; all 16-bit values are little-endian. See docs/level-format.md.
 ; ---------------------------------------------------------------------------
 
-LF_VERSION      = 3
+LF_VERSION      = 4
 
 ; header
 LF_MAGIC        = 0     ; 3 bytes "LVL"
@@ -52,7 +52,11 @@ LF_FLAGS        = 44    ; LFF_* bits below
 LF_TITLE        = 45    ; the game's name for the title screen: TITLE_LEN glyph codes (font.inc)
 ; version 3: sound effects
 LF_OFS_SOUNDS   = 66    ; -> sound effects (SF_* below); 0 = none
-LF_HEADER_SIZE  = 68
+; version 4: music
+LF_OFS_MUSIC    = 68    ; -> music (MS_* below); 0 = none: keep the music already in memory
+LF_SONG         = 70    ; the song played in this level: 1-255, 0 = none
+LF_TITLE_SONG   = 71    ; the song on the title screen (when this level is shown there), 0 = none
+LF_HEADER_SIZE  = 72
 
 LFF_PLAY        = 1     ; start playing at once, without the title screen (the editor's Play)
 TITLE_LEN       = 21
@@ -146,3 +150,17 @@ GLYPH_SPACE     = 12
     .endif
 .endrepeat
 .endmacro
+
+; music: one tune (a .sid's C64 data, with any number of songs) for the whole
+; game. Only the game file's own level holds it; the engine copies it to
+; MUSIC_ADDR at start-up, so the level files loaded later have none.
+MS_SONGS        = 0     ; the number of songs, 1-255
+MS_LOAD         = 1     ; 2 bytes: where the data goes: MUSIC_ADDR
+MS_INIT         = 3     ; 2 bytes: init (A = song - 1)
+MS_PLAY         = 5     ; 2 bytes: play, called once a frame
+MS_LEN          = 7     ; 2 bytes: the length of the data, at most MUSIC_MAX
+MS_DATA         = 9     ; the data
+MUSIC_ADDR      = $5900 ; a tune is made for this address ...
+MUSIC_END       = $6700 ; ... and must end below this (the left colour shift routine)
+MUSIC_MAX       = MUSIC_END - MUSIC_ADDR
+MUSIC_ZP        = $F0   ; zero page $F0-$FF is the tune's: the engine's ends below it

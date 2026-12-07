@@ -13,6 +13,8 @@
 <script src="../../editor/js/levelio.js"></script>
 <script src="../../editor/js/levels.js"></script>
 <script src="../../editor/js/sounds.js"></script>
+<script src="../../editor/js/cpu6502.js"></script>
+<script src="../../editor/js/music.js"></script>
 <script src="../../editor/js/project.js"></script>
 <script src="../../editor/js/render.js"></script>
 <script src="../../editor/js/mapops.js"></script>
@@ -398,7 +400,31 @@
         log(!bad.length, 'sound effects: presets, preview, read back, checks', bad.join('; ') || SoundOps.PRESETS.reduce(function (a, l) { return a + l.length; }, 0) + ' presets');
     });
 
-    // A version 1 level block (before games of several levels) still reads
+    // Older level blocks still read. They have no music: they export as the
+    // test level without its tune and songs.
+    var plain = (function () {
+        var q = LevelIO.importLevel(level, 'Test level');
+        q.music = null; q.titleSong = 0; q.levels[0].song = 0;
+        return LevelIO.exportLevel(q);
+    })();
+    // the test level's block made into an older version: header bytes from `keep` on dropped
+    function older(ver, keep, offsets) {
+        var b = Array.prototype.slice.call(level), v, d = LF.HEADER_SIZE - keep;
+        var old = b.slice(0, keep).concat(b.slice(LF.HEADER_SIZE));
+        old[LF.VER] = ver;
+        offsets.forEach(function (o) {
+            v = old[o] + 256 * old[o + 1];
+            if (v) { v -= d; old[o] = v & 255; old[o + 1] = v >> 8; }
+        });
+        return new Uint8Array(old);
+    }
+    attempt('format version 3', function () {
+        var ofs = [];
+        for (var o = LF.OFS_CHARS; o <= LF.OFS_ANIMS; o += 2) ofs.push(o);
+        ofs.push(LF.OFS_SOUNDS);
+        var e = same(LevelIO.exportLevel(LevelIO.importLevel(older(3, 68, ofs), 'Test level')), plain);
+        log(!e, 'a version 3 block (no music) reads, and exports as version ' + LF.VERSION, e);
+    });
     attempt('format version 1', function () {
         var b = Array.prototype.slice.call(level), v1 = b.slice(0, 42).concat(b.slice(LF.HEADER_SIZE)), d = LF.HEADER_SIZE - 42;
         v1[LF.VER] = 1;
@@ -409,7 +435,7 @@
         var q = LevelIO.importLevel(new Uint8Array(v1), 'Old level');
         var t = q.title;
         q.title = p.title;
-        var e = same(LevelIO.exportLevel(q), level);
+        var e = same(LevelIO.exportLevel(q), plain);
         log(!e && t === LF.titleText('Old level'), 'a version 1 block reads, and exports as version ' + LF.VERSION, e || JSON.stringify(t));
         // version 2: a title, no sounds (the game gets the first presets)
         var v2 = b.slice(0, 66).concat(b.slice(LF.HEADER_SIZE)), d2 = LF.HEADER_SIZE - 66;
@@ -418,8 +444,56 @@
             v = v2[o] + 256 * v2[o + 1];
             if (v) { v -= d2; v2[o] = v & 255; v2[o + 1] = v >> 8; }
         }
-        var e2 = same(LevelIO.exportLevel(LevelIO.importLevel(new Uint8Array(v2), 'Test level')), level);
+        var e2 = same(LevelIO.exportLevel(LevelIO.importLevel(new Uint8Array(v2), 'Test level')), plain);
         log(!e2, 'a version 2 block reads, and exports as version ' + LF.VERSION, e2);
+    });
+
+    // Music: the test tune, from its .sid file and from the level block; what is refused
+    attempt('music', function () {
+        var bad = [], sid = bytes(window.TEST_SID_B64), m = MusicOps.parseSid(sid), q = LevelIO.importLevel(level, 'Test level');
+        if (!q.music) bad.push('the test level has no tune');
+        else {
+            if (q.music.data !== m.data || q.music.init !== m.init || q.music.play !== m.play || q.music.songs !== m.songs)
+                bad.push('the level\'s tune is not the .sid file\'s');
+            if (q.titleSong !== 2 || q.levels[0].song !== 1) bad.push('songs: title ' + q.titleSong + ', level ' + q.levels[0].song);
+        }
+        var back = MusicOps.parseSid(MusicOps.sidFile(m, 1));
+        if (back.data !== m.data || back.init !== m.init || back.play !== m.play) bad.push('a .sid made from the tune reads back differently');
+        var r = MusicOps.report(m);
+        if (!r.ran || r.errors.length || r.warnings.length || r.songs.length !== 2 || r.voice3) bad.push('the test tune: ' + JSON.stringify(r));
+        function refused(f, re, what) {
+            var s = sid.slice(); f(s);
+            try { MusicOps.parseSid(s); bad.push(what + ' is not refused'); } catch (e) { if (!re.test(e.message)) bad.push(what + ': ' + e.message); }
+        }
+        refused(function (s) { s[0x7c] = 0; s[0x7d] = 0x10; }, /made for \$1000/, 'a tune for $1000');
+        refused(function (s) { s[0] = 0x52; }, /RSID/, 'an RSID file');
+        refused(function (s) { s[12] = 0; s[13] = 0; }, /own interrupt/, 'a tune with no play routine');
+        refused(function (s) { s[21] = 1; }, /timer/, 'a tune played by a timer');
+        var big = new Uint8Array(0x7e + LF.MUSIC_MAX + 1);
+        big.set(sid.subarray(0, 0x7e));
+        try { MusicOps.parseSid(big); bad.push('a tune too big is not refused'); } catch (e) { if (!/at most 3584/.test(e.message)) bad.push('too big: ' + e.message); }
+        // tunes run by the editor: init is an RTS at $5900, play starts at $5901
+        function run(code) {
+            return MusicOps.report({ name: 'x', author: '', released: '', songs: 1, load: LF.MUSIC_ADDR, init: LF.MUSIC_ADDR,
+                play: LF.MUSIC_ADDR + 1, speed: 0, flags: 0, data: LevelIO.hex(code) });
+        }
+        var w = run([0x60, 0xa9, 1, 0x8d, 0x00, 0x04, 0x85, 0xf0, 0x60]);       // lda #1, sta $0400, sta $f0
+        if (!w.errors.length || !/\$0400/.test(w.errors[0]) || /\$00F0/.test(w.errors[0])) bad.push('a tune writing $0400: ' + JSON.stringify(w.errors));
+        var loop = run([0x60, 0x4c, 0x01, 0x59]);                                // jmp to itself
+        if (!loop.errors.length || !/longer than a whole frame/.test(loop.errors[0])) bad.push('a tune that never returns: ' + JSON.stringify(loop.errors));
+        var heavy = run([0x60, 0xa2, 0, 0xa0, 5, 0xca, 0xd0, 0xfd, 0x88, 0xd0, 0xfa, 0x60]);   // about 100 raster lines
+        if (!heavy.warnings.some(function (x) { return /raster lines/.test(x); })) bad.push('a heavy tune is not warned about: ' + JSON.stringify(heavy));
+        // songs, and where the tune goes
+        q.levels[0].song = 3;
+        if (!LevelIO.check(q).errors.some(function (x) { return /song 3/.test(x); })) bad.push('song 3 of 2 is not refused');
+        q.levels[0].song = 1;
+        var withM = LevelIO.exportLevel(q), noM = LevelIO.exportLevel(q, { music: false });
+        if (LevelIO.levelLength(withM) !== noM.length || withM[LF.OFS_MUSIC] + 256 * withM[LF.OFS_MUSIC + 1] !== noM.length)
+            bad.push('the tune is not at the end of the block');
+        if (noM[LF.OFS_MUSIC] || noM[LF.OFS_MUSIC + 1] || noM[LF.SONG] !== 1) bad.push('a level file without the tune is wrong');
+        var all = Levels.exportAll(Levels.adopt(q));
+        if (all[0][LF.OFS_MUSIC] || all[0][LF.OFS_MUSIC + 1]) bad.push('a disk level file holds the tune');
+        log(!bad.length, 'music: the test tune (.sid and level block), checks, refusals, exports', bad.join('; ') || MusicOps.describe(m));
     });
 
     // Packing: what the packer makes unpacks to the same bytes (the 6502 unpacker is checked in VICE by the script).

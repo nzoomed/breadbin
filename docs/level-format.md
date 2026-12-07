@@ -1,4 +1,4 @@
-# Level block format (version 3)
+# Level block format (version 4)
 
 A level is one block of bytes. The game file is the engine with the level block appended:
 
@@ -9,17 +9,18 @@ engine.prg  =  engine (from build\engine-only.prg)  +  level block
 The engine finds the block at its own end (label `level_data`) and reads everything that belongs
 to the level from it. So an editor can make a playable game without an assembler: take the
 prebuilt engine and append its level block. The engine and the level together must end below
-`$4000` (screen memory); `build.ps1` checks this.
+`$4000` (screen memory); `build.ps1` checks this. Only the music, at the end of the game file's block,
+may reach past `$4000` (the engine copies it away before it writes there).
 
 All 16-bit values are little-endian. Offsets are counted from the start of the block.
 The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is a complete example.
 
-## Header (68 bytes)
+## Header (72 bytes)
 
 | Offset | Size | Meaning |
 |---|---|---|
 | 0 | 3 | `"LVL"` |
-| 3 | 1 | format version, 3 |
+| 3 | 1 | format version, 4 |
 | 4 | 1 | border colour |
 | 5 | 1 | background colour (`$D021`, character bit pair 00) |
 | 6 | 1 | shared multicolour 1 (`$D022`, bit pair 01) |
@@ -52,11 +53,14 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 44 | 1 | flags: 1 = start playing at once, without the title screen (the editor's Play) |
 | 45 | 21 | the game's name for the title screen, as status-bar glyph codes (below) |
 | 66 | 2 | offset of the sound effects, or 0 for none |
+| 68 | 2 | offset of the music, or 0 for none (keep the tune already in memory) |
+| 70 | 1 | the song played in this level, 0 = none |
+| 71 | 1 | the song played on the title screen, 0 = none (read from level 1) |
 
-If the block doesn't start with `"LVL"` and version 3, the engine stops with a red border.
-Version 1 was the same without bytes 42-67 (a game of one level, no title, no sounds), and version 2
-without bytes 66-67 (no sounds). The editor still reads both, giving them its first sound presets,
-and writes version 3.
+If the block doesn't start with `"LVL"` and version 4, the engine stops with a red border.
+Version 1 was the same without bytes 42-71 (a game of one level, no title, no sounds), version 2
+without bytes 66-71 (no sounds), and version 3 without bytes 68-71 (no music). The editor still
+reads them all, giving the first two its first sound presets, and writes version 4.
 
 **Glyph codes** (the status bar's font, `src/font.inc`): 0-9 the digits, 10 a heart, 11 a coin,
 12 a space, 13-38 A-Z, 39 `!`, 40 `.`, 41 `-`. In assembler the `GTEXT` macro makes them from text.
@@ -157,9 +161,26 @@ unless that one comes later in the list and its note is still held.
 | 10 | 2 | signed: the step |
 
 Each effect starts with a frame of silence with the envelope at zero (a hard restart), so it always
-gets its full attack. The player runs once a frame from the status-bar interrupt, about 1.5 raster
-lines while an effect sounds.
+gets its full attack. The player runs once a frame from the main loop, straight after the music,
+about 1.5 raster lines while an effect sounds.
+
+**Music** (version 4): one tune for the whole game, any number of songs, held only by the game
+file's level (the level files on a disk have 0 at offset 68). It is the C64 part of a .sid file:
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 1 | number of songs, 1-255 |
+| 1 | 2 | load address: must be `$5900` |
+| 3 | 2 | init routine (called with the song number - 1 in A) |
+| 5 | 2 | play routine (called once a frame) |
+| 7 | 2 | length of the data, at most 3584 (`$5900-$66FF`) |
+| 9 | length | the data |
+
+The engine (`src/music.inc`) copies the data to `$5900` once, when the game starts, and keeps the
+init and play addresses at `$7E0A`; a tune at another address or too long is not played. The tune may
+use zero page `$F0-$FF` and should leave SID voice 3 to the sound effects. Its play routine runs once
+a frame from the main loop, after the game logic.
 
 ## Not in the format yet
 
-Music, and maps of other sizes.
+Maps of other sizes.

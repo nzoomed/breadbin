@@ -46,6 +46,8 @@ game_start:
         lda level_data + LF_LEVEL_NUM
         sta g_level
         sta g_loaded
+        lda #0
+        sta g_mplay + 1         ; no tune yet (level_init copies the game's: music.inc)
         jsr new_game_vars
 .ifdef AUTOPILOT
         lda #GS_PLAY
@@ -88,8 +90,11 @@ game_resume:
         lda gstate
         cmp #GS_TITLE
         bne :+
+        lda level_data + LF_TITLE_SONG
+        jsr music_start
         jmp show_title
-:       rts
+:       lda level_data + LF_SONG
+        jmp music_start
 
 ; ---------------------------------------------------------------------------
 ; Each frame, by state: player and enemies, and what comes next.
@@ -167,9 +172,12 @@ game_begin:
         jsr enemies_init
         lda #GS_PLAY
         sta gstate
+        lda level_data + LF_SONG
+        jsr music_start
         jmp hud_init
 
 level_done:
+        jsr music_stop
         lda #0
         sta goal_hit
         lda g_level
@@ -197,6 +205,7 @@ level_done:
 
 ; The last life is lost (from respawn)
 game_over:
+        jsr music_stop
         lda #GS_OVER
         sta gstate
         lda #SFX_OVER
@@ -231,6 +240,7 @@ goto_level:
         sta $d015               ; no sprites
         sta $d011               ; screen off: only the border shows while loading
         sta $d412               ; and voice 3 (sound effects) quiet
+        jsr music_stop          ; and the music
         lda #$ff
         sta $d019
         lda g_level

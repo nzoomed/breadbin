@@ -142,8 +142,31 @@ per enemy type, and the squashed enemy shared by all types.
   envelope (attack, decay, sustain, release), pulse width, and a second note. Every change plays the
   sound. The editor's sound imitates the C64's; VICE (Play) gives the real thing. The engine plays one
   effect at a time on the third SID voice; a more important one (later in the list) isn't cut off.
+* **Music:** **Load .sid** imports a tune made with a music tracker (below). The editor runs it in its
+  own 6502 emulator for 30 seconds of every song and says how much of each frame it takes (in raster
+  lines), whether it stays in its memory and whether it uses the third voice. **Listen** plays it in
+  VICE's SID player (with the helper, like Play). Then pick the song for the title screen and the
+  song for each level (or none). **Remove** takes the tune out of the game.
 * Problems lists settings that won't play well: running or falling faster than the camera scrolls
-  (4 pixels a frame), enemies faster than 2 pixels a frame, a short jump stronger than the full one.
+  (4 pixels a frame), enemies faster than 2 pixels a frame, a short jump stronger than the full one,
+  and a tune that won't play (wrong address, too big, a song that isn't there) or costs too much.
+
+### Making a tune
+
+Any tracker that saves a .sid works; GoatTracker 2 is a good free one. Its packer/relocator asks for:
+
+* the **start address `$5900`** (the editor refuses a tune at any other address), and at most
+  3584 bytes (up to `$66FF`);
+* **zero page `$F0`-`$FF`** (GoatTracker: zero page address `$F0`);
+* **played once a frame** (PAL, 50 times a second, not by a CIA timer: "multispeed" tunes are refused);
+* a tune that leaves the **third voice** free, so the sound effects don't cut into it. A tune that
+  uses it still plays, but each effect replaces its third voice while the effect sounds.
+
+The engine plays the music after the game logic in each frame, so it costs nothing visible while the
+frame has time to spare. Measured on the test level (40 s of autopilot): the test tune (about 7 raster
+lines a frame on average, 17 at most) adds no missed frames, and the share of frames where the
+scrolling waits for the next one goes from 11.6% to 12.0%; with 20 lines more per frame it is 18.4%.
+The editor warns when a tune takes more than 15 lines on average or 30 in its slowest frame.
 
 ## Plan
 
@@ -162,6 +185,8 @@ per enemy type, and the squashed enemy shared by all types.
 | `editor/js/levelio.js` | project <-> level block, the checks, building the game file |
 | `editor/js/project.js` | saving and opening project files |
 | `editor/js/sounds.js` | sound effects: presets, the bytes in a level block, the preview (an imitation SID) |
+| `editor/js/music.js` | music: reading a .sid, the checks, the bytes in a level block, the cost report |
+| `editor/js/cpu6502.js` | a 6502 emulator, to run a tune and measure it |
 | `editor/js/levels.js` | games of several levels: switching, adding, moving, the checks of every level |
 | `editor/js/render.js` | drawing characters, tiles, the map and sprites in C64 colours |
 | `editor/js/palette.js` | the 16 C64 colours (Colodore palette) |
@@ -175,7 +200,7 @@ per enemy type, and the squashed enemy shared by all types.
 | `editor/js/settingsops.js` | presets, the jump simulation, enemy types, coin leftover, settings warnings |
 | `editor/js/settingseditor.js` | the settings view |
 | `editor/js/help.js` | the built-in help (Help button, F1) |
-| `editor/js/vicelink.js` | talks to the helper: play a game in VICE |
+| `editor/js/vicelink.js` | talks to the helper: play a game in VICE, listen to a tune |
 | `editor/js/d64.js` | 1541 disk images: writing one with the game and its levels, reading it back (tests) |
 | `editor/js/pack.js` | packing games: the packer (optimal parsing), an unpacker in JS for the tests |
 | `src/unpack.s` | the 6502 unpacker put in front of packed games (built into `editor/generated/unpack.js`) |
@@ -196,7 +221,7 @@ works when opened from disk.
 
 1. Game flow and several levels: goal, level complete, game over, title screen, levels loaded from disk - **done**
 2. Sound effects: a SID effects player, presets and sliders in Settings - **done**
-3. Music (an imported .sid)
+3. Music: an imported .sid, its cost measured, a song per level and one for the title - **done**
 4. EasyFlash cartridge export
 5. A stronger packer (optional)
 6. Polish: measurements, NTSC, docs
@@ -217,8 +242,10 @@ operations (pixels, flip, move, clear, frames exported to the right place) and s
 jump simulation against a hand calculation, presets, warnings, adding and removing enemy types) and disk images
 (the game reads back from the image; a 100000-byte file across many tracks; names; 13 files) and games of
 several levels (add, duplicate, switch, save and open, level numbers, move, delete, a level file's load
-address; version 1 and 2 level blocks still read) and sound effects (every preset is valid and makes a
-sound, a changed sound reads back, a sound turned off is silent) and packing (packed
+address; version 1, 2 and 3 level blocks still read) and sound effects (every preset is valid and makes a
+sound, a changed sound reads back, a sound turned off is silent) and music (the test tune's .sid
+imports, its cost is measured, wrong tunes are refused, the songs read back, level files on a disk
+hold no tune) and packing (packed
 and unpacked again in JS; empty, tiny, repetitive, far-copy and random inputs; the unpacker's
 parameters). Last, it writes `build\editor-edited.prg`:
 the test level edited by the editor's code (a brick wall above the start, an extra walker, blinking
@@ -238,7 +265,7 @@ it opens `editor\index.html` itself and checks that every script ran.
 Starts the helper on a test port and tries to misuse it: requests without the key or with a wrong one,
 from another site, under another host name, and for files outside `editor\` must all be refused. Then
 it sends the test game the way the editor does and checks that VICE ran it (a screenshot,
-`build\helper-test.png`), and a disk image (a game of several levels).
+`build\helper-test.png`), a disk image (a game of several levels), and a tune for Listen.
 
 ```powershell
 .\tests\gameflow.ps1
@@ -246,8 +273,10 @@ it sends the test game the way the editor does and checks that VICE ran it (a sc
 
 The game around the levels, in VICE, driven through its monitor (`tests\vicemon.ps1`): the title
 screen, fire, the goal (THE END), game over, and a game of two levels on a disk: level 1 complete,
-`LEVEL 02` loaded and finished, back to the title with `LEVEL 01` loaded again. `-TrueDrive` loads
-through an emulated 1541 instead of VICE's fast drive.
+`LEVEL 02` loaded and finished, back to the title with `LEVEL 01` loaded again. And the music: the
+tune copied into place and still there after a level is loaded, the title's song and the level's
+song playing, silence at THE END and GAME OVER. `-TrueDrive` loads through an emulated 1541 instead
+of VICE's fast drive.
 
 ```powershell
 .\tests\sfx.ps1
@@ -255,4 +284,12 @@ through an emulated 1541 instead of VICE's fast drive.
 
 The sound effects, heard: VICE records its sound to `build\sfx-test.wav` while the test asks the engine
 for each of the test level's six effects in turn. Each must be heard, start at the pitch the level gives
-it, and, if it sustains, last as long as its note is held.
+it, and, if it sustains, last as long as its note is held. (The title music is turned off first.)
+
+```powershell
+.\tests\music.ps1
+```
+
+The music, heard: VICE records the title screen and the start of the game to `build\music-test.wav`.
+The title's first two bars must sound like F major, then G major, and the game's song must start on E
+over C in the bass.

@@ -20,6 +20,7 @@
 //             stompBounce, coyote, jumpBuffer}
 //   anims: [{firstChar, numChars, delay, frames: [hex, ...]}, ...]
 //   sounds: [{wave, attack, ...}, ...]       one per event (sounds.js)
+//   music: {name, songs, load, init, play, data, ...} or null; titleSong; levels[i].song  (music.js)
 var LevelIO = (function () {
     'use strict';
 
@@ -159,6 +160,11 @@ var LevelIO = (function () {
             if (o + 1 + n * LF.SOUND_SIZE > b.length) throw new Error('The sound effects are cut short.');
             for (i = 0; i < n && i < p.sounds.length; i++) p.sounds[i] = SoundOps.fromBytes(b, o + 1 + i * LF.SOUND_SIZE);
         }
+        p.music = null;
+        p.titleSong = ver >= 4 ? b[LF.TITLE_SONG] : 0;
+        p.levels[0].song = ver >= 4 ? b[LF.SONG] : 0;
+        o = ver >= 4 && u16(b, LF.OFS_MUSIC) ? section(LF.OFS_MUSIC, LF.MS_DATA, 'music') : 0;
+        if (o) p.music = MusicOps.fromBytes(b, o);
         return p;
     }
 
@@ -238,6 +244,7 @@ var LevelIO = (function () {
         if (p.levels && (p.levels.length < 1 || p.levels.length > LF.MAX_LEVELS))
             err('A game has 1 to ' + LF.MAX_LEVELS + ' levels; this one has ' + p.levels.length + '.');
         SoundOps.check(p, err);
+        MusicOps.check(p, err, function (m) { warnings.push(m); });
         if (p.anims.length > LF.MAX_ANIMS) err('At most ' + LF.MAX_ANIMS + ' animations; the level has ' + p.anims.length + '.');
         p.anims.forEach(function (a, i) {
             var n = 'Animation ' + (i + 1);
@@ -340,6 +347,13 @@ var LevelIO = (function () {
         p.sounds.forEach(function (s) { put(SoundOps.toBytes(s)); });
         ofs(LF.OFS_SOUNDS, o);
 
+        var L = p.levels && p.levels[p.level || 0];
+        out[LF.SONG] = (L && L.song) || 0;
+        out[LF.TITLE_SONG] = p.titleSong || 0;
+        // the tune last: only the game file's level holds it (the engine copies
+        // it into place at the start), so it may reach past $4000
+        if (p.music && opts.music !== false) ofs(LF.OFS_MUSIC, put(MusicOps.toBytes(p.music)));
+
         return new Uint8Array(out);
     }
 
@@ -348,11 +362,16 @@ var LevelIO = (function () {
     function spaceFor(enginePrg) {
         return LF.END_LIMIT - (LF.LOAD_ADDR + enginePrg.length - 2);
     }
+    // A level block's length without its tune (which is copied out of the way at the start)
+    function levelLength(levelBytes) {
+        var m = levelBytes[LF.VER] >= 4 ? u16(levelBytes, LF.OFS_MUSIC) : 0;
+        return m || levelBytes.length;
+    }
     function buildGame(enginePrg, levelBytes) {
-        var room = spaceFor(enginePrg);
-        if (levelBytes.length > room)
-            throw new Error('The level is ' + levelBytes.length + ' bytes; only ' + room + ' fit after the engine (' +
-                (levelBytes.length - room) + ' too many).');
+        var room = spaceFor(enginePrg), size = levelLength(levelBytes);
+        if (size > room)
+            throw new Error('The level is ' + size + ' bytes; only ' + room + ' fit after the engine (' +
+                (size - room) + ' too many).');
         var g = new Uint8Array(enginePrg.length + levelBytes.length);
         g.set(enginePrg, 0);
         g.set(levelBytes, enginePrg.length);
@@ -375,7 +394,7 @@ var LevelIO = (function () {
 
     return {
         importLevel: importLevel, exportLevel: exportLevel, check: check,
-        buildGame: buildGame, spaceFor: spaceFor, levelFile: levelFile, levelFileName: levelFileName,
+        buildGame: buildGame, spaceFor: spaceFor, levelLength: levelLength, levelFile: levelFile, levelFileName: levelFileName,
         hex: hex, unhex: unhex
     };
 })();

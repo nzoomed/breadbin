@@ -32,9 +32,16 @@ if ($LASTEXITCODE) { exit 1 }
 & $ld65 -C (Join-Path $root 'c64.cfg') -m "$out\engine.map" -Ln "$out\engine.lbl" -o "$out\engine-only.prg" "$out\main.o"
 if ($LASTEXITCODE) { exit 1 }
 
+# The test tune (music\test-tune.s): a .sid file, as a tracker would make one.
+# The test level holds its C64 data.
+& $ca65 -g -o "$out\test-tune.o" (Join-Path $root 'music\test-tune.s')
+if ($LASTEXITCODE) { exit 1 }
+& $ld65 -C (Join-Path $root 'music\sid.cfg') -Ln "$out\test-tune.lbl" -o "$out\test-tune.sid" "$out\test-tune.o"
+if ($LASTEXITCODE) { exit 1 }
+
 # The level: a separate block, appended to the engine (the engine reads it
 # from its own end, label level_data).
-& $ca65 -I (Join-Path $root 'src') -o "$out\level.o" (Join-Path $root "levels\$Level\level.s")
+& $ca65 -I (Join-Path $root 'src') --bin-include-dir $out -o "$out\level.o" (Join-Path $root "levels\$Level\level.s")
 if ($LASTEXITCODE) { exit 1 }
 & $ld65 -C (Join-Path $root 'levels\level.cfg') -o "$out\level.bin" "$out\level.o"
 if ($LASTEXITCODE) { exit 1 }
@@ -42,12 +49,17 @@ if ($LASTEXITCODE) { exit 1 }
 $engine = [IO.File]::ReadAllBytes("$out\engine-only.prg")
 $lvl = [IO.File]::ReadAllBytes("$out\level.bin")
 $end = 0x0801 + $engine.Length - 2 + $lvl.Length
-if ($end -gt 0x4000) {
-    Write-Host ("Engine + level end at `${0:X4}, past `$4000 (screen memory): {1} bytes too many" -f $end, ($end - 0x4000))
+# A tune at the end of the block (header bytes 68-69: its offset) is copied to
+# $5900 at start-up, so only the rest must end below $4000.
+$musOfs = $lvl[68] + 256 * $lvl[69]
+$lvlEnd = if ($musOfs) { 0x0801 + $engine.Length - 2 + $musOfs } else { $end }
+if ($lvlEnd -gt 0x4000) {
+    Write-Host ("Engine + level end at `${0:X4}, past `$4000 (screen memory): {1} bytes too many" -f $lvlEnd, ($lvlEnd - 0x4000))
     exit 1
 }
 [IO.File]::WriteAllBytes("$out\engine.prg", [byte[]]($engine + $lvl))
-Write-Host ("Built build\engine.prg ({0} bytes: engine {1}, level '{2}' {3}; ends at `${4:X4})" -f ($engine.Length + $lvl.Length), $engine.Length, $Level, $lvl.Length, $end)
+$mus = if ($musOfs) { ", music {0}" -f ($lvl.Length - $musOfs) } else { '' }
+Write-Host ("Built build\engine.prg ({0} bytes: engine {1}, level '{2}' {3}{5}; ends at `${4:X4})" -f ($engine.Length + $lvl.Length), $engine.Length, $Level, $lvl.Length, $lvlEnd, $mus)
 
 # The editor (editor\index.html) appends its levels to this engine, and opens
 # the test level as its example. Only a normal build goes there.

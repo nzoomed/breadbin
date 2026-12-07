@@ -46,6 +46,8 @@ level_init:
 :       dex
         bpl @magic
 
+        jsr music_load          ; first: the tune may lie above $4000 (music.inc)
+
         ; --- colours
         lda level_data + LF_BORDER
         sta lv_border

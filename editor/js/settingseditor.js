@@ -1,4 +1,4 @@
-// settingseditor.js - the Settings view: player physics, enemy types, coins, sound effects.
+// settingseditor.js - the Settings view: player physics, enemy types, coins, sound effects, music.
 var SettingsEditor = (function () {
     'use strict';
     var $ = function (id) { return document.getElementById(id); };
@@ -59,6 +59,7 @@ var SettingsEditor = (function () {
         $('et-add').onclick = function () {
             commit('Add enemy type', function () { SettingsOps.addEnemyType(p, p.enemyTypes.length - 1); }, 'sprites');
         };
+        wireMusic();
     }
 
     function load(project) { p = project; refresh(); }
@@ -368,12 +369,82 @@ var SettingsEditor = (function () {
         });
     }
 
+    // ---- music ------------------------------------------------------------------
+    function wireMusic() {
+        $('mu-load').onclick = function () { $('mu-file').click(); };
+        $('mu-file').onchange = function () {
+            var f = this.files[0];
+            this.value = '';
+            if (!f) return;
+            var r = new FileReader();
+            r.onload = function () {
+                var m;
+                try { m = MusicOps.parseSid(new Uint8Array(r.result)); } catch (e) { E.status(f.name + ': ' + e.message, 'error'); return; }
+                if (!m.name) m.name = f.name.replace(/\.[^.]*$/, '');
+                commit('Load music', function () {
+                    var first = !p.music;
+                    p.music = m;
+                    // a first tune: song 1 everywhere; another: songs it hasn't become song 1
+                    p.levels.forEach(function (L) { if ((first && !L.song) || L.song > m.songs) L.song = 1; });
+                    if ((first && !p.titleSong) || p.titleSong > m.songs) p.titleSong = 1;
+                }, 'settings');
+                var rep = MusicOps.report(m);
+                E.status('Loaded ' + f.name + '. ' + MusicOps.describe(m) + (rep.errors.length ? ' ' + rep.errors.join(' ') : ''),
+                    rep.errors.length ? 'error' : 'ok');
+            };
+            r.onerror = function () { E.status('Could not read ' + f.name + '.', 'error'); };
+            r.readAsArrayBuffer(f);
+        };
+        $('mu-remove').onclick = function () {
+            commit('Remove the music', function () { p.music = null; }, 'settings');
+        };
+        $('mu-listen').onclick = function () {
+            if (!p.music) return;
+            if (!ViceLink.available()) { E.status('To listen in VSID, start the editor with editor.bat.', 'error'); return; }
+            var L = p.levels[p.level], song = (L && L.song) || p.titleSong || 1;
+            ViceLink.listen(MusicOps.sidFile(p.music, song)).then(function (r) {
+                E.status(r.ok ? 'Playing song ' + song + ' in VSID (VICE\'s tune player). Its window can play the other songs too.' : r.error,
+                    r.ok ? 'ok' : 'error');
+            }, function (e) { E.status(e.message, 'error'); });
+        };
+        $('mu-title').onchange = function () {
+            var v = +this.value;
+            commit(v ? 'Play song ' + v + ' on the title screen' : 'No music on the title screen', function () { p.titleSong = v; }, 'settings');
+        };
+        $('mu-level').onchange = function () {
+            var v = +this.value;
+            commit(v ? 'Play song ' + v + ' in this level' : 'No music in this level', function () { p.levels[p.level].song = v; }, 'settings');
+        };
+    }
+
+    function songOptions(sel, value) {
+        var n = p.music ? p.music.songs : 0;
+        sel.innerHTML = '';
+        for (var i = 0; i <= n; i++) {
+            var o = document.createElement('option');
+            o.value = i; o.textContent = i ? 'Song ' + i : 'None';
+            sel.appendChild(o);
+        }
+        sel.value = value <= n ? value : 0;
+        sel.disabled = !n;
+    }
+
+    function showMusic() {
+        var m = p.music, L = p.levels[p.level];
+        $('mu-info').textContent = m ? MusicOps.describe(m) : 'No music: the game is quiet apart from its sound effects.';
+        $('mu-listen').disabled = $('mu-remove').disabled = !m;
+        songOptions($('mu-title'), p.titleSong || 0);
+        songOptions($('mu-level'), (L && L.song) || 0);
+        $('mu-level-label').textContent = p.levels.length > 1 ? 'Level ' + (p.level + 1) + ' (' + L.name + ')' : 'The level';
+    }
+
     function refresh() {
         if (!p || !visible()) return;
         showPhysics(p.physics);
         showEnemies();
         showCoins();
         showSounds();
+        showMusic();
     }
 
     return { init: init, load: load, refresh: refresh, key: function () { return false; } };

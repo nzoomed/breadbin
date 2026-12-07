@@ -204,6 +204,27 @@
           <p class="hint">One sound for each moment of the game, played on the C64's sound chip (the SID). Pick a sound,
             press &#9654; to hear it, and open Adjust to change it. The C64 plays one effect at a time: a more
             important one (lower in this list) isn't cut off by a less important one.</p>
+          <h2>Music</h2>
+          <div class="music-buttons">
+            <button id="mu-load" title="Use a tune saved as a .sid file (PSID) for $5900">Load a .sid…</button>
+            <button id="mu-listen" title="Listen in VSID, VICE's tune player (needs the editor started with editor.bat)">&#9654; Listen</button>
+            <button id="mu-remove" title="The game without music">Remove</button>
+            <input type="file" id="mu-file" accept=".sid" hidden>
+          </div>
+          <p id="mu-info" class="mu-info"></p>
+          <div class="music-row">
+            <label for="mu-title">Title screen</label>
+            <select id="mu-title"></select>
+          </div>
+          <div class="music-row">
+            <label for="mu-level" id="mu-level-label">This level</label>
+            <select id="mu-level"></select>
+          </div>
+          <p class="hint">One tune for the whole game, made with a music tracker such as GoatTracker and saved as a
+            .sid file for address $5900. It may have several songs: pick one for the title screen and one for
+            each level. A tune must fit in $5900-$66FF (3584 bytes), use only zero page $F0-$FF and be played
+            once a frame; the editor runs it to check that, and to see how much time it takes. Leave voice 3
+            free if you can: the sound effects play on it.</p>
         </section>
       </div>
     </div>
@@ -217,6 +238,8 @@
 <script src="js/levelio.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/sounds.js"></script>
+<script src="js/cpu6502.js"></script>
+<script src="js/music.js"></script>
 <script src="js/project.js"></script>
 <script src="js/render.js"></script>
 <script src="js/help.js"></script>

@@ -25,6 +25,8 @@ Remove-Item $wav -ErrorAction SilentlyContinue
 $vm = Start-ViceMon "-sound -sounddev wav -soundarg `"$wav`" -soundrate 22050 -autostartprgmode 1 -autostart `"$build\engine.prg`"" $Port
 try {
     if (-not (Wait-Mem $vm $lbl['gstate'] 1 30)) { throw 'the title screen did not come' }
+    Set-Mem $vm $lbl['m_on'] ([byte[]](0))                      # the title music off: only the effects are heard
+    Set-Mem $vm 0xd400 ([byte[]](,0 * 14))
     $t0 = Get-Date
     $asked = @()
     for ($e = 0; $e -lt $count; $e++) {
@@ -40,6 +42,9 @@ $b = [IO.File]::ReadAllBytes($wav)
 $rate = [BitConverter]::ToInt32($b, 24); $win = [int]($rate / 50)
 $n = [math]::Floor(($b.Length - 44) / 2 / $win)
 $sounds = @(); $on = $false
+# the title music plays a moment before the test silences it: sounds count only
+# after the first second of quiet (from half a second in: VICE sometimes pops as it starts)
+$quiet = 0; $armed = $false
 for ($w = 0; $w -lt $n; $w++) {
     $sum = 0.0; $zc = 0; $prev = 0
     for ($i = 0; $i -lt $win; $i++) {
@@ -49,10 +54,10 @@ for ($w = 0; $w -lt $n; $w++) {
         $prev = $v
     }
     $loud = [math]::Sqrt($sum / $win) -gt 250
-    if ($loud -and -not $on) { $on = $true; $start = $w; $hz = 0 }
+    if ($w -ge 25) { if ($loud) { $quiet = 0 } elseif (++$quiet -ge 50) { $armed = $true } }
+    if ($loud -and -not $on) { $on = $true; $start = $w; $hz = 0; $counts = $armed }
     if ($on -and $w -eq $start + 1) { $hz = $zc * 25 }          # pitch in the first whole window
-    # (VICE sometimes pops as it starts, before the C64 runs: anything in the first half second is ignored)
-    if (-not $loud -and $on) { $on = $false; if ($w - $start -gt 1 -and $start -ge 25) { $sounds += @{ at = $start; frames = $w - $start; hz = $hz } } }
+    if (-not $loud -and $on) { $on = $false; if ($w - $start -gt 1 -and $counts) { $sounds += @{ at = $start; frames = $w - $start; hz = $hz } } }
 }
 
 $fail = 0

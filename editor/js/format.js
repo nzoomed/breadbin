@@ -1,10 +1,10 @@
-// format.js - the level block layout (format version 3).
+// format.js - the level block layout (format version 4).
 // Mirrors src/level_format.inc; docs/level-format.md describes it.
 var LF = {
-    VERSION: 3,
-    HEADER_SIZE: 68,
-    // older blocks are still read: version 1 (one level, no title), 2 (no sounds)
-    HEADER_SIZES: { 1: 42, 2: 66, 3: 68 },
+    VERSION: 4,
+    HEADER_SIZE: 72,
+    // older blocks are still read: version 1 (one level, no title), 2 (no sounds), 3 (no music)
+    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72 },
 
     // header offsets
     MAGIC: 0, VER: 3, BORDER: 4, BG: 5, MC1: 6, MC2: 7, SPR_MC1: 8, SPR_MC2: 9,
@@ -21,6 +21,13 @@ var LF = {
     OFS_SOUNDS: 66,
     SOUND_SIZE: 12,
     MAX_SOUNDS: 8,
+    // version 4: music (music.js)
+    OFS_MUSIC: 68, SONG: 70, TITLE_SONG: 71,
+    MS_SONGS: 0, MS_LOAD: 1, MS_INIT: 3, MS_PLAY: 5, MS_LEN: 7, MS_DATA: 9,
+    MUSIC_ADDR: 0x5900,     // a tune is made for this address and ends below MUSIC_END
+    MUSIC_END: 0x6700,
+    MUSIC_MAX: 0x6700 - 0x5900,
+    MUSIC_ZP: 0xf0,         // zero page $F0-$FF is the tune's
 
     PHYSICS_SIZE: 18,
     // the 16-bit physics values, in block order

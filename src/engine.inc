@@ -30,6 +30,7 @@ CAMY_MAX        = CY_MAX * 8
 ; $5000-$51FF  player sprites (4 frames + mirrored)
 ; $5200-$53BF  status bar sprites
 ; $5400-$57FF  enemy sprites (8 frames + mirrored), $5800 squashed enemy
+; $5900-$66FF  music: the game's tune (music.inc); it may also use zero page $F0-$FF
 ; $8000-$9F3F  expanded character map (MAP_W x MAP_H)
 ; $A000-$BF3F  expanded colour map    (under BASIC ROM, which is banked out)
 ; $6700-$7D1A  generated colour shift routine (camera moving left)
@@ -38,7 +39,8 @@ CAMY_MAX        = CY_MAX * 8
 ;              multiplexer lists + enemy tables
 ; $CF00-$CF3F  edge buffers ($CF40-$CFDF: debug histogram)
 ; $E000-$F6A4  generated colour shift routine (right / down), under KERNAL ROM
-; $7E00-$7E0F  game variables kept from level to level (game.inc)
+; $7E00-$7E0F  game variables kept from level to level (game.inc; +10..+13 the
+;              tune's init and play addresses, music.inc)
 GAME_VARS       = $7E00
 COLSHIFT_LEFT   = $6700
 COLSHIFT_ASC    = $E000
