@@ -84,6 +84,12 @@
         </label>
         <label title="A dashed frame shows how much of the map fits on the C64 screen"><input id="show-screen" type="checkbox" checked> Screen size</label>
         <label title="Play animated tiles on the map at game speed"><input id="animate" type="checkbox" checked> Animate</label>
+        <span class="mapsize" title="The size of this level's map in tiles. New columns and rows repeat the edge next to them; the player start and the enemies move with the map.">
+          Size <input id="map-w" type="number"> x <input id="map-h" type="number">
+          <select id="map-wside" title="Where columns are added or taken away"><option value="right">columns at the right</option><option value="left">columns at the left</option></select>
+          <select id="map-hside" title="Where rows are added or taken away"><option value="top">rows at the top</option><option value="bottom">rows at the bottom</option></select>
+          <button id="map-resize">Resize</button>
+        </span>
       </div>
       <div class="infobar"><span id="tool-help"></span><span id="map-info"></span></div>
       <div class="map-row">

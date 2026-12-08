@@ -180,10 +180,14 @@ player_update:
         sta pvx
         sta pvx+1
         jmp @xcol
-@xnn:   BLT16S px, MAP_W * 8 - PL_W + 1, @xcol
-        lda #<(MAP_W * 8 - PL_W)
+@xnn:   lda px_max              ; (px is positive here)
+        cmp px
+        lda px_max+1
+        sbc px+1
+        bcs @xcol
+        lda px_max
         sta px
-        lda #>(MAP_W * 8 - PL_W)
+        lda px_max+1
         sta px+1
         lda #0
         sta pxf
@@ -236,7 +240,7 @@ player_update:
         dec coyote
 @cdone:
         ; --- fell out of the bottom of the map?
-        BLT16S py, MAP_H * 8, @alive
+        BLT16SM py, py_out, @alive
         jsr respawn
         rts
 @alive: jsr check_coins
@@ -378,9 +382,9 @@ cols_span:
 ; A = attribute of the character at column X, row Y.
 ; Below the map is empty (so you can fall out); beyond the sides is solid.
 get_attr:
-        cpy #MAP_H
+        cpy map_ch
         bcs @empty
-        cpx #MAP_W
+        cpx map_cw
         bcs @solid
         lda maprow_lo,y
         sta gptr

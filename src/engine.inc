@@ -4,11 +4,12 @@
 
 .include "level_format.inc"
 
-; Level size in 2x2 meta-tiles (as the editor will export it)
+; The largest map in 2x2 meta-tiles (the level sets its own size: map_cw and
+; map_ch, in characters, are read from the header by level_init)
 LEVEL_TW        = 80
-LEVEL_TH        = 25
+LEVEL_TH        = MAP_MAX_H
 
-; Expanded level size in characters (8x8 pixel cells)
+; The expanded maps (characters, 8x8 pixel cells): rows of MAP_W bytes
 MAP_W           = LEVEL_TW * 2      ; 160
 MAP_H           = LEVEL_TH * 2      ; 50
 
@@ -16,11 +17,7 @@ MAP_H           = LEVEL_TH * 2      ; 50
 SCR_COLS        = 40
 SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the status strip
 
-; Camera limits
-CX_MAX          = MAP_W - SCR_COLS  ; last coarse column
-CY_MAX          = MAP_H - SCR_ROWS  ; last coarse row
-CAMX_MAX        = CX_MAX * 8        ; in pixels
-CAMY_MAX        = CY_MAX * 8
+; Camera limits: cx_max, cy_max, camx_max, camy_max (level.inc, from the map size)
 
 ; Memory map ---------------------------------------------------------------
 ; $0801-$3FFF  engine, then the level block appended to it (level_data)

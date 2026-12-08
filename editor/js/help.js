@@ -46,7 +46,7 @@ var Help = (function () {
         'Their pixels are wide too (12 across, 21 down).',
         '<li><b>Memory.</b> The level must fit next to the engine; the Memory bar shows how much is left.',
         'Animation frames and characters use the most.',
-        '<li><b>Limits:</b> a map of 80 x 25 tiles, 16 enemies, 4 enemy types, 8 animations, 99 levels.',
+        '<li><b>Limits:</b> a map of 20 to 80 tiles across and 12 to 25 down, 16 enemies, 4 enemy types, 8 animations, 99 levels.',
         '</ul>',
 
         '<h2>Map</h2>',
@@ -60,6 +60,9 @@ var Help = (function () {
         '<tr><td>G</td><td>Play from here</td><td>click a spot: the game starts with the player there (the level is not changed)</td></tr>',
         '</table>',
         '<p>The dashed frame shows how much fits on one C64 screen. Double-click a tile on the right to draw it.</p>',
+        '<p><b>Size</b> (above the map) changes this level’s map: type the width and height in tiles, choose where columns and rows',
+        'are added or taken away, and press <b>Resize</b>. New columns and rows repeat the edge next to them; the player start and the',
+        'enemies move with the map (enemies left outside it are taken away). Each level has its own size.</p>',
 
         '<h2>Tiles</h2>',
         '<p>Keys 1-4 choose background, shared colour 1, shared colour 2 or the cell colour; the right mouse button draws',

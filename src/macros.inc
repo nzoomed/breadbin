@@ -4,6 +4,17 @@
 ; These use an anonymous label (:), so don't branch to :+ / :- across them.
 ; ---------------------------------------------------------------------------
 
+; Branch to label if 16-bit signed var < 16-bit signed variable var2
+.macro BLT16SM var, var2, label
+        lda var
+        cmp var2
+        lda var+1
+        sbc var2+1
+        bvc :+
+        eor #$80
+:       bmi label
+.endmacro
+
 ; Branch to label if 16-bit signed var < imm
 .macro BLT16S var, imm, label
         lda var

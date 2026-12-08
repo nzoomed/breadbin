@@ -43,6 +43,9 @@ var MapEditor = (function () {
         $('zoom').onchange = function () { var c = centre(); sizeCanvases(); centreOn(c.x, c.y); };
         $('show-screen').onchange = drawOverlay;
         $('animate').onchange = function () { animState = []; rebuild(); };
+        $('map-w').min = LF.MAP_MIN_W; $('map-w').max = LF.MAP_MAX_W;
+        $('map-h').min = LF.MAP_MIN_H; $('map-h').max = LF.MAP_MAX_H;
+        $('map-resize').onclick = resize;
         setInterval(animStep, 20);
         over.addEventListener('mousedown', down);
         over.addEventListener('mousemove', move);
@@ -75,6 +78,8 @@ var MapEditor = (function () {
         Render.drawMap(base, p, tiles);
         over.width = base.width; over.height = base.height;
         sizeCanvases();
+        $('map-w').value = p.map.width;
+        $('map-h').value = p.map.height;
         showPalette();
         showEnemyTypes();
         drawOverlay();
@@ -99,6 +104,27 @@ var MapEditor = (function () {
         var v = $('map-scroll'), z = zoom();
         v.scrollLeft = Math.max(0, x * z - v.clientWidth / 2);
         v.scrollTop = Math.max(0, y * z - v.clientHeight / 2);
+    }
+
+    // ---- the map's size ---------------------------------------------------------
+    function resize() {
+        var w = +$('map-w').value, h = +$('map-h').value;
+        if (w === p.map.width && h === p.map.height) { E.status('The map is already ' + w + ' x ' + h + ' tiles.', 'ok'); return; }
+        var left = $('map-wside').value === 'left', top = $('map-hside').value === 'top';
+        var c = centre(), ox = left ? (w - p.map.width) * 16 : 0, oy = top ? (h - p.map.height) * 16 : 0;
+        E.before('Resize the map');
+        var r = MapOps.resize(p, w, h, left, top);
+        if (r.error) {
+            E.nothingChanged();
+            $('map-w').value = p.map.width; $('map-h').value = p.map.height;
+            E.status(r.error, 'error');
+            return;
+        }
+        rebuild();
+        centreOn(c.x + ox, c.y + oy);
+        E.changed('map');
+        E.status('The map is now ' + w + ' x ' + h + ' tiles' +
+            (r.removed ? '; ' + r.removed + (r.removed === 1 ? ' enemy was' : ' enemies were') + ' outside it and taken away' : '') + '.', 'ok');
     }
 
     // ---- side panel -------------------------------------------------------------

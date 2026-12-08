@@ -87,6 +87,32 @@ var MapOps = (function () {
         return true;
     }
 
+    // Makes the map w x h tiles. Columns are added or taken away on the left
+    // (left true) or the right, rows at the top (top true) or the bottom; new
+    // cells repeat the edge column or row next to them. The player start and
+    // the enemies move with the map; enemies outside it are taken away, and the
+    // player start is kept inside. Returns {error} or {removed: enemies taken away}.
+    function resize(p, w, h, left, top) {
+        function ok(v, lo, hi) { return v === Math.floor(v) && v >= lo && v <= hi; }
+        if (!ok(w, LF.MAP_MIN_W, LF.MAP_MAX_W)) return { error: 'The width must be ' + LF.MAP_MIN_W + ' to ' + LF.MAP_MAX_W + ' tiles.' };
+        if (!ok(h, LF.MAP_MIN_H, LF.MAP_MAX_H)) return { error: 'The height must be ' + LF.MAP_MIN_H + ' to ' + LF.MAP_MAX_H + ' tiles.' };
+        var m = p.map, ox = left ? w - m.width : 0, oy = top ? h - m.height : 0, rows = [];
+        function clamp(v, n) { return Math.max(0, Math.min(n - 1, v)); }
+        for (var y = 0; y < h; y++) {
+            var src = m.rows[clamp(y - oy, m.height)], row = new Array(w);
+            for (var x = 0; x < w; x++) row[x] = src[clamp(x - ox, m.width)];
+            rows.push(row);
+        }
+        p.map = { width: w, height: h, rows: rows };
+        var before = p.objects.length;
+        p.objects = p.objects.filter(function (o) {
+            o.x += ox; o.y += oy;
+            return inside(p, o.x, o.y);
+        });
+        p.start = { x: clamp(p.start.x + ox, w), y: clamp(p.start.y + oy, h) };
+        return { removed: before - p.objects.length };
+    }
+
     // Placements that won't work well in the game (warnings, not errors).
     // The player is 20 pixels tall, so it also needs the tile above free.
     function placementWarnings(p) {
@@ -104,6 +130,6 @@ var MapOps = (function () {
         inside: inside, tileAt: tileAt, paint: paint, fill: fill, rect: rect,
         tileAttr: tileAttr, tileWords: tileWords, enemyAt: enemyAt,
         addEnemy: addEnemy, moveEnemy: moveEnemy, removeEnemy: removeEnemy,
-        setStart: setStart, placementWarnings: placementWarnings
+        setStart: setStart, resize: resize, placementWarnings: placementWarnings
     };
 })();

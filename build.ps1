@@ -39,6 +39,45 @@ if ($LASTEXITCODE) { exit 1 }
 & $ld65 -C (Join-Path $root 'music\sid.cfg') -Ln "$out\test-tune.lbl" -o "$out\test-tune.sid" "$out\test-tune.o"
 if ($LASTEXITCODE) { exit 1 }
 
+# The level's map (levels\<name>\map.s: width, height, then the tiles row by
+# row), packed by columns into build\<name>-map.bin for level.s to include:
+# the distinct columns once each, then which one each column is (MP_* in
+# src/level_format.inc). The editor packs the same way (LevelIO.packMap).
+function Pack-Map([byte[]]$raw) {
+    $w = $raw[0] + 256 * $raw[1]; $h = $raw[2] + 256 * $raw[3]
+    if ($raw.Length -ne 4 + $w * $h) { throw "map.s: $($raw.Length - 4) tiles, not $w x $h" }
+    $index = @{}; $cols = New-Object Collections.Generic.List[object]; $ids = New-Object byte[] $w
+    for ($x = 0; $x -lt $w; $x++) {
+        $col = [byte[]](0..($h - 1) | ForEach-Object { $raw[4 + $_ * $w + $x] })
+        $key = [Convert]::ToBase64String($col)
+        if (-not $index.ContainsKey($key)) { $index[$key] = $cols.Count; $cols.Add($col) }
+        $ids[$x] = $index[$key]
+    }
+    if ($cols.Count -gt 256) { throw "map.s: $($cols.Count) different columns (at most 256)" }
+    $runs = New-Object Collections.Generic.List[byte]; $ofs = @()
+    $base = 1 + 2 * $cols.Count + $w
+    foreach ($col in $cols) {
+        $ofs += $base + $runs.Count
+        for ($y = 0; $y -lt $h; ) {
+            $n = 1; while ($y + $n -lt $h -and $col[$y + $n] -eq $col[$y] -and $n -lt 255) { $n++ }
+            $runs.Add([byte]$n); $runs.Add($col[$y]); $y += $n
+        }
+    }
+    $out = New-Object Collections.Generic.List[byte]
+    $out.Add([byte]($cols.Count -band 255))
+    foreach ($o in $ofs) { $out.Add([byte]($o -band 255)); $out.Add([byte]($o -shr 8)) }
+    $out.AddRange($ids); $out.AddRange($runs)
+    return ,$out.ToArray()
+}
+$mapSrc = Join-Path $root "levels\$Level\map.s"
+if (Test-Path $mapSrc) {
+    & $ca65 -I (Join-Path $root 'src') -o "$out\$Level-map.o" $mapSrc
+    if ($LASTEXITCODE) { exit 1 }
+    & $ld65 -C (Join-Path $root 'levels\level.cfg') -o "$out\$Level-map-raw.bin" "$out\$Level-map.o"
+    if ($LASTEXITCODE) { exit 1 }
+    [IO.File]::WriteAllBytes("$out\$Level-map.bin", (Pack-Map ([IO.File]::ReadAllBytes("$out\$Level-map-raw.bin"))))
+}
+
 # The level: a separate block, appended to the engine (the engine reads it
 # from its own end, label level_data).
 & $ca65 -I (Join-Path $root 'src') --bin-include-dir $out -o "$out\level.o" (Join-Path $root "levels\$Level\level.s")

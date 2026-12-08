@@ -94,6 +94,10 @@ the right end of its map). Problems warns about a level with no goal on its map.
 * **Screen size** shows a dashed frame of what fits on the C64 screen (38 x 22 characters) around
   the mouse.
 * **Animate** plays animated tiles on the map at game speed.
+* **Size** changes the level's map: width 20-80 tiles, height 12-25 (each level has its own). Choose
+  where columns are added or taken away (right or left) and rows (top or bottom), then **Resize**. New
+  columns and rows repeat the edge next to them; the player start and the enemies move with the map,
+  and enemies left outside it are taken away. Undo puts it back.
 * A level can have 16 enemies. The line above the map says what is under the mouse.
 
 ## Tiles
@@ -194,7 +198,7 @@ The editor warns when a tune takes more than 15 lines on average or 30 in its sl
 | File | What it is |
 |---|---|
 | `editor/js/format.js` | the level block layout; mirrors `src/level_format.inc` |
-| `editor/js/levelio.js` | project <-> level block, the checks, building the game file |
+| `editor/js/levelio.js` | project <-> level block, packing the map by columns, the checks, building the game file |
 | `editor/js/project.js` | saving and opening project files |
 | `editor/js/sounds.js` | sound effects: presets, the bytes in a level block, the preview (an imitation SID) |
 | `editor/js/music.js` | music: reading a .sid, the checks, the bytes in a level block, the cost report |
@@ -202,7 +206,7 @@ The editor warns when a tune takes more than 15 lines on average or 30 in its sl
 | `editor/js/levels.js` | games of several levels: switching, adding, moving, the checks of every level |
 | `editor/js/render.js` | drawing characters, tiles, the map and sprites in C64 colours |
 | `editor/js/palette.js` | the 16 C64 colours (Colodore palette) |
-| `editor/js/mapops.js` | map changes: paint, fill, rectangle, enemies, player start, placement warnings |
+| `editor/js/mapops.js` | map changes: paint, fill, rectangle, resizing, enemies, player start, placement warnings |
 | `editor/js/app.js` | the page: files, undo, overview (the `Editor` object) |
 | `editor/js/mapeditor.js` | the map view and its tools |
 | `editor/js/tileops.js` | tile changes: pixels, cells, sharing characters, animations |
@@ -241,6 +245,17 @@ works when opened from disk.
 6. Polish: measured again; NTSC plays the same game at the same speed (physics, timers, music and
    sounds scaled to 60 frames a second; the numbers are in the README), docs - **done**
 
+## Phase 7 plan: larger levels
+
+Long levels: any width up to about 1000 tiles, any height from 12 to 25 tiles.
+
+1. Level format version 5 and the editor: maps of other sizes (20-80 x 12-25 tiles for now), packed by
+   columns; resizing a map; the engine reads the size from the header - **done**
+2. The engine streams the map: only a strip around the camera unpacked, new columns unpacked as it
+   scrolls; positions past 256 characters; taken coins remembered; maps up to about 1000 tiles wide
+3. More enemies per level (16 to about 48)
+4. Tests, measurements on PAL and NTSC, docs and Help
+
 ## Test
 
 ```powershell
@@ -257,7 +272,9 @@ operations (pixels, flip, move, clear, frames exported to the right place) and s
 jump simulation against a hand calculation, presets, warnings, adding and removing enemy types) and disk images
 (the game reads back from the image; a 100000-byte file across many tracks; names; 13 files) and games of
 several levels (add, duplicate, switch, save and open, level numbers, move, delete, a level file's load
-address; version 1, 2 and 3 level blocks still read) and sound effects (every preset is valid and makes a
+address; version 1, 2, 3 and 4 level blocks still read) and maps of other sizes (resizing at each
+side, enemies and the start moving with the map, packing by columns read back, the limits; a 50 x 14
+map the engine must unpack cell for cell in VICE) and sound effects (every preset is valid and makes a
 sound, a changed sound reads back, a sound turned off is silent) and music (the test tune's .sid
 imports, its cost is measured, wrong tunes are refused, the songs read back, level files on a disk
 hold no tune) and packing (packed

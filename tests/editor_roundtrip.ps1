@@ -92,6 +92,27 @@ if (Test-Path $shot) {
 if ($colours -ge 6) { "PASS VICE starts the game from the cartridge (build\editor-test.crt; screenshot build\editor-test-crt.png, $colours colours)" }
 else { 'FAIL VICE did not start the game from the cartridge'; exit 1 }
 
+# A level with a smaller map (50 x 14 tiles): the engine must unpack its map
+# into the character and colour maps exactly as the editor expects.
+$sm = [regex]::Match($dom, '<pre id="small">([A-Za-z0-9+/=]+)</pre>')
+$smm = [regex]::Match($dom, '<pre id="smallmap">([A-Za-z0-9+/=]+)</pre>')
+if (-not ($sm.Success -and $smm.Success)) { 'FAIL the test page made no game with a small map'; exit 1 }
+[IO.File]::WriteAllBytes("$root\build\editor-small.prg", [Convert]::FromBase64String($sm.Groups[1].Value))
+$want = [Convert]::FromBase64String($smm.Groups[1].Value)
+. "$PSScriptRoot\vicemon.ps1"
+$vm = Start-ViceMon "-warp -autostartprgmode 1 -autostart `"$root\build\editor-small.prg`"" 6515
+try {
+    Start-Sleep 4
+    $chars = Get-Mem $vm 0x8000 (28 * 160); $cols = Get-Mem $vm 0xA000 (28 * 160)
+} finally { Stop-ViceMon $vm }
+$wrong = 0
+for ($y = 0; $y -lt 28; $y++) { for ($x = 0; $x -lt 100; $x++) {
+    if ($chars[$y * 160 + $x] -ne $want[$y * 100 + $x]) { $wrong++ }
+    if ($cols[$y * 160 + $x] -ne $want[2800 + $y * 100 + $x]) { $wrong++ }
+} }
+if (-not $wrong) { 'PASS a 50 x 14 map is unpacked by the engine cell for cell (build\editor-small.prg)' }
+else { "FAIL the engine unpacked a 50 x 14 map with $wrong cells wrong"; exit 1 }
+
 # The packed game: stop VICE where the 6502 unpacker has finished (label done),
 # save the memory it unpacked to, and compare it with the game itself.
 $pk = [regex]::Match($dom, '<pre id="packed">([A-Za-z0-9+/=]+)</pre>')

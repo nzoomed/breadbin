@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; levels/test/level.s - the hand-made test level as a level block (format 4)
+; levels/test/level.s - the hand-made test level as a level block (format 5)
 ;
 ; Until the editor exists this file is how a level is written by hand.
 ; Build: assembled and linked on its own (levels/level.cfg) into
@@ -19,7 +19,7 @@ start:
         .byte 0                 ; sprite colour 1: black (outlines)
         .byte 10                ; sprite colour 2: light red (skin)
         .byte 2                 ; player colour: red
-        .byte LEVEL_TW, LEVEL_TH
+        .byte <80, 25           ; map: 80 x 25 tiles (the width's high byte is below)
         .byte 1, 19             ; player start: tile column 1, standing in tile row 19
         .byte 0, 9              ; a taken coin leaves sky (char 0, colour 8 + 1)
         .byte <((charset_end - charset_data) / 8)
@@ -28,7 +28,7 @@ start:
         .word charset_data - start
         .word char_attr - start
         .word tile_tl - start
-        .word level_tiles - start
+        .word level_map - start
         .word level_objects - start
         .word et_beh - start
         .word player_frames - start
@@ -42,6 +42,7 @@ start:
         .word sounds - start
         .word music - start
         .byte 1, 2              ; songs: 1 in the level, 2 on the title screen
+        .byte >80, 0            ; the high bytes of the map width and of the player start column
         .assert * - start = LF_HEADER_SIZE, error, "header size does not match the format"
 
 ; --- player physics (velocities in 1/256 pixel per frame) -----------------
@@ -510,67 +511,19 @@ squash_frame:
         SROW "KKKKKKKKKKKK"
         .byte 0
 
-.charmap '.', 0
-.charmap ':', 1
-.charmap '#', 2
-.charmap '=', 3
-.charmap 'B', 4
-.charmap '?', 5
-.charmap 'C', 6
-.charmap '-', 7
-.charmap 'o', 8
-.charmap 'F', 9
 
-.macro ROW g1, g2, g3, g4, g5, g6, g7, g8
-        .assert .strlen(g1) = 10 && .strlen(g2) = 10 && .strlen(g3) = 10 && .strlen(g4) = 10, error, "level group is not 10 tiles"
-        .assert .strlen(g5) = 10 && .strlen(g6) = 10 && .strlen(g7) = 10 && .strlen(g8) = 10, error, "level group is not 10 tiles"
-        .byte g1, g2, g3, g4, g5, g6, g7, g8
-.endmacro
-
-
-level_tiles:
-;           0           10          20          30          40          50          60          70
-        ROW "..........", ".....:....", "..........", "...:......", "..........", "......:...", "..........", "..:......."
-        ROW "..:.......", "..........", "....C.....", "..........", ".:........", "..........", "...C......", ".........."
-        ROW "..........", ".:........", "..........", ".......:..", "......C...", "..........", "..........", ".....C...."
-        ROW "....C.....", "..........", "..:.......", "..........", "..........", "..:.......", ".......:..", ".........."
-        ROW "..........", "......C...", "..........", ".:........", "..........", ".........C", "..........", ".:........"
-        ROW ".:........", "..........", "..........", "..........", "...:......", "..........", "..........", ".........."
-        ROW "..........", "..........", "......----", "--........", "..........", "..........", "..BBBBB...", ".........."
-        ROW "...:......", "..........", "..........", "..........", ".......:..", "..........", "..........", "....:....."
-        ROW "..........", "..?.?.?...", "..........", "..........", "....------", "..........", "..........", ".........."
-        ROW "..........", "..........", ".:........", "..........", "..........", "..........", "......:...", ".........."
-        ROW "......C...", "..........", "..........", "..BB?BB...", "..........", "..-----...", "..........", "...C......"
-        ROW "..........", "..........", ".....:....", "..........", ".:........", "..........", "..........", ".........."
-        ROW "..........", "....----..", "..........", "..........", "..........", "..........", "....?.....", ".........."
-        ROW ".:........", "..........", "..oooo....", "..........", "......oooo", "..........", "..oooooo..", ".....:...."
-        ROW "..........", "..........", "..BBBB....", "..........", "......BBBB", "..........", "..BBBBBB..", ".........."
-        ROW "...?......", "..........", "..........", ".......:..", "..........", "..:.......", "..........", ".........."
-        ROW "..........", "......oooo", "..........", "..........", "..........", "...oooo...", "..........", "......oooo"
-        ROW "..........", "......----", "..........", "....?B?...", "..........", "...----...", "..........", "......----"
-        ROW "..........", "..........", "..........", "..........", "..........", "##########", "..........", ".......F.."
-        ROW "....o.o.o.", "..........", "##########", "..........", "..........", "==========", "..........", "##########"
-        ROW "##########", "##########", "==========", "...oooo...", "#####...##", "==========", "##########", "=========="
-        ROW "==========", "==========", "==========", "##########", "=====...==", "==========", "==========", "=========="
-        ROW "==========", "==========", "==========", "==========", "=====...==", "==========", "==========", "=========="
-        ROW "==========", "==========", "==========", "==========", "=====...==", "==========", "==========", "=========="
-        ROW "==========", "==========", "==========", "==========", "=====...==", "==========", "==========", "=========="
-level_end:
-
-.assert level_end - level_tiles = LEVEL_TW * LEVEL_TH, error, "level size does not match LEVEL_TW x LEVEL_TH"
-
-; Objects: enemy type, tile X, tile Y (the tile the enemy stands in).
+; Objects: enemy type, tile X (2 bytes), tile Y (the tile the enemy stands in).
 ;   0 walker   1 hopper   2 flyer   3 chaser (can't be stomped)
 level_objects:
-        .byte 0, 12, 19         ; walker on the first stretch of ground
-        .byte 1, 16, 16         ; hopper on the first platform
-        .byte 0, 23, 13         ; walker on the brick ledge
-        .byte 1, 24, 18
-        .byte 2, 34, 15         ; flyer over the coin dip
-        .byte 0, 41, 19         ; walker that turns at the pit
-        .byte 3, 55, 17         ; chaser on the raised ground
-        .byte 0, 66, 19
-        .byte 2, 73, 16
+        .byte 0, 12, 0, 19      ; walker on the first stretch of ground
+        .byte 1, 16, 0, 16      ; hopper on the first platform
+        .byte 0, 23, 0, 13      ; walker on the brick ledge
+        .byte 1, 24, 0, 18
+        .byte 2, 34, 0, 15      ; flyer over the coin dip
+        .byte 0, 41, 0, 19      ; walker that turns at the pit
+        .byte 3, 55, 0, 17      ; chaser on the raised ground
+        .byte 0, 66, 0, 19
+        .byte 2, 73, 0, 16
         .byte $ff
 
 ; Sound effects (src/sfx.inc), one per event in SFX_* order. Pitch values are
@@ -590,6 +543,10 @@ sounds:
         SFX $20, $0a, $00, $1800,  -$60,  $80, 20,  8, $0800    ; hurt: a falling buzz
         SFX $10, $08, $a8, $22cf,  0,      $80, 30, 10, $1158     ; goal: C, then G
         SFX $10, $0a, $a9, $1800,  -$20,  $80, 60,  0, 0         ; game over: a long slow fall
+
+; --- the map, packed by columns (build.ps1 makes it from map.s)
+level_map:
+        .incbin "test-map.bin"
 
 ; --- music: the test tune (music/test-tune.s, built into build/test-tune.sid)
 ; Only the game file's level holds the tune; the engine copies it to $5900.

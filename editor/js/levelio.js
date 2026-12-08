@@ -60,7 +60,7 @@ var LevelIO = (function () {
         var nChars = b[LF.NUM_CHARS] || 256;
         var nTiles = b[LF.NUM_TILES] || 256;
         var nTypes = b[LF.NUM_ETYPES];
-        var w = b[LF.MAP_W], h = b[LF.MAP_H];
+        var w = b[LF.MAP_W] + (ver >= 5 ? b[LF.MAP_WH] << 8 : 0), h = b[LF.MAP_H];
         var p = {
             name: name || 'level',
             // (kept as it was, so a level block reads back byte for byte; changing the name sets it)
@@ -70,7 +70,7 @@ var LevelIO = (function () {
                 border: b[LF.BORDER], background: b[LF.BG], mc1: b[LF.MC1], mc2: b[LF.MC2],
                 spriteMc1: b[LF.SPR_MC1], spriteMc2: b[LF.SPR_MC2], player: b[LF.PLAYER_COL]
             },
-            start: { x: b[LF.START_X], y: b[LF.START_Y] },
+            start: { x: b[LF.START_X] + (ver >= 5 ? b[LF.START_XH] << 8 : 0), y: b[LF.START_Y] },
             coin: { char: b[LF.COIN_CHAR], colour: b[LF.COIN_COLOUR] },
             chars: [], charAttr: [], tiles: [],
             map: { width: w, height: h, rows: [] },
@@ -96,16 +96,22 @@ var LevelIO = (function () {
             p.tiles.push(t);
         }
 
-        o = section(LF.OFS_MAP, w * h, 'map');
-        for (var y = 0; y < h; y++) p.map.rows.push(Array.prototype.slice.call(b, o + y * w, o + y * w + w));
+        if (ver >= 5) {
+            p.map.rows = unpackMap(b, section(LF.OFS_MAP, 1, 'map'), w, h);
+        } else {
+            o = section(LF.OFS_MAP, w * h, 'map');
+            for (var y = 0; y < h; y++) p.map.rows.push(Array.prototype.slice.call(b, o + y * w, o + y * w + w));
+        }
 
+        var entry = ver >= 5 ? 4 : 3;           // (version 5: the column takes 2 bytes)
         o = u16(b, LF.OFS_OBJECTS);
         for (;;) {
             if (o >= b.length) throw new Error('The object list has no end marker ($FF).');
             if (b[o] === 0xff) break;
-            if (o + 3 > b.length) throw new Error('The object list is cut short.');
-            p.objects.push({ type: b[o], x: b[o + 1], y: b[o + 2] });
-            o += 3;
+            if (o + entry > b.length) throw new Error('The object list is cut short.');
+            p.objects.push(entry === 4 ? { type: b[o], x: b[o + 1] + (b[o + 2] << 8), y: b[o + 3] } :
+                { type: b[o], x: b[o + 1], y: b[o + 2] });
+            o += entry;
         }
 
         o = section(LF.OFS_ETYPES, nTypes * 5, 'enemy type');
@@ -168,6 +174,55 @@ var LevelIO = (function () {
         return p;
     }
 
+    // ---- the map, packed by columns (MP_* in src/level_format.inc) ----------
+    // Each different column of tiles is kept once, as runs of (count, tile)
+    // from the top; then for each column of the map, which one it is:
+    //   number of different columns (0 = 256), their offsets (2 bytes each,
+    //   from the start of the map), the column of each map column, the runs.
+    function mapColumns(m) {
+        var index = {}, cols = [], ids = [];
+        for (var x = 0; x < m.width; x++) {
+            var col = [];
+            for (var y = 0; y < m.height; y++) col.push(m.rows[y][x]);
+            var key = col.join(',');
+            if (!(key in index)) { index[key] = cols.length; cols.push(col); }
+            ids.push(index[key]);
+        }
+        return { cols: cols, ids: ids };
+    }
+    function packMap(m) {
+        var c = mapColumns(m), runs = [], ofs = [], base = 1 + 2 * c.cols.length + m.width;
+        c.cols.forEach(function (col) {
+            ofs.push(base + runs.length);
+            for (var y = 0; y < col.length;) {
+                var n = 1;
+                while (y + n < col.length && col[y + n] === col[y] && n < 255) n++;
+                runs.push(n, col[y]);
+                y += n;
+            }
+        });
+        var out = [c.cols.length & 255];
+        ofs.forEach(function (o) { out.push(o & 255, o >> 8); });
+        return out.concat(c.ids, runs);
+    }
+    function unpackMap(b, o, w, h) {
+        var n = b[o] || 256, rows = [], y, x;
+        if (o + 1 + 2 * n + w > b.length) throw new Error('The map is cut short.');
+        for (y = 0; y < h; y++) rows.push(new Array(w));
+        for (x = 0; x < w; x++) {
+            var id = b[o + 1 + 2 * n + x];
+            if (id >= n) throw new Error('Map column ' + x + ' is a column that does not exist.');
+            var r = o + u16(b, o + 1 + 2 * id);
+            for (y = 0; y < h;) {
+                var count = b[r], tile = b[r + 1];
+                if (r + 1 >= b.length || !count || y + count > h) throw new Error('Map column ' + x + ' is damaged.');
+                while (count--) rows[y++][x] = tile;
+                r += 2;
+            }
+        }
+        return rows;
+    }
+
     // ---- checks -------------------------------------------------------------
     // Returns {errors: [...], warnings: [...]}; a project with errors can't be exported.
     function check(p) {
@@ -196,15 +251,23 @@ var LevelIO = (function () {
         });
 
         var m = p.map;
-        if (m.width !== LF.MAP_WIDTH || m.height !== LF.MAP_HEIGHT)
-            err('The map must be ' + LF.MAP_WIDTH + ' x ' + LF.MAP_HEIGHT + ' tiles (it is ' + m.width + ' x ' + m.height + ').');
+        if (!inRange(m.width, LF.MAP_MIN_W, LF.MAP_MAX_W))
+            err('The map must be ' + LF.MAP_MIN_W + ' to ' + LF.MAP_MAX_W + ' tiles wide (it is ' + m.width + ').');
+        if (!inRange(m.height, LF.MAP_MIN_H, LF.MAP_MAX_H))
+            err('The map must be ' + LF.MAP_MIN_H + ' to ' + LF.MAP_MAX_H + ' tiles high (it is ' + m.height + ').');
         if (m.rows.length !== m.height) err('The map has ' + m.rows.length + ' rows instead of ' + m.height + '.');
-        var badTile = -1;
+        var badTile = -1, rowsOk = m.rows.length === m.height;
         m.rows.forEach(function (r, y) {
-            if (r.length !== m.width) err('Map row ' + y + ' has ' + r.length + ' tiles instead of ' + m.width + '.');
+            if (r.length !== m.width) { err('Map row ' + y + ' has ' + r.length + ' tiles instead of ' + m.width + '.'); rowsOk = false; }
             r.forEach(function (t) { if (!inRange(t, 0, nTiles - 1)) badTile = t; });
         });
         if (badTile >= 0) err('The map uses tile ' + badTile + ', which does not exist.');
+        if (rowsOk) {
+            var nCols = mapColumns(m).cols.length;
+            if (nCols > LF.MAX_COLUMNS)
+                err('The map has ' + nCols + ' different columns of tiles; at most ' + LF.MAX_COLUMNS +
+                    ' fit. Repeat some columns (the same tiles from top to bottom) more often.');
+        }
 
         if (!inRange(p.start.x, 0, m.width - 1) || !inRange(p.start.y, 0, m.height - 1)) err('The player start is outside the map.');
         if (!inRange(p.coin.char, 0, nChars - 1)) err('The character left behind by a coin does not exist.');
@@ -278,9 +341,9 @@ var LevelIO = (function () {
         out[0] = 0x4c; out[1] = 0x56; out[2] = 0x4c; out[LF.VER] = LF.VERSION;
         out[LF.BORDER] = c.border; out[LF.BG] = c.background; out[LF.MC1] = c.mc1; out[LF.MC2] = c.mc2;
         out[LF.SPR_MC1] = c.spriteMc1; out[LF.SPR_MC2] = c.spriteMc2; out[LF.PLAYER_COL] = c.player;
-        out[LF.MAP_W] = p.map.width; out[LF.MAP_H] = p.map.height;
+        out[LF.MAP_W] = p.map.width & 255; out[LF.MAP_WH] = p.map.width >> 8; out[LF.MAP_H] = p.map.height;
         var st = opts.start || p.start;
-        out[LF.START_X] = st.x; out[LF.START_Y] = st.y;
+        out[LF.START_X] = st.x & 255; out[LF.START_XH] = st.x >> 8; out[LF.START_Y] = st.y;
         out[LF.COIN_CHAR] = p.coin.char; out[LF.COIN_COLOUR] = p.coin.colour;
         out[LF.NUM_CHARS] = nChars & 255; out[LF.NUM_TILES] = nTiles & 255; out[LF.NUM_ETYPES] = nTypes;
         out[LF.LEVEL_NUM] = (p.level || 0) + 1;
@@ -335,17 +398,16 @@ var LevelIO = (function () {
         ofs(LF.OFS_SQUASH, put(unhex(p.sprites.squash)));
 
         o = out.length;
-        p.map.rows.forEach(function (r) { put(r); });
-        ofs(LF.OFS_MAP, o);
-
-        o = out.length;
-        p.objects.forEach(function (ob) { out.push(ob.type, ob.x, ob.y); });
+        p.objects.forEach(function (ob) { out.push(ob.type, ob.x & 255, ob.x >> 8, ob.y); });
         out.push(0xff);
         ofs(LF.OFS_OBJECTS, o);
 
         o = put([p.sounds.length]);
         p.sounds.forEach(function (s) { put(SoundOps.toBytes(s)); });
         ofs(LF.OFS_SOUNDS, o);
+
+        // the map, packed by columns, after the rest and before the tune
+        ofs(LF.OFS_MAP, put(packMap(p.map)));
 
         var L = p.levels && p.levels[p.level || 0];
         out[LF.SONG] = (L && L.song) || 0;
@@ -393,7 +455,7 @@ var LevelIO = (function () {
     function levelFileName(n) { return 'LEVEL ' + (n < 10 ? '0' : '') + n; }
 
     return {
-        importLevel: importLevel, exportLevel: exportLevel, check: check,
+        importLevel: importLevel, exportLevel: exportLevel, check: check, packMap: packMap, unpackMap: unpackMap,
         buildGame: buildGame, spaceFor: spaceFor, levelLength: levelLength, levelFile: levelFile, levelFileName: levelFileName,
         hex: hex, unhex: unhex
     };

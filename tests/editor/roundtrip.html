@@ -8,6 +8,8 @@
 <pre id="packed"></pre>
 <pre id="packeddisk"></pre>
 <pre id="crt"></pre>
+<pre id="small"></pre>
+<pre id="smallmap"></pre>
 <!-- the editor's own code -->
 <script src="../../editor/js/format.js"></script>
 <script src="../../editor/js/palette.js"></script>
@@ -410,10 +412,41 @@
         q.music = null; q.titleSong = 0; q.levels[0].song = 0;
         return LevelIO.exportLevel(q);
     })();
+    // the test level's block made into version 4: the map row by row, enemies of 3 bytes, a 72-byte header
+    var level4 = (function () {
+        var b = Array.prototype.slice.call(level), i;
+        function u(o) { return b[o] + 256 * b[o + 1]; }
+        var w = b[LF.MAP_W] + 256 * b[LF.MAP_WH], h = b[LF.MAP_H], M = u(LF.OFS_MAP), O = u(LF.OFS_OBJECTS);
+        var rows = LevelIO.unpackMap(level, M, w, h), n = 0, objs = [];
+        while (b[O + 4 * n] !== 0xff) n++;
+        for (i = 0; i < n; i++) objs.push(b[O + 4 * i], b[O + 4 * i + 1], b[O + 4 * i + 3]);
+        objs.push(0xff);
+        var spans = [{ at: O, len: 4 * n + 1, put: objs },
+            { at: M, len: LevelIO.packMap({ width: w, height: h, rows: rows }).length, put: [].concat.apply([], rows) }];
+        spans.sort(function (a, c) { return a.at - c.at; });
+        function shift(v) {
+            var s = -2;
+            spans.forEach(function (sp) { if (v > sp.at) s += sp.put.length - sp.len; });
+            return v + s;
+        }
+        var out = b.slice(0, 72), pos = 74;
+        spans.forEach(function (sp) { out = out.concat(b.slice(pos, sp.at), sp.put); pos = sp.at + sp.len; });
+        out = out.concat(b.slice(pos));
+        out[LF.VER] = 4;
+        [20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 66, 68].forEach(function (o) {
+            var v = u(o);
+            if (v) { v = shift(v); out[o] = v & 255; out[o + 1] = v >> 8; }
+        });
+        return out;
+    })();
+    attempt('format version 4', function () {
+        var e = same(LevelIO.exportLevel(LevelIO.importLevel(new Uint8Array(level4), 'Test level')), level);
+        log(!e, 'a version 4 block (the map row by row) reads, and exports as version ' + LF.VERSION, e);
+    });
     // the test level's block made into an older version: header bytes from `keep` on dropped
     function older(ver, keep, offsets) {
-        var b = Array.prototype.slice.call(level), v, d = LF.HEADER_SIZE - keep;
-        var old = b.slice(0, keep).concat(b.slice(LF.HEADER_SIZE));
+        var b = level4, v, d = 72 - keep;
+        var old = b.slice(0, keep).concat(b.slice(72));
         old[LF.VER] = ver;
         offsets.forEach(function (o) {
             v = old[o] + 256 * old[o + 1];
@@ -429,7 +462,7 @@
         log(!e, 'a version 3 block (no music) reads, and exports as version ' + LF.VERSION, e);
     });
     attempt('format version 1', function () {
-        var b = Array.prototype.slice.call(level), v1 = b.slice(0, 42).concat(b.slice(LF.HEADER_SIZE)), d = LF.HEADER_SIZE - 42;
+        var b = level4, v1 = b.slice(0, 42).concat(b.slice(72)), d = 72 - 42;
         v1[LF.VER] = 1;
         for (var o = LF.OFS_CHARS; o <= LF.OFS_ANIMS; o += 2) {
             var v = v1[o] + 256 * v1[o + 1];
@@ -441,7 +474,7 @@
         var e = same(LevelIO.exportLevel(q), plain);
         log(!e && t === LF.titleText('Old level'), 'a version 1 block reads, and exports as version ' + LF.VERSION, e || JSON.stringify(t));
         // version 2: a title, no sounds (the game gets the first presets)
-        var v2 = b.slice(0, 66).concat(b.slice(LF.HEADER_SIZE)), d2 = LF.HEADER_SIZE - 66;
+        var v2 = b.slice(0, 66).concat(b.slice(72)), d2 = 72 - 66;
         v2[LF.VER] = 2;
         for (o = LF.OFS_CHARS; o <= LF.OFS_ANIMS; o += 2) {
             v = v2[o] + 256 * v2[o + 1];
@@ -590,6 +623,48 @@
         for (var i = 0; i < ct.length; i++) cs += String.fromCharCode(ct[i]);
         document.getElementById('crt').textContent = btoa(cs);
         log(true, 'an edited game was made (' + g.length + ' bytes)');
+    });
+
+    // Maps of other sizes: resizing, packing, and a small map for VICE (editor_roundtrip.ps1
+    // checks the engine's expanded maps against <pre id="smallmap">)
+    attempt('map sizes', function () {
+        var bad = [], q = LevelIO.importLevel(level, 'Test level'), m0 = JSON.parse(JSON.stringify(q.map));
+        var r = MapOps.resize(q, 50, 14, false, true);        // columns off the right, rows off the top
+        if (r.error || q.map.width !== 50 || q.map.height !== 14 || q.map.rows.length !== 14) bad.push('resize to 50 x 14: ' + JSON.stringify(r));
+        else {
+            if (q.map.rows[13][49] !== m0.rows[24][49] || q.map.rows[0][0] !== m0.rows[11][0]) bad.push('the kept part moved');
+            if (r.removed !== 3) bad.push(r.removed + ' enemies taken away, not 3');
+            if (q.objects[0].x !== 12 || q.objects[0].y !== 19 - 11) bad.push('the first walker is at ' + JSON.stringify(q.objects[0]));
+            if (q.start.x !== 1 || q.start.y !== 19 - 11) bad.push('the start is at ' + JSON.stringify(q.start));
+        }
+        var q2 = JSON.parse(JSON.stringify(q));
+        MapOps.resize(q2, 53, 14, true, false);               // 3 columns at the left: copies of column 0
+        if (q2.map.rows[13][0] !== q.map.rows[13][0] || q2.map.rows[13][3] !== q.map.rows[13][0] || q2.objects[0].x !== 15 || q2.start.x !== 4)
+            bad.push('adding columns at the left');
+        if (!MapOps.resize(q2, LF.MAP_MAX_W + 1, 14, false, false).error) bad.push('a map too wide is not refused');
+        if (!MapOps.resize(q2, 50, LF.MAP_MIN_H - 1, false, false).error) bad.push('a map too low is not refused');
+        var pm = LevelIO.packMap(q.map);
+        if (JSON.stringify(LevelIO.unpackMap(pm, 0, 50, 14)) !== JSON.stringify(q.map.rows)) bad.push('the packed map does not read back');
+        var back = LevelIO.importLevel(LevelIO.exportLevel(q));
+        if (JSON.stringify(back.map) !== JSON.stringify(q.map) || JSON.stringify(back.objects) !== JSON.stringify(q.objects)) bad.push('a 50 x 14 level does not read back');
+        var big = JSON.parse(JSON.stringify(m0));
+        big.rows[0][0] = 300;
+        q2 = LevelIO.importLevel(level, 'Test level'); q2.map = big;
+        if (!LevelIO.check(q2).errors.length) bad.push('a map with a tile that does not exist is not refused');
+        // the small level as a game, and what the engine's maps should hold (MAP_W = 160 a row)
+        var g = LevelIO.buildGame(engine, LevelIO.exportLevel(q)), s = '', exp = [];
+        for (var i = 0; i < g.length; i++) s += String.fromCharCode(g[i]);
+        document.getElementById('small').textContent = btoa(s);
+        for (var k = 0; k < 2; k++)
+            for (var cy = 0; cy < 28; cy++)
+                for (var cx = 0; cx < 100; cx++) {
+                    var t = q.tiles[q.map.rows[cy >> 1][cx >> 1]], c = (cy & 1) * 2 + (cx & 1);
+                    exp.push(k ? t.colours[c] : t.chars[c]);
+                }
+        s = '';
+        for (i = 0; i < exp.length; i++) s += String.fromCharCode(exp[i]);
+        document.getElementById('smallmap').textContent = btoa(s);
+        log(!bad.length, 'maps of other sizes: resize, pack, read back, checks (' + pm.length + ' bytes packed)', bad.join('; '));
     });
 
     lines.push(failed ? failed + ' FAILED' : 'ALL PASSED');

@@ -22,6 +22,9 @@ see [docs/editor.md](docs/editor.md)).
    copied from the cartridge at once); a stronger packer (games packed to 57% instead of 68%);
    measured again on PAL; NTSC plays the same game at the same speed (colour RAM split around the
    flip, physics and timers scaled to 60 frames a second)
+7. **Larger levels** - in progress: maps of other sizes (20-80 x 12-25 tiles so far, resized in the
+   editor, packed by columns in the level block). Still to come: streaming the map for levels up to
+   about 1000 tiles wide, more enemies
 
 ## Build and run
 
@@ -66,7 +69,8 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/level_format.inc` | the level block layout: header offsets, physics, enemy flags, character behaviour bits, animations |
 | `src/engine.inc` | memory map, screen layout, enemy and camera settings |
 | `src/font.inc` | status-bar font, drawn as text |
-| `levels/test/level.s` | the test level: colours, characters, tiles, map, enemies, sprite frames, physics, coin animation, sounds, the test tune |
+| `levels/test/level.s` | the test level: colours, characters, tiles, enemies, sprite frames, physics, coin animation, sounds, the test tune |
+| `levels/test/map.s` | the test level's map, row by row (`build.ps1` packs it by columns for `level.s`) |
 | `music/test-tune.s` | an original test tune (two songs) and its small player, built into `build\test-tune.sid` |
 | `levels/level.cfg` | linker config that turns a level source into a level block |
 
@@ -77,7 +81,8 @@ never needs the engine rebuilt. The format is described in [docs/level-format.md
 ## How it works
 
 **Scrolling**
-* The level is 2x2 meta-tiles (80 x 25 tiles in the test level). At start-up it is expanded into a flat
+* The level is 2x2 meta-tiles (80 x 25 tiles in the test level; 20-80 x 12-25 allowed), packed by
+  columns in the level block (`levels/test/map.s`, packed by `build.ps1`). At start-up it is expanded into a flat
   character map (`$8000`) and colour map (`$A000`), one byte per 8x8 cell.
 * Two screens (`$4000`, `$4400`) are double-buffered in VIC bank 1, and the charset is at `$4800`.
   Fine scrolling uses XSCROLL/YSCROLL in the 38x24 window.
@@ -174,8 +179,8 @@ NTSC apart at start-up (`ntsc` in `src/main.s`) and plays the same game at the s
 * On NTSC the game logic can end as late as 2 lines before the flip in the busiest frames.
 * Rounding: on NTSC very small speeds (an enemy speed under 10) can be up to 5% off, and a flyer's bob
   is 5% quicker.
-* The flat maps limit levels to 256 characters wide and 8 KB each; maps are 80 x 25 tiles. Larger
-  levels will stream from tiles.
+* The flat maps limit levels to 80 x 25 tiles (8 KB each). Longer levels will stream from the packed
+  map (phase 7, step 2).
 * A sprite only partly above the status strip isn't shown (it pops in/out at the strip edge, like
   at the sides).
 * Enemies far from the screen are frozen, not simulated.

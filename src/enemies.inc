@@ -62,11 +62,17 @@ enemies_init:
         bcs @done
         sta e_type,x
         iny
-        lda (lv_obj),y          ; tile X * 16
+        lda (lv_obj),y          ; tile X * 16 (2 bytes)
         jsr tile_px
         sta e_xl,x
         sta e_hxl,x
-        lda et
+        iny
+        lda (lv_obj),y          ; (the high byte x 16)
+        asl a
+        asl a
+        asl a
+        asl a
+        ora et
         sta e_xh,x
         sta e_hxh,x
         iny
@@ -630,11 +636,11 @@ e_gravity:
         sta e_yf,x
 @out:   ; fell out of the bottom of the map?
         lda e_yh,x
-        cmp #>(MAP_H * 8)
+        cmp py_out + 1
         bcc @in
         bne @gone
         lda e_yl,x
-        cmp #<(MAP_H * 8)
+        cmp py_out
         bcc @in
 @gone:  lda #0
         sta e_state,x

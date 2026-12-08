@@ -1382,7 +1382,7 @@ mirror_byte:
 ; Move the camera by (cvx, cvy), flip screens when a prepared step is ready,
 ; otherwise hold the camera at the edge of the current character for now.
 move_camera:
-        ; --- newx = clamp(camx + cvx, 0, CAMX_MAX)
+        ; --- newx = clamp(camx + cvx, 0, camx_max)
         lda cvx
         bpl @xpos
         clc
@@ -1402,19 +1402,17 @@ move_camera:
         lda camx+1
         adc #0
         sta newx+1
-        cmp #>CAMX_MAX
-        bcc @xok
-        bne @xcl
-        lda newx
-        cmp #<CAMX_MAX
-        bcc @xok
-        beq @xok
-@xcl:   lda #<CAMX_MAX
+        lda camx_max            ; (newx is positive here)
+        cmp newx
+        lda camx_max+1
+        sbc newx+1
+        bcs @xok
+        lda camx_max
         sta newx
-        lda #>CAMX_MAX
+        lda camx_max+1
         sta newx+1
 @xok:
-        ; --- newy = clamp(camy + cvy, 0, CAMY_MAX)
+        ; --- newy = clamp(camy + cvy, 0, camy_max)
         lda cvy
         bpl @ypos
         clc
@@ -1434,16 +1432,14 @@ move_camera:
         lda camy+1
         adc #0
         sta newy+1
-        cmp #>CAMY_MAX
-        bcc @yok
-        bne @ycl
-        lda newy
-        cmp #<CAMY_MAX
-        bcc @yok
-        beq @yok
-@ycl:   lda #<CAMY_MAX
+        lda camy_max
+        cmp newy
+        lda camy_max+1
+        sbc newy+1
+        bcs @yok
+        lda camy_max
         sta newy
-        lda #>CAMY_MAX
+        lda camy_max+1
         sta newy+1
 @yok:
         ; --- coarse step needed: dx = (newx >> 3) - cx, dy likewise
@@ -1661,7 +1657,7 @@ flip_buffers:
         sta col_next            ; colour RAM: from the top row (colour_pre)
         rts
 
-; Clamp newx/newy (signed) to 0..CAMX_MAX / 0..CAMY_MAX
+; Clamp newx/newy (signed) to 0..camx_max / 0..camy_max
 clamp_new:
         lda newx+1
         bpl :+
@@ -1669,10 +1665,14 @@ clamp_new:
         sta newx
         sta newx+1
         beq @y
-:       BLT16S newx, CAMX_MAX + 1, @y
-        lda #<CAMX_MAX
+:       lda camx_max
+        cmp newx
+        lda camx_max+1
+        sbc newx+1
+        bcs @y
+        lda camx_max
         sta newx
-        lda #>CAMX_MAX
+        lda camx_max+1
         sta newx+1
 @y:     lda newy+1
         bpl :+
@@ -1680,10 +1680,14 @@ clamp_new:
         sta newy
         sta newy+1
         rts
-:       BLT16S newy, CAMY_MAX + 1, @done
-        lda #<CAMY_MAX
+:       lda camy_max
+        cmp newy
+        lda camy_max+1
+        sbc newy+1
+        bcs @done
+        lda camy_max
         sta newy
-        lda #>CAMY_MAX
+        lda camy_max+1
         sta newy+1
 @done:  rts
 
@@ -1709,7 +1713,7 @@ predict:
 @xgo:   bmi @xneg
         sta tmp                 ; speed
         lda cx
-        cmp #CX_MAX
+        cmp cx_max
         bcs @y
         lda camx
         and #7
@@ -1741,7 +1745,7 @@ predict:
         bmi @yneg
         sta tmp
         lda cy
-        cmp #CY_MAX
+        cmp cy_max
         bcs @pick
         lda camy
         and #7
@@ -1804,12 +1808,9 @@ ceil_div:
         sta (dst),y
 .endmacro
 
-; Expand LEVEL_TW x LEVEL_TH meta-tiles into the char and colour maps.
+; Expand the map (packed by columns, MP_* in level_format.inc) into the char
+; and colour maps: map_cw x map_ch characters, in rows of MAP_W.
 expand_level:
-        lda lv_map
-        sta lvl
-        lda lv_map + 1
-        sta lvl+1
         ; tl_ptr: the 8 tile tables, NUM_TILES bytes apart (0 = 256)
         lda lv_tiles
         sta tl_ptr
@@ -1831,9 +1832,85 @@ expand_level:
         inx
         cpx #14
         bne @tp
+        ; src: the column numbers, after the offset table (NCOLS x 2, 0 = 256)
+        ldy #MP_NCOLS
+        lda (lv_map),y
+        asl a
+        sta src
+        lda #0
+        rol a
+        sta src + 1
+        lda (lv_map),y
+        bne :+
+        lda #2                  ; 256 columns: 512 bytes of offsets
+        sta src + 1
+:       lda src
+        clc
+        adc #MP_OFS
+        adc lv_map
+        sta src
+        lda src + 1
+        adc lv_map + 1
+        sta src + 1
+
+        lda #0
+        sta tcol
+@col:   ldy tcol                ; gptr = map + 2 x the column's number
+        lda #0
+        sta gptr + 1
+        lda (src),y
+        asl a
+        rol gptr + 1
+        adc lv_map              ; (the carry is clear)
+        sta gptr
+        lda gptr + 1
+        adc lv_map + 1
+        sta gptr + 1
+        ldy #MP_OFS             ; lvl = the column's runs
+        lda (gptr),y
+        clc
+        adc lv_map
+        sta lvl
+        iny
+        lda (gptr),y
+        adc lv_map + 1
+        sta lvl + 1
+        lda tcol
+        asl a
+        sta tmp2                ; its first character column
         lda #0
         sta trow
-@row:   lda trow
+@run:   ldy #0
+        lda (lvl),y
+        sta t16                 ; count
+        iny
+        lda (lvl),y
+        sta tmp                 ; tile
+        lda lvl
+        clc
+        adc #2
+        sta lvl
+        bcc @tile
+        inc lvl + 1
+@tile:  jsr expand_tile
+        inc trow
+        lda trow
+        asl a
+        cmp map_ch
+        bcs @next               ; the column is full
+        dec t16
+        bne @tile
+        beq @run
+@next:  inc tcol
+        lda tcol
+        asl a
+        cmp map_cw
+        bcc @col
+        rts
+
+; Write tile tmp at tile row trow, character column tmp2 (and tmp2 + 1)
+expand_tile:
+        lda trow
         asl a
         tay
         lda maprow_lo,y
@@ -1859,15 +1936,6 @@ expand_level:
         clc
         adc #>COLMAP
         sta q1+1
-
-        lda #0
-        sta tcol
-@col:   ldy tcol
-        lda (lvl),y
-        sta tmp                 ; tile number
-        tya
-        asl a
-        sta tmp2                ; its first character column
         TILE_CELL 0, p0         ; top-left char
         TILE_CELL 8, q0         ;   and colour
         TILE_CELL 4, p1         ; bottom-left
@@ -1877,23 +1945,8 @@ expand_level:
         TILE_CELL 10, q0
         TILE_CELL 6, p1         ; bottom-right
         TILE_CELL 14, q1
-        inc tcol
-        lda tcol
-        cmp #LEVEL_TW
-        bne @col
-
-        lda lvl
-        clc
-        adc #LEVEL_TW
-        sta lvl
-        bcc :+
-        inc lvl+1
-:       inc trow
-        lda trow
-        cmp #LEVEL_TH
-        beq :+
-        jmp @row
-:       rts
+        dec tmp2
+        rts
 
 ; ---------------------------------------------------------------------------
 init_charset:

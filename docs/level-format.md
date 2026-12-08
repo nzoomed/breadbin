@@ -1,4 +1,4 @@
-# Level block format (version 4)
+# Level block format (version 5)
 
 A level is one block of bytes. The game file is the engine with the level block appended:
 
@@ -15,7 +15,7 @@ may reach past `$4000` (the engine copies it away before it writes there).
 All 16-bit values are little-endian. Offsets are counted from the start of the block.
 The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is a complete example.
 
-## Header (72 bytes)
+## Header (74 bytes)
 
 | Offset | Size | Meaning |
 |---|---|---|
@@ -28,9 +28,9 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 8 | 1 | shared sprite colour 1 (`$D025`, sprite bit pair 01) |
 | 9 | 1 | shared sprite colour 2 (`$D026`, sprite bit pair 11) |
 | 10 | 1 | player's own sprite colour (sprite bit pair 10) |
-| 11 | 1 | map width in tiles (version 1: must be 80) |
-| 12 | 1 | map height in tiles (version 1: must be 25) |
-| 13 | 1 | player start: tile column |
+| 11 | 1 | map width in tiles, low byte (high byte at 72); the engine plays 20-80 |
+| 12 | 1 | map height in tiles, 12-25 |
+| 13 | 1 | player start: tile column, low byte (high byte at 73) |
 | 14 | 1 | player start: tile row the player stands in |
 | 15 | 1 | character left behind when a coin is taken |
 | 16 | 1 | colour RAM value left behind when a coin is taken |
@@ -56,11 +56,15 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 68 | 2 | offset of the music, or 0 for none (keep the tune already in memory) |
 | 70 | 1 | the song played in this level, 0 = none |
 | 71 | 1 | the song played on the title screen, 0 = none (read from level 1) |
+| 72 | 1 | map width in tiles, high byte |
+| 73 | 1 | player start: tile column, high byte |
 
-If the block doesn't start with `"LVL"` and version 4, the engine stops with a red border.
-Version 1 was the same without bytes 42-71 (a game of one level, no title, no sounds), version 2
-without bytes 66-71 (no sounds), and version 3 without bytes 68-71 (no music). The editor still
-reads them all, giving the first two its first sound presets, and writes version 4.
+If the block doesn't start with `"LVL"` and version 5, or its map is a size the engine can't play, the
+engine stops with a red border. Version 1 was the same without bytes 42-73 (a game of one level, no
+title, no sounds), version 2 without bytes 66-73 (no sounds), version 3 without bytes 68-73 (no music),
+and version 4 without bytes 72-73, with every map 80 x 25 tiles stored row by row and objects of 3
+bytes. The editor still reads them all, giving the first two its first sound presets, and writes
+version 5.
 
 **Glyph codes** (the status bar's font, `src/font.inc`): 0-9 the digits, 10 a heart, 11 a coin,
 12 a space, 13-38 A-Z, 39 `!`, 40 `.`, 41 `-`. In assembler the `GTEXT` macro makes them from text.
@@ -96,10 +100,22 @@ Bit pairs: 00 background, 01 multicolour 1, 10 multicolour 2, 11 the cell's colo
 characters top-left, top-right, bottom-left, bottom-right, then the colour RAM values in the same
 order. A colour RAM value is 8 + a colour 0-7 for a multicolour cell (0-7 alone makes the cell hires).
 
-**Map**: width x height tile numbers, row by row from the top.
+**Map** (version 5), packed by columns: each different column of tiles (top to bottom) is kept once,
+and the map says which one each of its columns is. The editor (`LevelIO.packMap`) and `build.ps1` pack
+it; the engine unpacks it at the start of a level (`expand_level`). Offsets count from the map's start:
 
-**Objects**: entries of 3 bytes, enemy type, tile column, tile row (the tile the enemy stands in),
-ending with `$FF`. At most 16 enemies are used.
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 1 | number of different columns, 1-255 (0 = 256) |
+| 1 | 2 x that | the offset of each different column |
+| then | width | for each map column, left to right, which different column it is |
+| then | | the different columns: runs of (count 1-255, tile) from the top, adding up to the map height |
+
+The test level's 80 x 25 map (2000 tiles) packs to 881 bytes. The map comes after the other sections
+and before the music.
+
+**Objects**: entries of 4 bytes, enemy type, tile column (2 bytes), tile row (the tile the enemy
+stands in), ending with `$FF`. At most 16 enemies are used. (Version 4: 3 bytes, the column 1 byte.)
 
 **Enemy types**: 5 tables, each one byte per type, one after the other:
 
@@ -191,6 +207,3 @@ use zero page `$F0-$FF` and should leave SID voice 3 to the sound effects. Its p
 a frame from the main loop, after the game logic. On an NTSC machine (60 frames a second) the music
 and the sound effects skip every sixth frame, so they keep their PAL speed.
 
-## Not in the format yet
-
-Maps of other sizes.

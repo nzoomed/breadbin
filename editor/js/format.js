@@ -1,10 +1,11 @@
-// format.js - the level block layout (format version 4).
+// format.js - the level block layout (format version 5).
 // Mirrors src/level_format.inc; docs/level-format.md describes it.
 var LF = {
-    VERSION: 4,
-    HEADER_SIZE: 72,
-    // older blocks are still read: version 1 (one level, no title), 2 (no sounds), 3 (no music)
-    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72 },
+    VERSION: 5,
+    HEADER_SIZE: 74,
+    // older blocks are still read: version 1 (one level, no title), 2 (no sounds), 3 (no music),
+    // 4 (maps of 80 x 25 tiles, row by row)
+    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72, 5: 74 },
 
     // header offsets
     MAGIC: 0, VER: 3, BORDER: 4, BG: 5, MC1: 6, MC2: 7, SPR_MC1: 8, SPR_MC2: 9,
@@ -28,14 +29,19 @@ var LF = {
     MUSIC_END: 0x6700,
     MUSIC_MAX: 0x6700 - 0x5900,
     MUSIC_ZP: 0xf0,         // zero page $F0-$FF is the tune's
+    // version 5: maps of other sizes, packed by columns (LevelIO.packMap)
+    MAP_WH: 72, START_XH: 73,
 
     PHYSICS_SIZE: 18,
     // the 16-bit physics values, in block order
     PHYSICS_WORDS: ['accel', 'friction', 'maxRun', 'gravity', 'jumpVel', 'jumpCut', 'maxFall', 'stompBounce'],
 
     // limits of the engine
-    MAP_WIDTH: 80,      // version 1 maps are always 80 x 25 tiles
+    MAP_WIDTH: 80,      // the size of a new map, and of every map before version 5
     MAP_HEIGHT: 25,
+    MAP_MIN_W: 20, MAP_MAX_W: 80,   // map sizes the engine plays, in tiles
+    MAP_MIN_H: 12, MAP_MAX_H: 25,
+    MAX_COLUMNS: 256,   // different columns of tiles in a map
     MAX_ETYPES: 4,
     MAX_OBJECTS: 16,    // the engine uses the first 16 enemies
     MAX_ANIMS: 8,

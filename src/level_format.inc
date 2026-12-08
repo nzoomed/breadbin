@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; level_format.inc - layout of a level block (format version 4)
+; level_format.inc - layout of a level block (format version 5)
 ;
 ; A level is one block of bytes. The game file is the engine followed directly
 ; by a level block, so a new level never needs the engine to be rebuilt:
@@ -8,7 +8,7 @@
 ; of the block; all 16-bit values are little-endian. See docs/level-format.md.
 ; ---------------------------------------------------------------------------
 
-LF_VERSION      = 4
+LF_VERSION      = 5
 
 ; header
 LF_MAGIC        = 0     ; 3 bytes "LVL"
@@ -20,9 +20,9 @@ LF_MC2          = 7     ; shared multicolour 2          ($D023, bit pair 10)
 LF_SPR_MC1      = 8     ; shared sprite colour 1        ($D025, bit pair 01)
 LF_SPR_MC2      = 9     ; shared sprite colour 2        ($D026, bit pair 11)
 LF_PLAYER_COL   = 10    ; player's own sprite colour    (bit pair 10)
-LF_MAP_W        = 11    ; map width in tiles  (version 1: must be LEVEL_TW)
-LF_MAP_H        = 12    ; map height in tiles (version 1: must be LEVEL_TH)
-LF_START_X      = 13    ; player start: tile column
+LF_MAP_W        = 11    ; map width in tiles, low byte (high byte: LF_MAP_WH)
+LF_MAP_H        = 12    ; map height in tiles, MAP_MIN_H-MAP_MAX_H
+LF_START_X      = 13    ; player start: tile column, low byte (high byte: LF_START_XH)
 LF_START_Y      = 14    ; player start: tile row the player stands in
 LF_COIN_CHAR    = 15    ; character left behind when a coin is taken
 LF_COIN_COLOUR  = 16    ; and its colour RAM value
@@ -34,8 +34,8 @@ LF_OFS_ATTR     = 22    ; -> character behaviour: 256 bytes of ATTR_* bits
 LF_OFS_TILES    = 24    ; -> tiles: 8 tables of NUM_TILES bytes each:
                         ;    chars top-left, top-right, bottom-left, bottom-right,
                         ;    then colour RAM values in the same order
-LF_OFS_MAP      = 26    ; -> map: MAP_W x MAP_H tile numbers, row by row
-LF_OFS_OBJECTS  = 28    ; -> objects: (enemy type, tile column, tile row) ..., $FF
+LF_OFS_MAP      = 26    ; -> map, packed by columns (MP_* below)
+LF_OFS_OBJECTS  = 28    ; -> objects: (enemy type, tile column low, high, tile row) ..., $FF
 LF_OFS_ETYPES   = 30    ; -> enemy types: 5 tables of NUM_ETYPES bytes each:
                         ;    behaviour, flags, speed, colour, score (BCD)
 LF_OFS_PLAYER   = 32    ; -> player sprite frames: 4 x 64 bytes
@@ -56,7 +56,21 @@ LF_OFS_SOUNDS   = 66    ; -> sound effects (SF_* below); 0 = none
 LF_OFS_MUSIC    = 68    ; -> music (MS_* below); 0 = none: keep the music already in memory
 LF_SONG         = 70    ; the song played in this level: 1-255, 0 = none
 LF_TITLE_SONG   = 71    ; the song on the title screen (when this level is shown there), 0 = none
-LF_HEADER_SIZE  = 72
+; version 5: maps of other sizes
+LF_MAP_WH       = 72    ; map width in tiles, high byte
+LF_START_XH     = 73    ; player start column, high byte
+LF_HEADER_SIZE  = 74
+
+; the map (version 5): the distinct columns of tiles, each kept once, and for
+; each column of the map which of them it is. All offsets from the map start.
+MP_NCOLS        = 0     ; number of distinct columns, 1-255 (0 = 256)
+MP_OFS          = 1     ; NCOLS x 2: offset of each distinct column's runs
+                        ; then MAP_W bytes: the distinct column of each map column
+                        ; a column: runs of (count 1-255, tile), top to bottom, adding
+                        ; up to the map height
+MAP_MIN_W       = 20    ; map width in tiles (one screen)
+MAP_MIN_H       = 12    ; map height in tiles (one screen)
+MAP_MAX_H       = 25
 
 LFF_PLAY        = 1     ; start playing at once, without the title screen (the editor's Play)
 TITLE_LEN       = 21
