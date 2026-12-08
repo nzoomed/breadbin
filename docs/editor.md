@@ -94,10 +94,12 @@ the right end of its map). Problems warns about a level with no goal on its map.
 * **Screen size** shows a dashed frame of what fits on the C64 screen (38 x 22 characters) around
   the mouse.
 * **Animate** plays animated tiles on the map at game speed.
-* **Size** changes the level's map: width 20-80 tiles, height 12-25 (each level has its own). Choose
+* **Size** changes the level's map: width 20-1000 tiles, height 12-25 (each level has its own). Choose
   where columns are added or taken away (right or left) and rows (top or bottom), then **Resize**. New
   columns and rows repeat the edge next to them; the player start and the enemies move with the map,
-  and enemies left outside it are taken away. Undo puts it back.
+  and enemies left outside it are taken away. Undo puts it back. A long map must fit its own room: packed,
+  at most 5760 bytes (the Memory bar shows both, the level after the engine and the packed map), so it
+  should repeat its columns of tiles; the C64 unpacks only the part around the screen as it scrolls.
 * A level can have 16 enemies. The line above the map says what is under the mouse.
 
 ## Tiles
@@ -247,12 +249,12 @@ works when opened from disk.
 
 ## Phase 7 plan: larger levels
 
-Long levels: any width up to about 1000 tiles, any height from 12 to 25 tiles.
+Long levels: any width up to 1000 tiles, any height from 12 to 25 tiles.
 
 1. Level format version 5 and the editor: maps of other sizes (20-80 x 12-25 tiles for now), packed by
    columns; resizing a map; the engine reads the size from the header - **done**
 2. The engine streams the map: only a strip around the camera unpacked, new columns unpacked as it
-   scrolls; positions past 256 characters; taken coins remembered; maps up to about 1000 tiles wide
+   scrolls; positions past 256 characters; taken coins remembered; maps up to 1000 tiles wide - **done**
 3. More enemies per level (16 to about 48)
 4. Tests, measurements on PAL and NTSC, docs and Help
 
@@ -273,8 +275,10 @@ jump simulation against a hand calculation, presets, warnings, adding and removi
 (the game reads back from the image; a 100000-byte file across many tracks; names; 13 files) and games of
 several levels (add, duplicate, switch, save and open, level numbers, move, delete, a level file's load
 address; version 1, 2, 3 and 4 level blocks still read) and maps of other sizes (resizing at each
-side, enemies and the start moving with the map, packing by columns read back, the limits; a 50 x 14
-map the engine must unpack cell for cell in VICE) and sound effects (every preset is valid and makes a
+side, enemies and the start moving with the map, packing by columns read back, the limits, a 1000-tile
+map, a map that packs to too much; a 50 x 14 map the engine must unpack cell for cell in VICE, and a
+300-tile level in which VICE moves the player along: the map strips must hold the right columns at the
+start, on a coin, at the right end and back, with the coin still taken) and sound effects (every preset is valid and makes a
 sound, a changed sound reads back, a sound turned off is silent) and music (the test tune's .sid
 imports, its cost is measured, wrong tunes are refused, the songs read back, level files on a disk
 hold no tune) and packing (packed

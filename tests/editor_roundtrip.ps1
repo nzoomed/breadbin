@@ -92,26 +92,95 @@ if (Test-Path $shot) {
 if ($colours -ge 6) { "PASS VICE starts the game from the cartridge (build\editor-test.crt; screenshot build\editor-test-crt.png, $colours colours)" }
 else { 'FAIL VICE did not start the game from the cartridge'; exit 1 }
 
-# A level with a smaller map (50 x 14 tiles): the engine must unpack its map
-# into the character and colour maps exactly as the editor expects.
+# A level with a smaller map (50 x 14 tiles): the engine must unpack the
+# columns around the camera into the map strips exactly as the editor expects
+# (map column c in place c & 63 of each 104-byte row, places 0-39 also in
+# 64-103; stream.inc).
 $sm = [regex]::Match($dom, '<pre id="small">([A-Za-z0-9+/=]+)</pre>')
 $smm = [regex]::Match($dom, '<pre id="smallmap">([A-Za-z0-9+/=]+)</pre>')
 if (-not ($sm.Success -and $smm.Success)) { 'FAIL the test page made no game with a small map'; exit 1 }
 [IO.File]::WriteAllBytes("$root\build\editor-small.prg", [Convert]::FromBase64String($sm.Groups[1].Value))
 $want = [Convert]::FromBase64String($smm.Groups[1].Value)
+$lbl = @{}
+foreach ($l in Get-Content "$root\build\engine.lbl") {
+    $q = $l.Split(' '); if ($q.Count -ge 3) { $lbl[$q[2].TrimStart('.')] = [Convert]::ToInt32($q[1], 16) }
+}
 . "$PSScriptRoot\vicemon.ps1"
 $vm = Start-ViceMon "-warp -autostartprgmode 1 -autostart `"$root\build\editor-small.prg`"" 6515
 try {
     Start-Sleep 4
-    $chars = Get-Mem $vm 0x8000 (28 * 160); $cols = Get-Mem $vm 0xA000 (28 * 160)
+    $chars = Get-Mem $vm 0x8000 (28 * 104); $cols = Get-Mem $vm 0x9500 (28 * 104)
+    $rs = Get-Mem $vm $lbl['sm_rs'] 2
 } finally { Stop-ViceMon $vm }
+$rs = $rs[0] + 256 * $rs[1]
 $wrong = 0
-for ($y = 0; $y -lt 28; $y++) { for ($x = 0; $x -lt 100; $x++) {
-    if ($chars[$y * 160 + $x] -ne $want[$y * 100 + $x]) { $wrong++ }
-    if ($cols[$y * 160 + $x] -ne $want[2800 + $y * 100 + $x]) { $wrong++ }
+for ($y = 0; $y -lt 28; $y++) { for ($c = $rs; $c -lt $rs + 64; $c++) {
+    $places = @($c -band 63); if (($c -band 63) -lt 40) { $places += ($c -band 63) + 64 }
+    foreach ($p in $places) {
+        if ($chars[$y * 104 + $p] -ne $want[$y * 100 + $c]) { $wrong++ }
+        if ($cols[$y * 104 + $p] -ne $want[2800 + $y * 100 + $c]) { $wrong++ }
+    }
 } }
-if (-not $wrong) { 'PASS a 50 x 14 map is unpacked by the engine cell for cell (build\editor-small.prg)' }
-else { "FAIL the engine unpacked a 50 x 14 map with $wrong cells wrong"; exit 1 }
+if (-not $wrong) { "PASS a 50 x 14 map is unpacked by the engine cell for cell, columns $rs-$($rs + 63) (build\editor-small.prg)" }
+else { "FAIL the engine unpacked a 50 x 14 map with $wrong cells wrong (columns $rs-$($rs + 63))"; exit 1 }
+
+# A long level (300 x 25 tiles): the engine keeps only 64 columns of it
+# unpacked (stream.inc). Move the player along it and check the strips each
+# time: the columns there must be the map's, and a coin taken must stay taken
+# after the strips have moved away and back.
+$lg = [regex]::Match($dom, '<pre id="long">([A-Za-z0-9+/=]+)</pre>')
+$lgm = [regex]::Match($dom, '<pre id="longmap">([A-Za-z0-9+/=]+)</pre>')
+$lgi = [regex]::Match($dom, '<pre id="longinfo">([^<]+)</pre>')
+if (-not ($lg.Success -and $lgm.Success -and $lgi.Success)) { 'FAIL the test page made no long level'; exit 1 }
+[IO.File]::WriteAllBytes("$root\build\editor-long.prg", [Convert]::FromBase64String($lg.Groups[1].Value))
+$want = [Convert]::FromBase64String($lgm.Groups[1].Value)
+$info = $lgi.Groups[1].Value | ConvertFrom-Json
+function Test-Strips($vm, [string]$what, [bool]$coinTaken) {
+    $chars = Get-Mem $vm 0x8000 (50 * 104); $cols = Get-Mem $vm 0x9500 (50 * 104)
+    $r = Get-Mem $vm $lbl['sm_rs'] 2; $rs = $r[0] + 256 * $r[1]
+    $c = Get-Mem $vm $lbl['cx'] 2; $cx = $c[0] + 256 * $c[1]
+    $wrong = 0
+    for ($y = 0; $y -lt $info.h; $y++) { for ($m = $rs; $m -lt $rs + 64; $m++) {
+        $wc = $want[$y * $info.w + $m]; $wo = $want[$info.w * $info.h + $y * $info.w + $m]
+        if ($coinTaken -and ($m -band 0xfffe) -eq $info.coinCol -and ($y -band 0xfe) -eq $info.coinRow) { $wc = $info.coinChar; $wo = $info.coinColour }
+        $pl = $m -band 63; $places = @($pl); if ($pl -lt 40) { $places += $pl + 64 }
+        foreach ($p in $places) {
+            if ($chars[$y * 104 + $p] -ne $wc) { $wrong++ }
+            if ($cols[$y * 104 + $p] -ne $wo) { $wrong++ }
+        }
+    } }
+    # the screen and the column after it are in the strips (at the right end of the map, the screen)
+    $ok = $wrong -eq 0 -and $cx -ge $rs -and ($cx + 41 -le $rs + 64 -or ($rs + 64 -eq $info.w -and $cx + 40 -eq $info.w))
+    $script:longNotes += "$what (screen at column $cx, strips $rs-$($rs + 63)$(if ($wrong) { ", $wrong cells wrong" }))"
+    return $ok
+}
+function Move-Player($vm, [int]$x) {
+    Set-Mem $vm $lbl['px'] ([byte[]]@(($x -band 255), ($x -shr 8)))
+    $last = -1                                    # until the camera stands still
+    for ($i = 0; $i -lt 60; $i++) {
+        Start-Sleep -Milliseconds 300
+        $c = Get-Mem $vm $lbl['camx'] 2; $now = $c[0] + 256 * $c[1]
+        if ($now -eq $last) { break }
+        $last = $now
+    }
+}
+$script:longNotes = @()
+$vm = Start-ViceMon "-warp -autostartprgmode 1 -autostart `"$root\build\editor-long.prg`"" 6516
+try {
+    Start-Sleep 4
+    $ok = Test-Strips $vm 'at the start' $false
+    Move-Player $vm ($info.coinCol * 8 + 2)
+    $ok = (Test-Strips $vm 'on the coin' $true) -and $ok
+    Move-Player $vm (($info.w - 4) * 8)
+    $ok = (Test-Strips $vm 'at the right end' $false) -and $ok
+    Move-Player $vm (($info.coinCol - 30) * 8)
+    $ok = (Test-Strips $vm 'back left of the coin' $true) -and $ok
+    $cn = (Get-Mem $vm $lbl['taken_n'] 1)[0]
+    $ok = $ok -and $cn -eq 1
+    Save-Shot $vm "$root\build\editor-long.png"
+} finally { Stop-ViceMon $vm }
+if ($ok -and $script:longNotes.Count -eq 4) { "PASS a long map (300 tiles) is unpacked around the camera as it moves, and a coin stays taken: $($script:longNotes -join '; ') (build\editor-long.prg)" }
+else { "FAIL a long map: $($script:longNotes -join '; '), $cn coins remembered"; exit 1 }
 
 # The packed game: stop VICE where the 6502 unpacker has finished (label done),
 # save the memory it unpacked to, and compare it with the game itself.

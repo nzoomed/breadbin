@@ -429,11 +429,22 @@ var LevelIO = (function () {
         var m = levelBytes[LF.VER] >= 4 ? u16(levelBytes, LF.OFS_MUSIC) : 0;
         return m || levelBytes.length;
     }
+    // How a level block fits next to the engine. Everything before its map must
+    // end below $4000 (screen memory); the map comes after it and may reach past
+    // $4000, as the engine copies it to $A980 first, so it must be at most
+    // MAP_DATA_MAX bytes. (The tune after the map is copied away next.)
+    function fit(enginePrg, levelBytes) {
+        var room = spaceFor(enginePrg), before = u16(levelBytes, LF.OFS_MAP);
+        var f = { room: room, before: before, map: levelLength(levelBytes) - before, mapMax: LF.MAP_DATA_MAX, errors: [] };
+        if (before > room) f.errors.push('is ' + before + ' bytes without its map: ' + (before - room) +
+            ' too many to fit after the engine (' + room + ' bytes free).');
+        if (f.map > f.mapMax) f.errors.push('has a map that packs to ' + f.map + ' bytes: ' + (f.map - f.mapMax) +
+            ' too many (at most ' + f.mapMax + '). Repeat some columns more often, or make the map narrower.');
+        return f;
+    }
     function buildGame(enginePrg, levelBytes) {
-        var room = spaceFor(enginePrg), size = levelLength(levelBytes);
-        if (size > room)
-            throw new Error('The level is ' + size + ' bytes; only ' + room + ' fit after the engine (' +
-                (size - room) + ' too many).');
+        var f = fit(enginePrg, levelBytes);
+        if (f.errors.length) throw new Error('The level ' + f.errors.join(' It '));
         var g = new Uint8Array(enginePrg.length + levelBytes.length);
         g.set(enginePrg, 0);
         g.set(levelBytes, enginePrg.length);
@@ -443,20 +454,19 @@ var LevelIO = (function () {
     // A level as a file of its own for the disk ("LEVEL nn"): a .prg that loads
     // where the game file's level starts, straight after the engine.
     function levelFile(enginePrg, levelBytes) {
-        var room = spaceFor(enginePrg), at = LF.LOAD_ADDR + enginePrg.length - 2;
-        if (levelBytes.length > room)
-            throw new Error('A level is ' + levelBytes.length + ' bytes; only ' + room + ' fit after the engine.');
-        var f = new Uint8Array(levelBytes.length + 2);
-        f[0] = at & 255; f[1] = at >> 8;
-        f.set(levelBytes, 2);
-        return f;
+        var f = fit(enginePrg, levelBytes), at = LF.LOAD_ADDR + enginePrg.length - 2;
+        if (f.errors.length) throw new Error('A level ' + f.errors.join(' It '));
+        var file = new Uint8Array(levelBytes.length + 2);
+        file[0] = at & 255; file[1] = at >> 8;
+        file.set(levelBytes, 2);
+        return file;
     }
     // The disk name of level n's file
     function levelFileName(n) { return 'LEVEL ' + (n < 10 ? '0' : '') + n; }
 
     return {
         importLevel: importLevel, exportLevel: exportLevel, check: check, packMap: packMap, unpackMap: unpackMap,
-        buildGame: buildGame, spaceFor: spaceFor, levelLength: levelLength, levelFile: levelFile, levelFileName: levelFileName,
+        buildGame: buildGame, spaceFor: spaceFor, levelLength: levelLength, fit: fit, levelFile: levelFile, levelFileName: levelFileName,
         hex: hex, unhex: unhex
     };
 })();

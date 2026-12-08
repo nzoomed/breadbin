@@ -22,9 +22,9 @@ see [docs/editor.md](docs/editor.md)).
    copied from the cartridge at once); a stronger packer (games packed to 57% instead of 68%);
    measured again on PAL; NTSC plays the same game at the same speed (colour RAM split around the
    flip, physics and timers scaled to 60 frames a second)
-7. **Larger levels** - in progress: maps of other sizes (20-80 x 12-25 tiles so far, resized in the
-   editor, packed by columns in the level block). Still to come: streaming the map for levels up to
-   about 1000 tiles wide, more enemies
+7. **Larger levels** - in progress: maps of 20-1000 x 12-25 tiles (resized in the editor, packed by
+   columns in the level block, unpacked by the engine only around the camera as it scrolls; taken coins
+   stay taken). Still to come: more enemies
 
 ## Build and run
 
@@ -65,6 +65,7 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/mux.inc` | sprite multiplexer and the raster IRQ chain (flip, sprite reuse, status bar) |
 | `src/enemies.inc` | enemy behaviours, stomp and damage |
 | `src/anim.inc` | animated characters: timers, and copying frames into the character set |
+| `src/stream.inc` | the map around the camera: unpacks the packed map column by column into the map strips as the camera moves, remembers taken coins |
 | `src/level.inc` | reads the level block at start-up: colours, physics, enemy types, characters, sprites |
 | `src/level_format.inc` | the level block layout: header offsets, physics, enemy flags, character behaviour bits, animations |
 | `src/engine.inc` | memory map, screen layout, enemy and camera settings |
@@ -81,9 +82,15 @@ never needs the engine rebuilt. The format is described in [docs/level-format.md
 ## How it works
 
 **Scrolling**
-* The level is 2x2 meta-tiles (80 x 25 tiles in the test level; 20-80 x 12-25 allowed), packed by
-  columns in the level block (`levels/test/map.s`, packed by `build.ps1`). At start-up it is expanded into a flat
-  character map (`$8000`) and colour map (`$A000`), one byte per 8x8 cell.
+* The level is 2x2 meta-tiles (80 x 25 tiles in the test level; 20-1000 x 12-25 allowed), packed by
+  columns in the level block (`levels/test/map.s`, packed by `build.ps1`) and copied to `$A980` at the
+  start. Only 64 character columns around the camera are unpacked (`src/stream.inc`), into a character
+  strip (`$8000`) and a colour strip (`$9500`), one byte per 8x8 cell: map column c in place c & 63,
+  places 0-39 again in 64-103 so any 40 columns read in one piece. As the camera moves, the column at
+  the end it moves towards is unpacked into a buffer, then copied in by generated straight-line code
+  (two steps of about 25 raster lines, in frames with time to spare). Coins taken are listed, and
+  written in again when their column is unpacked later. Enemies are updated only where the strips
+  hold what they look at.
 * Two screens (`$4000`, `$4400`) are double-buffered in VIC bank 1, and the charset is at `$4800`.
   Fine scrolling uses XSCROLL/YSCROLL in the 38x24 window.
 * The engine predicts the next coarse step from the camera's speed and direction, and prepares the
@@ -143,16 +150,17 @@ Enemy moves are held back from frames with colour work and the next frame catche
 ## Measured
 
 `tests\measure.ps1`: the autopilot runs through the test level (9 enemies, spinning coins, the test
-tune and the sound effects) for 25 seconds in VICE at warp speed. Respawns redraw the whole screen and
+tune and the sound effects) in VICE at warp speed, here for 60 seconds. The test level is 80 tiles wide, so
+the map is streamed (phase 7) all the way. Respawns redraw the whole screen and
 are counted apart. The autopilot isn't hurt by enemies, so it gets through the level; stomps and pit
 deaths still count.
 
 | | PAL | NTSC |
 |---|---|---|
-| Frames run | 11,942 | 13,702 |
-| Missed frames | **1** | **5** (0.04%) |
-| Camera waits (the camera holds one axis for a frame) | 10.7% | 19.4% |
-| Latest end of the game logic, raster lines after the flip | 299 of 312 | 261 of 263 |
+| Frames run | 12,048 | 13,764 |
+| Missed frames | **3** (0.02%) | **6** (0.04%) |
+| Camera waits (the camera holds one axis for a frame) | 11.1% | 22.1% |
+| Latest end of the game logic, raster lines after the flip | 305 of 312 | 262 of 263 |
 | Sprites dropped | 0 | 0 |
 | Moves where colour RAM fell behind the beam (`up moves late`) | 0 | 0 |
 
@@ -160,6 +168,9 @@ deaths still count.
 * The test tune takes about 7 raster lines a frame on average, 17 at most; a sound effect about 1.5.
 * Camera waits come from screen preparation running out of time, mostly in diagonal moves; the
   camera catches up after. NTSC has fewer cycles a frame, so it waits more.
+* Streaming the map (phase 7) costs 2 more missed frames in 12,000 on PAL (none on NTSC), and camera
+  waits go from 10.8% to 11.1% (PAL) and from 19.3% to 22.1% (NTSC). The latest end of the logic is a
+  single frame; the rest end as before.
 
 **NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and
 less time in the bottom border before the beam reaches the top of the screen. The engine tells PAL and
@@ -179,8 +190,8 @@ NTSC apart at start-up (`ntsc` in `src/main.s`) and plays the same game at the s
 * On NTSC the game logic can end as late as 2 lines before the flip in the busiest frames.
 * Rounding: on NTSC very small speeds (an enemy speed under 10) can be up to 5% off, and a flyer's bob
   is 5% quicker.
-* The flat maps limit levels to 80 x 25 tiles (8 KB each). Longer levels will stream from the packed
-  map (phase 7, step 2).
+* A packed map has room for 5760 bytes (`$A980-$BFFF`): a 1000-tile level must repeat its columns
+  (at most 256 different ones) enough to fit. At most 255 coins a level are remembered as taken.
 * A sprite only partly above the status strip isn't shown (it pops in/out at the strip edge, like
   at the sides).
 * Enemies far from the screen are frozen, not simulated.

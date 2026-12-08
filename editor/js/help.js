@@ -44,9 +44,9 @@ var Help = (function () {
         'identical ones between tiles for you; the count is shown in Tiles.',
         '<li><b>Sprites</b> have three colours: their own, and sprite colours 1 and 2, shared by every sprite.',
         'Their pixels are wide too (12 across, 21 down).',
-        '<li><b>Memory.</b> The level must fit next to the engine; the Memory bar shows how much is left.',
+        '<li><b>Memory.</b> The level must fit next to the engine, and its packed map in its own 5760 bytes; the Memory bar shows how much is left.',
         'Animation frames and characters use the most.',
-        '<li><b>Limits:</b> a map of 20 to 80 tiles across and 12 to 25 down, 16 enemies, 4 enemy types, 8 animations, 99 levels.',
+        '<li><b>Limits:</b> a map of 20 to 1000 tiles across and 12 to 25 down, 16 enemies, 4 enemy types, 8 animations, 99 levels.',
         '</ul>',
 
         '<h2>Map</h2>',
@@ -62,7 +62,9 @@ var Help = (function () {
         '<p>The dashed frame shows how much fits on one C64 screen. Double-click a tile on the right to draw it.</p>',
         '<p><b>Size</b> (above the map) changes this level’s map: type the width and height in tiles, choose where columns and rows',
         'are added or taken away, and press <b>Resize</b>. New columns and rows repeat the edge next to them; the player start and the',
-        'enemies move with the map (enemies left outside it are taken away). Each level has its own size.</p>',
+        'enemies move with the map (enemies left outside it are taken away). Each level has its own size.',
+        'A map can be up to 1000 tiles wide, but packed it must fit in 5760 bytes (the Memory bar shows it): repeat the same',
+        'columns of tiles (top to bottom) often, as most levels do anyway. At most 256 different columns.</p>',
 
         '<h2>Tiles</h2>',
         '<p>Keys 1-4 choose background, shared colour 1, shared colour 2 or the cell colour; the right mouse button draws',

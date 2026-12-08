@@ -88,17 +88,24 @@ if ($LASTEXITCODE) { exit 1 }
 $engine = [IO.File]::ReadAllBytes("$out\engine-only.prg")
 $lvl = [IO.File]::ReadAllBytes("$out\level.bin")
 $end = 0x0801 + $engine.Length - 2 + $lvl.Length
-# A tune at the end of the block (header bytes 68-69: its offset) is copied to
-# $5900 at start-up, so only the rest must end below $4000.
+# The map (header bytes 26-27: its offset) and a tune after it (bytes 68-69)
+# are copied away at start-up (to $A980 and $5900), so only what comes before
+# the map must end below $4000, and the map must fit its $1680 bytes.
+$mapOfs = $lvl[26] + 256 * $lvl[27]
 $musOfs = $lvl[68] + 256 * $lvl[69]
-$lvlEnd = if ($musOfs) { 0x0801 + $engine.Length - 2 + $musOfs } else { $end }
+$lvlEnd = 0x0801 + $engine.Length - 2 + $mapOfs
+$mapLen = $(if ($musOfs) { $musOfs } else { $lvl.Length }) - $mapOfs
 if ($lvlEnd -gt 0x4000) {
-    Write-Host ("Engine + level end at `${0:X4}, past `$4000 (screen memory): {1} bytes too many" -f $lvlEnd, ($lvlEnd - 0x4000))
+    Write-Host ("Engine + level up to the map end at `${0:X4}, past `$4000 (screen memory): {1} bytes too many" -f $lvlEnd, ($lvlEnd - 0x4000))
+    exit 1
+}
+if ($mapLen -gt 0xC000 - 0xA980) {
+    Write-Host ("The packed map is {0} bytes: {1} too many" -f $mapLen, ($mapLen - (0xC000 - 0xA980)))
     exit 1
 }
 [IO.File]::WriteAllBytes("$out\engine.prg", [byte[]]($engine + $lvl))
 $mus = if ($musOfs) { ", music {0}" -f ($lvl.Length - $musOfs) } else { '' }
-Write-Host ("Built build\engine.prg ({0} bytes: engine {1}, level '{2}' {3}{5}; ends at `${4:X4})" -f ($engine.Length + $lvl.Length), $engine.Length, $Level, $lvl.Length, $lvlEnd, $mus)
+Write-Host ("Built build\engine.prg ({0} bytes: engine {1}, level '{2}' {3}{5}; up to its map it ends at `${4:X4})" -f ($engine.Length + $lvl.Length), $engine.Length, $Level, $lvl.Length, $lvlEnd, $mus)
 
 # The editor (editor\index.html) appends its levels to this engine, and opens
 # the test level as its example. Only a normal build goes there.

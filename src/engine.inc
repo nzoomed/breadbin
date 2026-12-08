@@ -4,14 +4,27 @@
 
 .include "level_format.inc"
 
-; The largest map in 2x2 meta-tiles (the level sets its own size: map_cw and
-; map_ch, in characters, are read from the header by level_init)
-LEVEL_TW        = 80
-LEVEL_TH        = MAP_MAX_H
+; The map size in 2x2 meta-tiles is the level's own (MAP_MIN_W-MAP_MAX_W x
+; MAP_MIN_H-MAP_MAX_H): map_cw and map_ch, in characters, are read from the
+; header by level_init.
+MAP_H           = MAP_MAX_H * 2     ; the most character rows (50)
 
-; The expanded maps (characters, 8x8 pixel cells): rows of MAP_W bytes
-MAP_W           = LEVEL_TW * 2      ; 160
-MAP_H           = LEVEL_TH * 2      ; 50
+; The map is kept packed (MAPDATA) and only a strip of it around the camera is
+; unpacked (stream.inc): RING_COLS character columns of the character map
+; (CHARMAP) and the colour map (COLMAP), map column c in place c & 63. Each
+; row is RING_STRIDE bytes: places 0-39 are also kept in 64-103, so the 40
+; columns from any place can be read in one piece.
+RING_COLS       = 64
+RING_STRIDE     = RING_COLS + 40    ; 104
+MAP_W           = RING_STRIDE       ; (a row of the maps, in bytes)
+; The strips hold the columns from STREAM_BEHIND left of the screen, so 11
+; spare on either side of the screen and the column after it. A column is
+; filled in two steps (unpack, copy) of about 25 raster lines each (with the
+; IRQs, up to 57), done while STREAM_LINES are left before the flip, or one on
+; any frame once the strips are STREAM_FORCE columns behind.
+STREAM_BEHIND   = 11
+STREAM_FORCE    = 5
+STREAM_LINES    = 60
 
 ; Visible playfield in characters
 SCR_COLS        = 40
@@ -28,10 +41,14 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $5200-$53BF  status bar sprites
 ; $5400-$57FF  enemy sprites (8 frames + mirrored), $5800 squashed enemy
 ; $5900-$66FF  music: the game's tune (music.inc); it may also use zero page $F0-$FF
-; $8000-$9F3F  expanded character map (MAP_W x MAP_H)
-; $A000-$BF3F  expanded colour map    (under BASIC ROM, which is banked out)
+; $8000-$944F  character map strip (RING_STRIDE x MAP_H)
+; $9500-$A94F  colour map strip      (under BASIC ROM, which is banked out)
+; $A980-$BFFF  the level's packed map, copied here at the start (MAPDATA)
 ; $6700-$7D30  generated colour shift routine (camera moving left)
 ; $C000-$C07F  entry points of the generated colour shift rows
+; $C100-$C3FF  coins taken in this level (TAKEN_*, stream.inc)
+; $C400-$C6FF  stream.inc: a column being filled, the code that copies it
+; $C700-$C9FF  stream.inc: its variables (STREAMBSS)
 ; $CA00-$CEFF  BSS: level tables (character behaviour, physics, enemy types),
 ;              multiplexer lists + enemy tables
 ; $CF00-$CF3F  edge buffers ($CF40-$CFDF: debug histogram)
@@ -49,11 +66,19 @@ colrow_left_hi  = COLROW_TABS + $60
 edge_left       = $CF00
 edge_right      = $CF20
 DBG_HIST        = $CF40 ; debug builds: logic-time histogram, 2 x 40 buckets x 2 bytes
+MAPDATA         = $A980 ; the packed map (MAP_DATA_MAX bytes, to $BFFF)
+MAP_DATA_MAX    = $C000 - MAPDATA
+TAKEN_LO        = $C100 ; coins taken: column (low, high byte), row of the top-left cell
+TAKEN_HI        = $C200
+TAKEN_ROW       = $C300
+TAKEN_MAX       = 255
 SCREEN_A        = $4000
 SCREEN_B        = $4400
 CHARSET         = $4800
 CHARMAP         = $8000
-COLMAP          = $A000
+COLMAP          = $9500
+.assert CHARMAP + RING_STRIDE * MAP_H <= COLMAP, error, "the character map strip runs into the colour map"
+.assert COLMAP + RING_STRIDE * MAP_H <= MAPDATA, error, "the colour map strip runs into the packed map"
 
 ; D018 values: screen offset in the high nibble, charset ($0800 in bank) in bits 1-3
 D018_A          = ((SCREEN_A & $3FFF) / $0400) << 4 | ((CHARSET & $3FFF) / $0800) << 1
@@ -103,8 +128,14 @@ E_CHASE_RANGE   = 128   ; chaser: follows the player when this close
 SQUASH_FRAMES   = 24
 STOMP_DEPTH     = 8     ; feet this far into an enemy's top still count as a stomp
 INVUL_FRAMES    = 100   ; blinking after losing a life
-ACTIVE_LEFT     = 64    ; enemies are updated from this far left of the screen...
-ACTIVE_WIDTH    = 432   ; ...across this many pixels
+; Enemies are updated (and drawn) from ACTIVE_LEFT pixels left of the screen to
+; ACTIVE_RIGHT right of its left edge, and only in columns ACT_FROM to
+; ACT_TO - 1 of the map strips (stream_active): an enemy looks one column left
+; of its own and two right, which must be in the strips.
+ACTIVE_LEFT     = 64
+ACTIVE_RIGHT    = 368
+ACT_FROM        = 1
+ACT_TO          = RING_COLS - 3   ; (an enemy moves 2 pixels before it looks)
 
 ; Camera follow: dead zone around the player (pixels from camera top-left)
 CAM_MAX         = 4     ; max camera speed, pixels per frame (horizontal)

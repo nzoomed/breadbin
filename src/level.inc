@@ -4,7 +4,7 @@
 ; level_init checks the header, then copies what the engine needs into its
 ; working places: colours, physics, enemy types and character behaviour into
 ; BSS; characters and sprite frames into VIC memory. The map is expanded
-; later by expand_level, and the object list is read by enemies_init.
+; later by stream.inc, and the object list is read by enemies_init.
 ; ---------------------------------------------------------------------------
 
 .pushseg
@@ -24,14 +24,15 @@ lv_coin_col:   .res 1
 lv_start_x: .res 2              ; player start, pixels (top-left of the hitbox)
 lv_start_y: .res 2
 ; the map size (from the header)
-map_cw:     .res 1              ; width in characters
+map_cw:     .res 2              ; width in characters
 map_ch:     .res 1              ; height in characters
-cx_max:     .res 1              ; the last coarse camera position (characters)
+cx_max:     .res 2              ; the last coarse camera position (characters)
 cy_max:     .res 1
 camx_max:   .res 2              ; and in pixels
 camy_max:   .res 2
 px_max:     .res 2              ; the player's rightmost X (its hitbox ends at the edge)
 py_out:     .res 2              ; below this Y the player or an enemy has fallen out
+map_px:     .res 2              ; the map's width in pixels
 ; enemy movement (speed_init: PAL values, or scaled for NTSC)
 e_grav2:    .res 1              ; gravity a move (enemies move every 2nd frame)
 e_max_fall: .res 1
@@ -62,24 +63,61 @@ level_init:
 :       dex
         bpl @magic
 
-        jsr music_load          ; first: the tune may lie above $4000 (music.inc)
+        ; --- first, before anything is written above $4000: the packed map to
+        ; MAPDATA (stream.inc reads it there), then the tune (music.inc); both
+        ; may lie above $4000
+        LV_PTR LF_OFS_MAP, lv_src
+        lda #<MAPDATA
+        sta lv_dst
+        lda #>MAPDATA
+        sta lv_dst + 1
+        ldy #0                  ; MAP_DATA_MAX bytes: the map and whatever follows
+        ldx #>MAP_DATA_MAX
+@mpage: lda (lv_src),y
+        sta (lv_dst),y
+        iny
+        bne @mpage
+        inc lv_src + 1
+        inc lv_dst + 1
+        dex
+        bne @mpage
+@mrest: lda (lv_src),y
+        sta (lv_dst),y
+        iny
+        cpy #<MAP_DATA_MAX
+        bne @mrest
+        jsr music_load
 
         jmp @size
 @bad1:  jmp @bad
-        ; --- the map size: MAP_MIN_W-LEVEL_TW x MAP_MIN_H-MAP_MAX_H tiles
+        ; --- the map size: MAP_MIN_W-MAP_MAX_W x MAP_MIN_H-MAP_MAX_H tiles
 @size:
         lda level_data + LF_MAP_WH
-        bne @bad1
+        cmp #>MAP_MAX_W
+        beq @wtop
+        bcs @bad1
+        cmp #0
+        bne @wok
         lda level_data + LF_MAP_W
         cmp #MAP_MIN_W
         bcc @bad1
-        cmp #LEVEL_TW + 1
+        bcs @wok
+@wtop:  lda level_data + LF_MAP_W
+        cmp #<MAP_MAX_W + 1
         bcs @bad1
+@wok:   lda level_data + LF_MAP_W   ; map_cw = width x 2, cx_max = map_cw - 40
         asl a
         sta map_cw
+        lda level_data + LF_MAP_WH
+        rol a
+        sta map_cw + 1
+        lda map_cw
         sec
         sbc #SCR_COLS
         sta cx_max
+        lda map_cw + 1
+        sbc #0
+        sta cx_max + 1
         lda level_data + LF_MAP_H
         cmp #MAP_MIN_H
         bcc @bad1
@@ -91,17 +129,25 @@ level_init:
         sbc #SCR_ROWS
         sta cy_max
         lda cx_max              ; camx_max = cx_max * 8
+        ldy cx_max + 1
         ldx #camx_max - camx_max
         jsr @x8
         lda cy_max
+        ldy #0
         ldx #camy_max - camx_max
         jsr @x8
         lda map_ch
+        ldy #0
         ldx #py_out - camx_max
         jsr @x8
         lda map_cw
+        ldy map_cw + 1
         ldx #px_max - camx_max
         jsr @x8
+        lda px_max
+        sta map_px
+        lda px_max + 1
+        sta map_px + 1
         lda px_max
         sec
         sbc #PL_W
@@ -213,7 +259,6 @@ level_init:
 
         ; --- pointers kept for later: tiles, map, objects
         LV_PTR LF_OFS_TILES, lv_tiles
-        LV_PTR LF_OFS_MAP, lv_map
         LV_PTR LF_OFS_OBJECTS, lv_obj
         jsr sfx_init            ; sound effects (sfx.inc)
         lda ntsc                ; NTSC: enemy speeds x 5/6 (after the copy above)
@@ -229,9 +274,9 @@ level_init:
         bpl :-
 @done:  rts
 
-; A x 8 to camx_max + X (2 bytes)
+; (Y:A) x 8 to camx_max + X (2 bytes)
 @x8:    sta camx_max,x
-        lda #0
+        tya
         sta camx_max + 1,x
         asl camx_max,x
         rol camx_max + 1,x

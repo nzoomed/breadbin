@@ -39,7 +39,7 @@ var LF = {
     // limits of the engine
     MAP_WIDTH: 80,      // the size of a new map, and of every map before version 5
     MAP_HEIGHT: 25,
-    MAP_MIN_W: 20, MAP_MAX_W: 80,   // map sizes the engine plays, in tiles
+    MAP_MIN_W: 20, MAP_MAX_W: 1000, // map sizes the engine plays, in tiles
     MAP_MIN_H: 12, MAP_MAX_H: 25,
     MAX_COLUMNS: 256,   // different columns of tiles in a map
     MAX_ETYPES: 4,
@@ -54,6 +54,7 @@ var LF = {
     // the game is loaded at $0801 and must end below $4000 (screen memory)
     LOAD_ADDR: 0x0801,
     END_LIMIT: 0x4000,
+    MAP_DATA_MAX: 0xc000 - 0xa980,  // the packed map is copied to $A980-$BFFF at the start of a level
 
     // enemy type flags and behaviours
     ET_GRAV: 1, ET_LEDGE: 2, ET_STOMP: 4,

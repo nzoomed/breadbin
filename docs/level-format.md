@@ -8,9 +8,10 @@ engine.prg  =  engine (from build\engine-only.prg)  +  level block
 
 The engine finds the block at its own end (label `level_data`) and reads everything that belongs
 to the level from it. So an editor can make a playable game without an assembler: take the
-prebuilt engine and append its level block. The engine and the level together must end below
-`$4000` (screen memory); `build.ps1` checks this. Only the music, at the end of the game file's block,
-may reach past `$4000` (the engine copies it away before it writes there).
+prebuilt engine and append its level block. The engine and the level up to its map must end below
+`$4000` (screen memory). The map and the music after it may reach past `$4000`: at the start of a level
+the engine copies the map to `$A980` (it may be at most 5760 bytes) and the music to `$5900` before it
+writes there. `build.ps1` and the editor check this.
 
 All 16-bit values are little-endian. Offsets are counted from the start of the block.
 The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is a complete example.
@@ -20,7 +21,7 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | Offset | Size | Meaning |
 |---|---|---|
 | 0 | 3 | `"LVL"` |
-| 3 | 1 | format version, 4 |
+| 3 | 1 | format version, 5 |
 | 4 | 1 | border colour |
 | 5 | 1 | background colour (`$D021`, character bit pair 00) |
 | 6 | 1 | shared multicolour 1 (`$D022`, bit pair 01) |
@@ -28,7 +29,7 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 8 | 1 | shared sprite colour 1 (`$D025`, sprite bit pair 01) |
 | 9 | 1 | shared sprite colour 2 (`$D026`, sprite bit pair 11) |
 | 10 | 1 | player's own sprite colour (sprite bit pair 10) |
-| 11 | 1 | map width in tiles, low byte (high byte at 72); the engine plays 20-80 |
+| 11 | 1 | map width in tiles, low byte (high byte at 72); the engine plays 20-1000 |
 | 12 | 1 | map height in tiles, 12-25 |
 | 13 | 1 | player start: tile column, low byte (high byte at 73) |
 | 14 | 1 | player start: tile row the player stands in |
@@ -102,7 +103,8 @@ order. A colour RAM value is 8 + a colour 0-7 for a multicolour cell (0-7 alone 
 
 **Map** (version 5), packed by columns: each different column of tiles (top to bottom) is kept once,
 and the map says which one each of its columns is. The editor (`LevelIO.packMap`) and `build.ps1` pack
-it; the engine unpacks it at the start of a level (`expand_level`). Offsets count from the map's start:
+it; the engine copies it to `$A980` at the start of a level and unpacks the columns around the camera
+as it scrolls (`src/stream.inc`). Offsets count from the map's start:
 
 | Offset | Size | Meaning |
 |---|---|---|
@@ -112,7 +114,10 @@ it; the engine unpacks it at the start of a level (`expand_level`). Offsets coun
 | then | | the different columns: runs of (count 1-255, tile) from the top, adding up to the map height |
 
 The test level's 80 x 25 map (2000 tiles) packs to 881 bytes. The map comes after the other sections
-and before the music.
+and before the music. Packed, it may be at most 5760 bytes: a long map must repeat its
+columns: each map column takes 1 byte, each different column 2 bytes and 2 for each of its runs (1000
+columns of a few kinds take a little over 1000 bytes; 1000 columns with 256 different ones of 10 runs
+each take 6633 bytes, too many).
 
 **Objects**: entries of 4 bytes, enemy type, tile column (2 bytes), tile row (the tile the enemy
 stands in), ending with `$FF`. At most 16 enemies are used. (Version 4: 3 bytes, the column 1 byte.)

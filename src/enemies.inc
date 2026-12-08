@@ -124,6 +124,7 @@ enemies_update:
         ; enemies move every 2nd frame, half of them each time. A frame that
         ; shifts colour RAM has little time left, so it skips the move and
         ; the next frame does both halves (e_owed counts the halves due).
+        jsr stream_active       ; where enemies are updated (stream.inc)
         inc e_owed
         lda had_colour
         beq @free
@@ -166,31 +167,21 @@ enemies_half:
 @loop:  stx ei
         lda e_state,x
         beq @next
-        ; active if ex - camx + ACTIVE_LEFT is in 0..ACTIVE_WIDTH-1
+        ; active if act_lo <= ex < act_hi (stream_active: around the screen,
+        ; where the map strips hold all it looks at)
         lda e_xl,x
-        sec
-        sbc camx
-        sta t16
+        cmp act_lo
         lda e_xh,x
-        sbc camx+1
-        sta t16+1
-        lda t16
-        clc
-        adc #<ACTIVE_LEFT
-        sta t16
-        lda t16+1
-        adc #>ACTIVE_LEFT
-        sta t16+1
-        lda #0
-        sta e_act,x
-        lda t16+1
-        bmi @next
-        cmp #>ACTIVE_WIDTH
+        sbc act_lo + 1
+        bcc @off
+        lda e_xl,x
+        cmp act_hi
+        lda e_xh,x
+        sbc act_hi + 1
         bcc @on
-        bne @next
-        lda t16
-        cmp #<ACTIVE_WIDTH
-        bcs @next
+@off:   lda #0
+        sta e_act,x
+        beq @next
 @on:    lda #1
         sta e_act,x
         lda e_state,x
@@ -206,8 +197,9 @@ enemies_half:
         inx
         inx
         cpx #MAXE
-        bcc @loop
-        rts
+        bcs :+
+        jmp @loop
+:       rts
 ; Run the enemy's behaviour. X = ei.
 enemy_think:
         ldy e_type,x
@@ -535,7 +527,14 @@ eprobe:
         lda #$ff
 :       adc e_xh,x
         sta t16+1
-        jsr shr3
+        bmi @side               ; left of the map: solid
+        cmp map_px + 1          ; right of it too (only near the end: the
+        bcc :+                  ; high bytes first)
+        bne @side
+        lda t16
+        cmp map_px
+        bcs @side
+:       jsr shr3
         sta ecol
         lda eyo
         clc
@@ -548,6 +547,9 @@ eprobe:
         tay
         ldx ecol
         jsr get_attr
+        ldx ei
+        rts
+@side:  lda #ATTR_SOLID
         ldx ei
         rts
 

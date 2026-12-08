@@ -37,14 +37,14 @@ try {
         $c = New-Object System.Net.Sockets.TcpClient('127.0.0.1', 6510)
         $w = New-Object System.IO.StreamWriter($c.GetStream()); $w.AutoFlush = $true
         $zp = Save-Mem $w $c.GetStream() 'zp.bin' 0 0xff
-        $cx = $zp[$map['cx']]; $cy = $zp[$map['cy']]; $pend = $zp[$map['colour_pending']]
+        $cx = $zp[$map['cx']]; $cxs = $zp[$map['cxs']]; $cy = $zp[$map['cy']]; $pend = $zp[$map['colour_pending']]
         $col = Save-Mem $w $c.GetStream() 'col.bin' 0xd800 0xdbe7
-        $cmap = Save-Mem $w $c.GetStream() 'cmap.bin' 0xa000 0xbf3f
+        $cmap = Save-Mem $w $c.GetStream() 'cmap.bin' 0x9500 0xa94f
         $w.WriteLine('x'); $c.Close()
         $wrong = 0; $where = @()
         for ($r = 0; $r -lt 23; $r++) {
             for ($cc = 0; $cc -lt 40; $cc++) {
-                $got = $col[$r * 40 + $cc] -band 15; $exp = $cmap[($cy + $r) * 160 + $cx + $cc] -band 15
+                $got = $col[$r * 40 + $cc] -band 15; $exp = $cmap[($cy + $r) * 104 + $cxs + $cc] -band 15   # (the colour strip: map column c in place c & 63, 0-39 again in 64-103)
                 if ($got -ne $exp) { $wrong++; if ($where.Count -lt 8) { $where += "r$r c$cc got $got want $exp" } }
             }
         }

@@ -10,6 +10,9 @@
 <pre id="crt"></pre>
 <pre id="small"></pre>
 <pre id="smallmap"></pre>
+<pre id="long"></pre>
+<pre id="longmap"></pre>
+<pre id="longinfo"></pre>
 <!-- the editor's own code -->
 <script src="../../editor/js/format.js"></script>
 <script src="../../editor/js/palette.js"></script>
@@ -106,10 +109,12 @@
         log(r.errors.length >= 3 && threw, 'problems are reported and stop the export', r.errors.join(' | '));
     });
     attempt('a level that is too big is refused', function () {
-        var room = LevelIO.spaceFor(engine), threw = false;
-        try { LevelIO.buildGame(engine, new Uint8Array(room + 1)); } catch (e) { threw = true; }
-        LevelIO.buildGame(engine, new Uint8Array(room));
-        log(threw, 'a level that is too big is refused (' + room + ' bytes fit after the engine)');
+        // a block whose map starts at offset s and runs to its end
+        function block(s, len) { var b = new Uint8Array(len); b[LF.VER] = 5; b[LF.OFS_MAP] = s & 255; b[LF.OFS_MAP + 1] = s >> 8; return b; }
+        function refused(b) { try { LevelIO.buildGame(engine, b); } catch (e) { return true; } return false; }
+        var room = LevelIO.spaceFor(engine), max = LF.MAP_DATA_MAX;
+        var ok = !refused(block(room, room + max)) && refused(block(room + 1, room + 2)) && refused(block(room, room + max + 1));
+        log(ok, 'a level that is too big is refused (' + room + ' bytes fit after the engine, then a map of ' + max + ')');
     });
     attempt('a file that is not a level is refused', function () {
         var threw = false;
@@ -651,7 +656,22 @@
         big.rows[0][0] = 300;
         q2 = LevelIO.importLevel(level, 'Test level'); q2.map = big;
         if (!LevelIO.check(q2).errors.length) bad.push('a map with a tile that does not exist is not refused');
-        // the small level as a game, and what the engine's maps should hold (MAP_W = 160 a row)
+        // a long map: 1000 tiles wide reads back and fits; one of 256 different
+        // columns of many runs each packs to too much
+        var qw = LevelIO.importLevel(level, 'Test level');
+        r = MapOps.resize(qw, LF.MAP_MAX_W, 25, false, false);
+        var bw = r.error ? null : LevelIO.exportLevel(qw), fw = bw && LevelIO.fit(engine, bw);
+        if (!bw || JSON.stringify(LevelIO.importLevel(bw).map) !== JSON.stringify(qw.map)) bad.push('a 1000 x 25 level does not read back');
+        else if (fw.errors.length) bad.push('a 1000 x 25 level does not fit: ' + fw.errors.join(' '));
+        var nt = qw.tiles.length;
+        var seed = 1;
+        for (var x = 0; x < LF.MAP_MAX_W; x++) for (var y = 0; y < 25; y++) {
+            if (!(x & 255) && !y) seed = 1;             // (256 different columns, repeated)
+            seed = (seed * 75 + 74) % 65537;
+            qw.map.rows[y][x] = y ? (qw.map.rows[y - 1][x] + 1 + seed % (nt - 1)) % nt : seed % nt;
+        }
+        if (!LevelIO.fit(engine, LevelIO.exportLevel(qw)).errors.length) bad.push('a map that packs to too much is not refused');
+        // the small level as a game, and what the engine's maps should hold
         var g = LevelIO.buildGame(engine, LevelIO.exportLevel(q)), s = '', exp = [];
         for (var i = 0; i < g.length; i++) s += String.fromCharCode(g[i]);
         document.getElementById('small').textContent = btoa(s);
@@ -665,6 +685,42 @@
         for (i = 0; i < exp.length; i++) s += String.fromCharCode(exp[i]);
         document.getElementById('smallmap').textContent = btoa(s);
         log(!bad.length, 'maps of other sizes: resize, pack, read back, checks (' + pm.length + ' bytes packed)', bad.join('; '));
+    });
+
+    // A long level for VICE (editor_roundtrip.ps1 moves the player along it and
+    // checks the map strips against <pre id="longmap">): 300 x 25 tiles, ground
+    // from row 20 down, every column different above it (in 150 kinds), a coin.
+    attempt('a long level', function () {
+        var q = LevelIO.importLevel(level, 'Test level'), W = 300, H = 25;
+        function attr(t) { var a = 0; for (var k = 0; k < 4; k++) a |= q.charAttr[q.tiles[t].chars[k]]; return a; }
+        var decor = [], coin = -1, ground = q.map.rows[24][0];
+        for (var t = 0; t < q.tiles.length; t++) {
+            var a = attr(t);
+            if (!a) decor.push(t);
+            if (a === LF.ATTR_COIN && coin < 0) coin = t;
+        }
+        MapOps.resize(q, W, H, false, false);
+        for (var y = 0; y < H; y++) for (var x = 0; x < W; x++)
+            q.map.rows[y][x] = y >= 20 ? ground
+                : y < 8 ? decor[((x % 150) * 7 + y * (1 + (x % 150) % 5)) % decor.length] : decor[0];
+        var cx = 150, cyT = 19;
+        q.map.rows[cyT][cx] = coin;
+        q.objects = []; q.start = { x: 2, y: 19 };
+        var b = LevelIO.exportLevel(q, { play: true }), g = LevelIO.buildGame(engine, b), s = '', exp = [];
+        for (var i = 0; i < g.length; i++) s += String.fromCharCode(g[i]);
+        document.getElementById('long').textContent = btoa(s);
+        for (var k = 0; k < 2; k++)
+            for (var r = 0; r < H * 2; r++)
+                for (var c = 0; c < W * 2; c++) {
+                    var tl = q.tiles[q.map.rows[r >> 1][c >> 1]], n = (r & 1) * 2 + (c & 1);
+                    exp.push(k ? tl.colours[n] : tl.chars[n]);
+                }
+        s = '';
+        for (i = 0; i < exp.length; i++) s += String.fromCharCode(exp[i]);
+        document.getElementById('longmap').textContent = btoa(s);
+        document.getElementById('longinfo').textContent = JSON.stringify({ w: W * 2, h: H * 2, coinCol: cx * 2, coinRow: cyT * 2,
+            coinChar: q.coin.char, coinColour: q.coin.colour, decor: decor.length, coin: coin });
+        log(coin >= 0 && decor.length > 2, 'a long level: 300 x 25 tiles, ' + b.length + ' bytes, map ' + LevelIO.fit(engine, b).map + ' bytes packed');
     });
 
     lines.push(failed ? failed + ' FAILED' : 'ALL PASSED');

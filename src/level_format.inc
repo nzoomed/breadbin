@@ -69,6 +69,7 @@ MP_OFS          = 1     ; NCOLS x 2: offset of each distinct column's runs
                         ; a column: runs of (count 1-255, tile), top to bottom, adding
                         ; up to the map height
 MAP_MIN_W       = 20    ; map width in tiles (one screen)
+MAP_MAX_W       = 1000
 MAP_MIN_H       = 12    ; map height in tiles (one screen)
 MAP_MAX_H       = 25
 

@@ -379,13 +379,12 @@ cols_span:
         sta ccol1
         rts
 
-; A = attribute of the character at column X, row Y.
-; Below the map is empty (so you can fall out); beyond the sides is solid.
+; A = attribute of the character at column X (its low byte), row Y. The column
+; must be in the map strips (stream.inc): its place there is X & 63. Below the
+; map is empty (so you can fall out).
 get_attr:
         cpy map_ch
         bcs @empty
-        cpx map_cw
-        bcs @solid
         lda maprow_lo,y
         sta gptr
         lda maprow_hi,y
@@ -393,12 +392,11 @@ get_attr:
         adc #>CHARMAP
         sta gptr+1
         txa
+        and #RING_COLS - 1
         tay
         lda (gptr),y
         tax
         lda char_attr,x
-        rts
-@solid: lda #ATTR_SOLID
         rts
 @empty: lda #0
         rts
@@ -458,15 +456,20 @@ collide_x:
         jsr rows_span
         jsr scan_col
         bcc @done
-        lda ccol                ; stop against the left side of the wall
-        jsr mul8
-        lda t16
+        lda px                  ; stop against the left side of the wall:
+        clc                     ; px = ((px + PL_W - 1) & $FFF8) - PL_W
+        adc #PL_W - 1
+        and #$f8
+        tax
+        lda px+1
+        adc #0
+        sta px+1
+        txa
         sec
         sbc #PL_W
         sta px
-        lda t16+1
-        sbc #0
-        sta px+1
+        bcs @stop
+        dec px+1
         jmp @stop
 @left:  lda px
         sta t16
@@ -477,14 +480,13 @@ collide_x:
         jsr rows_span
         jsr scan_col
         bcc @done
-        lda ccol                ; stop against the right side of the wall
+        lda px                  ; stop against the right side of the wall:
+        and #$f8                ; px = (px & $FFF8) + 8
         clc
-        adc #1
-        jsr mul8
-        lda t16
+        adc #8
         sta px
-        lda t16+1
-        sta px+1
+        bcc @stop
+        inc px+1
 @stop:  lda #0
         sta pxf
         sta pvx
@@ -587,6 +589,11 @@ check_coins:
         sta t16+1
         jsr shr3
         sta cidx
+        lda t16+1               ; (and its high byte)
+        lsr a
+        lsr a
+        lsr a
+        sta cidxh
         lda #4
         jsr coin_at
         lda #PL_H - 5
@@ -619,9 +626,12 @@ collect_coin:
         lda cidx                ; coins are 2x2 tiles on even cells
         and #$fe
         sta sc_col
+        lda cidxh
+        sta sc_colh
         lda ridx
         and #$fe
         sta sc_row
+        jsr stream_take         ; remembered when its column is filled again
         lda lv_coin_char
         sta sc_char
         lda lv_coin_col
@@ -647,26 +657,31 @@ collect_coin:
 ; ---------------------------------------------------------------------------
 ; Change one cell of the level: maps, the shown screen + colour RAM, and the
 ; back buffer if that row has already been prepared.
-; In: sc_col, sc_row, sc_char, sc_colour
+; In: sc_col (a column in the map strips: its low byte), sc_row, sc_char,
+; sc_colour
 set_cell:
         ldy sc_row
         lda maprow_lo,y
         sta gptr
+        sta gptr2
         lda maprow_hi,y
         clc
         adc #>CHARMAP
         sta gptr+1
-        ldy sc_col
-        lda sc_char
-        sta (gptr),y
-        lda gptr+1
-        clc
         adc #>(COLMAP - CHARMAP)
-        sta gptr+1
-        lda sc_colour
-        sta (gptr),y
-
-        ; shown screen
+        sta gptr2+1
+        lda sc_col
+        and #RING_COLS - 1
+        tay
+        jsr @put
+        cpy #RING_STRIDE - RING_COLS
+        bcs :+
+        tya                     ; and its mirror place
+        adc #RING_COLS
+        tay
+        jsr @put
+:
+        ; shown screen (the place, counted from the screen's left place)
         lda sc_row
         sec
         sbc cy
@@ -675,7 +690,8 @@ set_cell:
         tax
         lda sc_col
         sec
-        sbc cx
+        sbc cxs
+        and #RING_COLS - 1
         cmp #SCR_COLS
         bcs @back
         tay
@@ -706,6 +722,7 @@ set_cell:
         lda sc_col
         sec
         sbc prep_cx
+        and #RING_COLS - 1
         cmp #SCR_COLS
         bcs @done
         tay
@@ -718,3 +735,9 @@ set_cell:
         lda sc_char
         sta (gptr),y
 @done:  rts
+
+@put:   lda sc_char             ; the map strips, place Y
+        sta (gptr),y
+        lda sc_colour
+        sta (gptr2),y
+        rts

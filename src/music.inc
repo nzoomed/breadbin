@@ -68,27 +68,35 @@ music_load:
         sta lv_src
         bcc :+
         inc lv_src + 1
-:       lda #<MUSIC_ADDR
-        sta lv_dst
-        lda #>MUSIC_ADDR
+:       lda #<MUSIC_ADDR      ; copied from the end down: the map may come
+        sta lv_dst              ; just before the tune, so the tune may
+        txa                     ; overlap its own place
+        clc
+        adc #>MUSIC_ADDR
         sta lv_dst + 1
-        ldy #0
         txa
-        beq @rest
-@page:  lda (lv_src),y
-        sta (lv_dst),y
-        iny
-        bne @page
-        inc lv_src + 1
-        inc lv_dst + 1
-        dex
-        bne @page
-@rest:  cpy lv_t
-        beq @done
+        clc
+        adc lv_src + 1
+        sta lv_src + 1
+        ldy lv_t                ; the last part page
+        beq @pages
+@rest:  dey
         lda (lv_src),y
         sta (lv_dst),y
-        iny
+        tya
         bne @rest
+@pages: txa
+        beq @done
+@page:  dec lv_src + 1
+        dec lv_dst + 1
+        ldy #0
+@pb:    dey
+        lda (lv_src),y
+        sta (lv_dst),y
+        tya
+        bne @pb
+        dex
+        bne @page
 @done:  ldx #0                  ; in place: init and play
 :       pla
         sta g_minit,x

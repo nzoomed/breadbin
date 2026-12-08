@@ -389,19 +389,22 @@ var Editor = (function () {
         var list = $('problems');
         list.innerHTML = '';
         var bar = $('gauge-bar'), text = $('gauge-text');
-        var size = null;
-        if (!res.errors.length) size = LevelIO.exportLevel(p, { music: false }).length;     // (the tune goes elsewhere)
-        if (engine && size !== null) {
-            var room = LevelIO.spaceFor(engine), pct = Math.min(100, size / room * 100);
+        var lv = null;
+        if (!res.errors.length) lv = LevelIO.exportLevel(p, { music: false });     // (the tune goes elsewhere)
+        if (engine && lv !== null) {
+            // the bar: whichever is fuller, the room after the engine or the map's room
+            var f = LevelIO.fit(engine, lv), used = Math.max(f.before / f.room, f.map / f.mapMax);
+            var pct = Math.min(100, used * 100);
             bar.style.width = pct + '%';
-            bar.className = size > room ? 'full' : pct > 90 ? 'near' : '';
+            bar.className = f.errors.length ? 'full' : pct > 90 ? 'near' : '';
             var what = several ? 'Level ' + (p.level + 1) : 'The level';
-            text.textContent = size > room
-                ? what + ' is ' + size + ' bytes: ' + (size - room) + ' too many to fit after the engine (' + room + ' bytes free).'
-                : what + ' uses ' + size + ' of the ' + room + ' bytes free after the engine (' + (room - size) + ' left).';
+            text.textContent = f.errors.length ? what + ' ' + f.errors.join(' It ')
+                : what + ' uses ' + f.before + ' of the ' + f.room + ' bytes free after the engine (' + (f.room - f.before) +
+                  ' left); its map packs to ' + f.map + ' of ' + f.mapMax + ' bytes.';
             Levels.exportAll(p).forEach(function (b, i) {
-                if (b.length > room) res.errors.push((several ? 'Level ' + (i + 1) + ' (' + p.levels[i].name + ')' : 'The level') +
-                    ' is too big: ' + (b.length - room) + ' bytes too many.');
+                LevelIO.fit(engine, b).errors.forEach(function (m) {
+                    res.errors.push((several ? 'Level ' + (i + 1) + ' (' + p.levels[i].name + ')' : 'The level') + ' ' + m);
+                });
             });
         } else {
             bar.style.width = '0';

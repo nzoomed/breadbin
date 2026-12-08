@@ -47,10 +47,9 @@ lvl:            .res 2
 lv_src:         .res 2      ; level block pointers (level.inc)
 lv_dst:         .res 2
 lv_tiles:       .res 2
-lv_map:         .res 2
 lv_obj:         .res 2
 lv_t:           .res 1
-tl_ptr:         .res 16     ; expand_level: the 8 tile tables
+tl_ptr:         .res 16     ; stream.inc: the 8 tile tables
 p0:             .res 2
 p1:             .res 2
 q0:             .res 2
@@ -59,12 +58,17 @@ tmp:            .res 1
 tmp2:           .res 1
 trow:           .res 1
 tcol:           .res 1
+sm_pl:          .res 1      ; stream.inc: the column's place in the strips
+sm_mir:         .res 1      ;   and its mirror place ($FF: none)
+sm_rows:        .res 1      ;   tiles left in the run
 
 camx:           .res 2      ; camera position in pixels
 camy:           .res 2
 newx:           .res 2
 newy:           .res 2
-cx:             .res 1      ; coarse position of the shown screen (chars)
+cx:             .res 1      ; coarse position of the shown screen (chars): column, low byte
+cxh:            .res 1      ;   (its high byte)
+cxs:            .res 1      ;   (its place in the map strips: cx & 63)
 cy:             .res 1
 cvx:            .res 1      ; signed camera speed this frame
 cvy:            .res 1
@@ -84,7 +88,7 @@ back_hi:        .res 1      ; high byte of the back buffer
 prep_active:    .res 1
 prep_dx:        .res 1
 prep_dy:        .res 1
-prep_cx:        .res 1
+prep_cx:        .res 1      ; (a place in the map strips)
 prep_cy:        .res 1
 prep_row:       .res 1
 prep_budget:    .res 1
@@ -199,9 +203,11 @@ crow:           .res 1
 crow0:          .res 1
 crow1:          .res 1
 cidx:           .res 1
+cidxh:          .res 1
 ridx:           .res 1
 cmask:          .res 1
 sc_col:         .res 1
+sc_colh:        .res 1
 sc_row:         .res 1
 sc_char:        .res 1
 sc_colour:      .res 1
@@ -303,7 +309,7 @@ setup:
         jsr level_init          ; colours, physics, enemy types from the level
         jsr anims_init
         jsr init_charset
-        jsr expand_level
+        jsr stream_init         ; the packed map (stream.inc)
         jsr init_sprites
         jsr gen_colour_shifts
 
@@ -316,11 +322,12 @@ setup:
         jsr cam_target
         jsr store_cam
         jsr coarse_from_cam
+        jsr stream_reset        ; the map strips around it (stream.inc)
 
         ; draw the first screen straight into A
         lda #>SCREEN_A
         sta back_hi
-        lda cx
+        lda cxs
         sta prep_cx
         lda cy
         sta prep_cy
@@ -455,6 +462,7 @@ main_loop:
 .endif
         lda no_prep
         bne @colpre
+        jsr stream_frame        ; the map strips follow the camera (stream.inc)
         jsr prep_timed
         jmp @next
         ; this frame took a step: the back buffer is shown from the flip on,
@@ -466,6 +474,7 @@ main_loop:
         sta $d020
 .endif
         jsr colour_pre
+        jsr stream_frame
 @next:
 .ifdef DEBUG
         lda lv_border
@@ -614,7 +623,7 @@ colour_row:
         tay
         lda maprow_lo,y
         clc
-        adc cx
+        adc cxs
         sta src
         lda maprow_hi,y
         adc #>COLMAP
@@ -748,7 +757,7 @@ edge_prep:
         tay
         lda maprow_lo,y
         clc
-        adc cx
+        adc cxs
         sta src
         lda maprow_hi,y
         adc #>COLMAP
@@ -951,8 +960,9 @@ set_prep:
 @go:    lda tdx
         sta prep_dx
         clc
-        adc cx
-        sta prep_cx
+        adc cxs
+        and #RING_COLS - 1
+        sta prep_cx             ; (its place in the strips)
         lda tdy
         sta prep_dy
         clc
@@ -1144,6 +1154,10 @@ coarse_from_cam:
         lsr tmp
         ror a
         sta cx
+        and #RING_COLS - 1
+        sta cxs
+        lda tmp
+        sta cxh
         lda camy+1
         sta tmp
         lda camy
@@ -1171,7 +1185,8 @@ camera_reset:
         jsr cam_target
         jsr store_cam
         jsr coarse_from_cam
-        lda cx
+        jsr stream_reset        ; the map strips around the new position
+        lda cxs
         sta prep_cx
         lda cy
         sta prep_cy
@@ -1577,7 +1592,7 @@ clamp_axes:
         beq @y
         lda cx
         sta newx
-        lda #0
+        lda cxh
         sta newx+1
         asl newx
         rol newx+1
@@ -1616,6 +1631,15 @@ commit:
         clc
         adc cx
         sta cx
+        lda prep_dx             ; (-1, 0 or 1: the high byte too)
+        bpl :+
+        lda #$ff
+        .byte $2c              ; (bit abs: skips the lda #0)
+:       lda #0
+        adc cxh
+        sta cxh
+        lda prep_cx
+        sta cxs
         lda prep_dy
         sta cdy
         clc
@@ -1712,8 +1736,10 @@ predict:
 @xm1:   lda #$ff
 @xgo:   bmi @xneg
         sta tmp                 ; speed
-        lda cx
+        lda cx                  ; at the right end already?
         cmp cx_max
+        lda cxh
+        sbc cx_max + 1
         bcs @y
         lda camx
         and #7
@@ -1729,7 +1755,8 @@ predict:
         clc
         adc #1
         sta tmp
-        lda cx
+        lda cx                  ; at the left end already?
+        ora cxh
         beq @y
         lda camx
         and #7
@@ -1800,155 +1827,6 @@ ceil_div:
         rts
 
 ; ---------------------------------------------------------------------------
-; Copy one byte of tile tmp (table at tl_ptr + t) to column tmp2 of row (dst)
-.macro TILE_CELL t, dst
-        ldy tmp
-        lda (tl_ptr + t),y
-        ldy tmp2
-        sta (dst),y
-.endmacro
-
-; Expand the map (packed by columns, MP_* in level_format.inc) into the char
-; and colour maps: map_cw x map_ch characters, in rows of MAP_W.
-expand_level:
-        ; tl_ptr: the 8 tile tables, NUM_TILES bytes apart (0 = 256)
-        lda lv_tiles
-        sta tl_ptr
-        lda lv_tiles + 1
-        sta tl_ptr + 1
-        ldx #0
-@tp:    lda tl_ptr,x
-        clc
-        adc level_data + LF_NUM_TILES
-        sta tl_ptr + 2,x
-        lda tl_ptr + 1,x
-        adc #0
-        ldy level_data + LF_NUM_TILES
-        bne :+
-        clc
-        adc #1                  ; 256 tiles
-:       sta tl_ptr + 3,x
-        inx
-        inx
-        cpx #14
-        bne @tp
-        ; src: the column numbers, after the offset table (NCOLS x 2, 0 = 256)
-        ldy #MP_NCOLS
-        lda (lv_map),y
-        asl a
-        sta src
-        lda #0
-        rol a
-        sta src + 1
-        lda (lv_map),y
-        bne :+
-        lda #2                  ; 256 columns: 512 bytes of offsets
-        sta src + 1
-:       lda src
-        clc
-        adc #MP_OFS
-        adc lv_map
-        sta src
-        lda src + 1
-        adc lv_map + 1
-        sta src + 1
-
-        lda #0
-        sta tcol
-@col:   ldy tcol                ; gptr = map + 2 x the column's number
-        lda #0
-        sta gptr + 1
-        lda (src),y
-        asl a
-        rol gptr + 1
-        adc lv_map              ; (the carry is clear)
-        sta gptr
-        lda gptr + 1
-        adc lv_map + 1
-        sta gptr + 1
-        ldy #MP_OFS             ; lvl = the column's runs
-        lda (gptr),y
-        clc
-        adc lv_map
-        sta lvl
-        iny
-        lda (gptr),y
-        adc lv_map + 1
-        sta lvl + 1
-        lda tcol
-        asl a
-        sta tmp2                ; its first character column
-        lda #0
-        sta trow
-@run:   ldy #0
-        lda (lvl),y
-        sta t16                 ; count
-        iny
-        lda (lvl),y
-        sta tmp                 ; tile
-        lda lvl
-        clc
-        adc #2
-        sta lvl
-        bcc @tile
-        inc lvl + 1
-@tile:  jsr expand_tile
-        inc trow
-        lda trow
-        asl a
-        cmp map_ch
-        bcs @next               ; the column is full
-        dec t16
-        bne @tile
-        beq @run
-@next:  inc tcol
-        lda tcol
-        asl a
-        cmp map_cw
-        bcc @col
-        rts
-
-; Write tile tmp at tile row trow, character column tmp2 (and tmp2 + 1)
-expand_tile:
-        lda trow
-        asl a
-        tay
-        lda maprow_lo,y
-        sta p0
-        sta q0
-        lda maprow_hi,y
-        clc
-        adc #>CHARMAP
-        sta p0+1
-        lda maprow_hi,y
-        clc
-        adc #>COLMAP
-        sta q0+1
-        iny
-        lda maprow_lo,y
-        sta p1
-        sta q1
-        lda maprow_hi,y
-        clc
-        adc #>CHARMAP
-        sta p1+1
-        lda maprow_hi,y
-        clc
-        adc #>COLMAP
-        sta q1+1
-        TILE_CELL 0, p0         ; top-left char
-        TILE_CELL 8, q0         ;   and colour
-        TILE_CELL 4, p1         ; bottom-left
-        TILE_CELL 12, q1
-        inc tmp2
-        TILE_CELL 2, p0         ; top-right
-        TILE_CELL 10, q0
-        TILE_CELL 6, p1         ; bottom-right
-        TILE_CELL 14, q1
-        dec tmp2
-        rts
-
-; ---------------------------------------------------------------------------
 init_charset:
         lda #0
         tax
@@ -1986,6 +1864,7 @@ init_charset:
         bne @ch
         rts
 
+.include "stream.inc"
 .include "player.inc"
 .include "enemies.inc"
 .include "mux.inc"
