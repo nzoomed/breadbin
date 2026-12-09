@@ -44,28 +44,50 @@ e_crow:  .res MAXE
 e_vis:   .res MAXE      ; drawn last frame (only a visible enemy can touch the player)
 .popseg
 
+.pushseg
+.segment "BSS2"
+; the level's enemies, sorted by x (enemies_load)
+ob_t:    .res MAXOBJ    ; type
+ob_xl:   .res MAXOBJ    ; start x in pixels
+ob_xh:   .res MAXOBJ
+ob_ty:   .res MAXOBJ    ; start row in tiles
+ob_st:   .res MAXOBJ    ; 0 waiting, 1 in a slot, 2 gone (squashed or fallen out)
+ob_n:    .res 1
+ob_lo:   .res 1         ; ob_lo .. ob_hi - 1: the enemies starting in act_lo .. act_hi
+ob_hi:   .res 1
+ob_all:  .res 1         ; 1: place every enemy starting there (after a reset)
+ob_retry: .res 1        ; frames until enemies waiting near the screen try again (0: none)
+ob_hin:  .res 2         ; enemies_spawn looks at the list only when act_hi >= ob_hin
+ob_hout: .res 2         ;   or act_hi < ob_hout, or act_lo < ob_lin, or act_lo >= ob_lout:
+ob_lin:  .res 2         ;   when an end of act_lo .. act_hi crossed the start of an enemy
+ob_lout: .res 2         ;   (ob_gate)
+ob_key:  .res 4         ; enemies_load: the entry being sorted
+e_obj:   .res MAXE      ; the slot's enemy in the list
+.popseg
+
 ; ---------------------------------------------------------------------------
-; Place the level's enemies (at start and after losing a life).
-enemies_init:
-        ldx #MAXE - 1
-        lda #0
-@clr:   sta e_state,x
-        sta e_act,x
-        dex
-        bpl @clr
+; At the start of a level: read the level's enemies (MAXOBJ at most), sorted
+; by x, then place them (enemies_init).
+;
+; Only MAXE enemies are kept in slots and moved: those near the screen. An
+; enemy takes a slot when its start comes inside act_lo .. act_hi (the area
+; around the screen, stream_active) as the camera moves; away from that area
+; it is frozen, as long as no other enemy needs its slot (then it starts again
+; from its start the next time).
+; A squashed enemy, or one that fell out, stays gone until a life is lost.
+enemies_load:
         ldx #0
         ldy #0
 @obj:   lda (lv_obj),y
         cmp #$ff
-        beq @done
-        cpx #MAXE
-        bcs @done
-        sta e_type,x
+        beq @sort
+        cpx #MAXOBJ
+        bcs @sort
+        sta ob_t,x
         iny
         lda (lv_obj),y          ; tile X * 16 (2 bytes)
         jsr tile_px
-        sta e_xl,x
-        sta e_hxl,x
+        sta ob_xl,x
         iny
         lda (lv_obj),y          ; (the high byte x 16)
         asl a
@@ -73,10 +95,330 @@ enemies_init:
         asl a
         asl a
         ora et
+        sta ob_xh,x
+        iny
+        lda (lv_obj),y
+        sta ob_ty,x
+        iny
+        inx
+        bne @obj
+@sort:  stx ob_n                ; insertion sort by x
+        ldx #1
+@si:    cpx ob_n
+        bcs enemies_init
+        lda ob_t,x
+        sta ob_key
+        lda ob_xl,x
+        sta ob_key + 1
+        lda ob_xh,x
+        sta ob_key + 2
+        lda ob_ty,x
+        sta ob_key + 3
+        txa
+        tay
+@sj:    cpy #0
+        beq @put
+        lda ob_key + 1          ; key >= entry j - 1: it goes at j
+        cmp ob_xl - 1,y
+        lda ob_key + 2
+        sbc ob_xh - 1,y
+        bcs @put
+        lda ob_t - 1,y          ; else entry j - 1 moves up
+        sta ob_t,y
+        lda ob_xl - 1,y
+        sta ob_xl,y
+        lda ob_xh - 1,y
+        sta ob_xh,y
+        lda ob_ty - 1,y
+        sta ob_ty,y
+        dey
+        jmp @sj
+@put:   lda ob_key
+        sta ob_t,y
+        lda ob_key + 1
+        sta ob_xl,y
+        lda ob_key + 2
+        sta ob_xh,y
+        lda ob_key + 3
+        sta ob_ty,y
+        inx
+        jmp @si
+
+; Place the level's enemies again (at the start, and after losing a life):
+; every slot free, every enemy waiting; the next enemies_update places those
+; starting around the screen.
+enemies_init:
+        ldx #MAXE - 1
+        lda #0
+@clr:   sta e_state,x
+        sta e_act,x
+        dex
+        bpl @clr
+        ldx ob_n
+        beq @none
+:       sta ob_st - 1,x
+        dex
+        bne :-
+@none:  sta ob_retry
+        lda #1
+        sta ob_all
+        rts
+
+; Once a frame, after stream_active (not in frames that shift colour RAM):
+; enemies whose start came inside act_lo .. act_hi take a free slot. It looks
+; at the list only when an end of act_lo .. act_hi crossed the start of an
+; enemy, so most frames it only compares.
+enemies_spawn:
+        lda ob_all
+        bne @all
+        lda act_hi
+        cmp ob_hin
+        lda act_hi + 1
+        sbc ob_hin + 1
+        bcs @edges
+        lda act_hi
+        cmp ob_hout
+        lda act_hi + 1
+        sbc ob_hout + 1
+        bcc @edges
+        lda act_lo
+        cmp ob_lin
+        lda act_lo + 1
+        sbc ob_lin + 1
+        bcc @edges
+        lda act_lo
+        cmp ob_lout
+        lda act_lo + 1
+        sbc ob_lout + 1
+        bcs @edges
+        lda ob_retry            ; enemies waiting near the screen: again
+        beq :+                  ; when the count runs out
+        dec ob_retry
+        bne :+
+        jmp ob_again
+:       rts
+
+@all:
+        lda #0                  ; after a reset: all of them
+        sta ob_all
+        ldy #0
+@a1:    cpy ob_n                ; ob_lo: the first at act_lo or right of it
+        bcs @a1d
+        lda ob_xl,y
+        cmp act_lo
+        lda ob_xh,y
+        sbc act_lo + 1
+        bcs @a1d
+        iny
+        bne @a1
+@a1d:   sty ob_lo
+@a2:    cpy ob_n                ; then up to act_hi, each placed
+        bcs @a2d
+        lda ob_xl,y
+        cmp act_hi
+        lda ob_xh,y
+        sbc act_hi + 1
+        bcs @a2d
+        jsr e_spawn
+        iny
+        bne @a2
+@a2d:   sty ob_hi
+        jmp ob_gate
+
+@edges: ldy ob_hi               ; the right end moved right: enemies come in
+@r1:    cpy ob_n
+        bcs @r2
+        lda ob_xl,y
+        cmp act_hi
+        lda ob_xh,y
+        sbc act_hi + 1
+        bcs @r2
+        lda ob_xl,y             ; (and not left of act_lo)
+        cmp act_lo
+        lda ob_xh,y
+        sbc act_lo + 1
+        bcc :+
+        jsr e_spawn
+:       iny
+        bne @r1
+@r2:    cpy #0                  ; ... or left: they go out
+        beq @r2d
+        lda ob_xl - 1,y
+        cmp act_hi
+        lda ob_xh - 1,y
+        sbc act_hi + 1
+        bcc @r2d
+        dey
+        jmp @r2
+@r2d:   sty ob_hi
+        ldy ob_lo               ; the left end moved left: enemies come in
+@q1:    cpy #0
+        beq @q2
+        lda ob_xl - 1,y
+        cmp act_lo
+        lda ob_xh - 1,y
+        sbc act_lo + 1
+        bcc @q2
+        dey
+        lda ob_xl,y             ; (and not right of act_hi)
+        cmp act_hi
+        lda ob_xh,y
+        sbc act_hi + 1
+        bcs @q1
+        jsr e_spawn
+        jmp @q1
+@q2:    cpy ob_n                ; ... or right: they go out
+        bcs @q2d
+        lda ob_xl,y
+        cmp act_lo
+        lda ob_xh,y
+        sbc act_lo + 1
+        bcs @q2d
+        iny
+        bne @q2
+@q2d:   sty ob_lo
+        ; fall through
+
+; The starts nearest each end of act_lo .. act_hi, around ob_lo and ob_hi
+; (+1, so each test is >= or <; with none there, values no test passes)
+ob_gate:
+        ldy ob_hi               ; ob_hin: entry ob_hi
+        cpy ob_n
+        bcs @h1
+        lda ob_xl,y
+        clc
+        adc #1
+        sta ob_hin
+        lda ob_xh,y
+        adc #0
+        sta ob_hin + 1
+        jmp @h2
+@h1:    lda #$ff
+        sta ob_hin
+        sta ob_hin + 1
+@h2:    lda #0                  ; ob_hout: entry ob_hi - 1
+        sta ob_hout
+        sta ob_hout + 1
+        cpy #0
+        beq @l1
+        lda ob_xl - 1,y
+        clc
+        adc #1
+        sta ob_hout
+        lda ob_xh - 1,y
+        adc #0
+        sta ob_hout + 1
+@l1:    ldy ob_lo               ; ob_lin: entry ob_lo - 1
+        lda #0
+        sta ob_lin
+        sta ob_lin + 1
+        cpy #0
+        beq @l2
+        lda ob_xl - 1,y
+        clc
+        adc #1
+        sta ob_lin
+        lda ob_xh - 1,y
+        adc #0
+        sta ob_lin + 1
+@l2:    cpy ob_n                ; ob_lout: entry ob_lo
+        bcs @l3
+        lda ob_xl,y
+        clc
+        adc #1
+        sta ob_lout
+        lda ob_xh,y
+        adc #0
+        sta ob_lout + 1
+        rts
+@l3:    lda #$ff
+        sta ob_lout
+        sta ob_lout + 1
+        rts
+
+; Enemies starting in act_lo .. act_hi that wait (no slot was free, or theirs
+; was taken): up to 2 of those whose start is off the screen take a slot. One
+; whose start is on the screen waits, so that it doesn't appear from nowhere.
+ob_again:
+        lda #2
+        sta ob_key + 1
+        ldy ob_lo
+@a:     cpy ob_hi
+        bcs @d
+        lda ob_st,y
+        bne @n
+        lda ob_xl,y             ; off the screen: x - camx + 32 >= 360
+        sec
+        sbc camx
+        sta t16
+        lda ob_xh,y
+        sbc camx + 1
+        sta t16 + 1
+        lda t16
+        clc
+        adc #32
+        sta t16
+        lda t16 + 1
+        adc #0
+        bne @off               ; (far right, or left: negative)
+        lda t16
+        cmp #<360
+        bcs @off
+        lda #RETRY_FRAMES       ; on the screen: later
+        sta ob_retry
+        bne @n
+@off:   jsr e_spawn
+        bcs @d                  ; no slot: it tries again later
+        dec ob_key + 1
+        beq @more
+@n:     iny
+        bne @a
+@d:     rts
+@more:  lda #RETRY_FRAMES       ; (2 placed: any more, later)
+        sta ob_retry
+        rts
+
+; Enemy Y of the list into a free slot (X), if it is waiting and there is one.
+; Keeps Y.
+e_spawn:
+        lda ob_st,y
+        bne @nw
+        ldx #MAXE - 1
+@f:     lda e_state,x
+        beq @slot
+        dex
+        bpl @f
+        ldx #MAXE - 1           ; none free: take one from an enemy frozen
+@fz:    lda e_act,x             ; away from the screen
+        beq @take
+        dex
+        bpl @fz
+@no:    lda #RETRY_FRAMES       ; no slot: it stays waiting, and tries again
+        sta ob_retry            ; later
+@nw:    sec
+        rts
+@take:  lda e_state,x           ; (that one waits to come back, unless it
+        cmp #2                  ; was squashed: then it stays gone)
+        beq :+
+        lda #0
+:       sty ob_key
+        jsr e_free
+        ldy ob_key
+@slot:  tya
+        sta e_obj,x
+        lda #1
+        sta ob_st,y
+        sta e_state,x
+        sta e_dir,x             ; start facing left
+        lda ob_t,y
+        sta e_type,x
+        lda ob_xl,y
+        sta e_xl,x
+        sta e_hxl,x
+        lda ob_xh,y
         sta e_xh,x
         sta e_hxh,x
-        iny
-        lda (lv_obj),y          ; tile Y * 16
+        lda ob_ty,y             ; tile Y * 16
         jsr tile_px
         sta e_yl,x
         sta e_hyl,x
@@ -90,17 +432,27 @@ enemies_init:
         sta e_vy,x
         sta e_ground,x
         sta e_phase,x
-        lda #1
-        sta e_state,x
-        sta e_dir,x             ; start facing left
+        sta e_act,x             ; (active from its first move)
+        sta e_vis,x
         lda #$ff
         sta e_ccol,x
         lda e_hop_t
         sta e_timer,x
-        iny
-        inx
-        bne @obj
-@done:  rts
+        clc
+        rts
+
+; Slot X gives its enemy back: waiting again (A = 0), or gone for good (A = 2)
+e_free:
+        ldy e_obj,x
+        sta ob_st,y
+        lda #0
+        sta e_state,x
+        sta e_act,x
+        lda ob_retry            ; a slot came free: enemies waiting near the
+        bne :+                  ; screen may take it
+        lda #RETRY_FRAMES
+        sta ob_retry
+:       rts
 
 ; A = tile coordinate -> A = low byte of A * 16, et = high byte. Keeps X, Y.
 tile_px:
@@ -125,6 +477,10 @@ enemies_update:
         ; shifts colour RAM has little time left, so it skips the move and
         ; the next frame does both halves (e_owed counts the halves due).
         jsr stream_active       ; where enemies are updated (stream.inc)
+        lda had_colour          ; enemies coming near the screen take a
+        bne :+                  ; slot (not in a frame with colour work)
+        jsr enemies_spawn
+:
         inc e_owed
         lda had_colour
         beq @free
@@ -179,9 +535,9 @@ enemies_half:
         lda e_xh,x
         sbc act_hi + 1
         bcc @on
-@off:   lda #0
-        sta e_act,x
-        beq @next
+@off:   lda #0                  ; away from the screen: frozen (its slot may
+        sta e_act,x             ; be taken for another: e_spawn)
+        jmp @next
 @on:    lda #1
         sta e_act,x
         lda e_state,x
@@ -189,9 +545,9 @@ enemies_half:
         bne @alive
         dec e_timer,x           ; squashed: disappear after a moment
         bne @next
-        lda #0
-        sta e_state,x
-        beq @next
+@gone:  lda #2
+        jsr e_free
+        jmp @next
 @alive: jsr enemy_think
 @next:  ldx ei
         inx
@@ -644,8 +1000,9 @@ e_gravity:
         lda e_yl,x
         cmp py_out
         bcc @in
-@gone:  lda #0
-        sta e_state,x
+@gone:  lda #2                  ; (gone until a life is lost)
+        jsr e_free
+        ldx ei
 @in:    rts
 
 ; ---------------------------------------------------------------------------

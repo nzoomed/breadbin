@@ -154,6 +154,31 @@ function Test-Strips($vm, [string]$what, [bool]$coinTaken) {
     $script:longNotes += "$what (screen at column $cx, strips $rs-$($rs + 63)$(if ($wrong) { ", $wrong cells wrong" }))"
     return $ok
 }
+# The enemies (48 flyers, each staying within 64 pixels of its start): the
+# ones in slots are listed as such, and frozen if away from the screen; every
+# enemy starting well inside the area around the screen has a slot.
+function Test-Enemies($vm, [string]$what) {
+    $st = Get-Mem $vm $lbl['e_state'] 16; $ob = Get-Mem $vm $lbl['e_obj'] 16
+    $ac = Get-Mem $vm $lbl['e_act'] 16
+    $xl = Get-Mem $vm $lbl['e_xl'] 16; $xh = Get-Mem $vm $lbl['e_xh'] 16
+    $os = Get-Mem $vm $lbl['ob_st'] 48
+    $a = Get-Mem $vm $lbl['act_lo'] 4; $lo = $a[0] + 256 * $a[1]; $hi = $a[2] + 256 * $a[3]
+    $bad = @(); $live = 0
+    for ($i = 0; $i -lt 16; $i++) {
+        if (-not $st[$i]) { continue }
+        $live++; $x = $xl[$i] + 256 * $xh[$i]
+        if ($os[$ob[$i]] -ne 1) { $bad += "slot $i holds enemy $($ob[$i]), listed as $($os[$ob[$i]])" }
+        if (($x -lt $lo - 8 -or $x -ge $hi + 8) -and $ac[$i]) { $bad += "slot $i at x $x, outside $lo-$hi, not frozen" }
+    }
+    $inSlots = @($os | Where-Object { $_ -eq 1 }).Count
+    if ($inSlots -ne $live) { $bad += "$inSlots listed in slots, $live slots used" }
+    for ($e = 0; $e -lt 48; $e++) {
+        $x = $info.enemies[$e]
+        if ($x -ge $lo + 80 -and $x -lt $hi - 80 -and $os[$e] -ne 1) { $bad += "enemy $e (x $x) has no slot" }
+    }
+    $script:enemyNotes += "$what $live$(if ($bad) { ' (' + ($bad -join ', ') + ')' })"
+    return -not $bad -and $live -gt 0
+}
 function Move-Player($vm, [int]$x) {
     Set-Mem $vm $lbl['px'] ([byte[]]@(($x -band 255), ($x -shr 8)))
     $last = -1                                    # until the camera stands still
@@ -164,23 +189,27 @@ function Move-Player($vm, [int]$x) {
         $last = $now
     }
 }
-$script:longNotes = @()
+$script:longNotes = @(); $script:enemyNotes = @()
 $vm = Start-ViceMon "-warp -autostartprgmode 1 -autostart `"$root\build\editor-long.prg`"" 6516
 try {
     Start-Sleep 4
     $ok = Test-Strips $vm 'at the start' $false
+    $ok = (Test-Enemies $vm 'at the start') -and $ok
     Move-Player $vm ($info.coinCol * 8 + 2)
     $ok = (Test-Strips $vm 'on the coin' $true) -and $ok
+    $ok = (Test-Enemies $vm 'on the coin') -and $ok
     Move-Player $vm (($info.w - 4) * 8)
     $ok = (Test-Strips $vm 'at the right end' $false) -and $ok
+    $ok = (Test-Enemies $vm 'at the right end') -and $ok
     Move-Player $vm (($info.coinCol - 30) * 8)
     $ok = (Test-Strips $vm 'back left of the coin' $true) -and $ok
+    $ok = (Test-Enemies $vm 'back left') -and $ok
     $cn = (Get-Mem $vm $lbl['taken_n'] 1)[0]
     $ok = $ok -and $cn -eq 1
     Save-Shot $vm "$root\build\editor-long.png"
 } finally { Stop-ViceMon $vm }
-if ($ok -and $script:longNotes.Count -eq 4) { "PASS a long map (300 tiles) is unpacked around the camera as it moves, and a coin stays taken: $($script:longNotes -join '; ') (build\editor-long.prg)" }
-else { "FAIL a long map: $($script:longNotes -join '; '), $cn coins remembered"; exit 1 }
+if ($ok -and $script:longNotes.Count -eq 4) { "PASS a long map (300 tiles) is unpacked around the camera as it moves, and a coin stays taken: $($script:longNotes -join '; '); enemies in slots: $($script:enemyNotes -join ', ') (build\editor-long.prg)" }
+else { "FAIL a long map: $($script:longNotes -join '; '); enemies: $($script:enemyNotes -join ', '), $cn coins remembered"; exit 1 }
 
 # The packed game: stop VICE where the 6502 unpacker has finished (label done),
 # save the memory it unpacked to, and compare it with the game itself.

@@ -100,7 +100,9 @@ the right end of its map). Problems warns about a level with no goal on its map.
   and enemies left outside it are taken away. Undo puts it back. A long map must fit its own room: packed,
   at most 5760 bytes (the Memory bar shows both, the level after the engine and the packed map), so it
   should repeat its columns of tiles; the C64 unpacks only the part around the screen as it scrolls.
-* A level can have 16 enemies. The line above the map says what is under the mouse.
+* A level can have 48 enemies. The game moves 16 at a time, those starting near the screen: more than
+  16 starting within 27 tiles of each other are warned about (some would not appear). The line above
+  the map says what is under the mouse.
 
 ## Tiles
 
@@ -255,7 +257,7 @@ Long levels: any width up to 1000 tiles, any height from 12 to 25 tiles.
    columns; resizing a map; the engine reads the size from the header - **done**
 2. The engine streams the map: only a strip around the camera unpacked, new columns unpacked as it
    scrolls; positions past 256 characters; taken coins remembered; maps up to 1000 tiles wide - **done**
-3. More enemies per level (16 to about 48)
+3. More enemies per level: up to 48, 16 at a time near the screen - **done**
 4. Tests, measurements on PAL and NTSC, docs and Help
 
 ## Test

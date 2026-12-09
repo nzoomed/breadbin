@@ -48,7 +48,7 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $C000-$C07F  entry points of the generated colour shift rows
 ; $C100-$C3FF  coins taken in this level (TAKEN_*, stream.inc)
 ; $C400-$C6FF  stream.inc: a column being filled, the code that copies it
-; $C700-$C9FF  stream.inc: its variables (STREAMBSS)
+; $C700-$C9FF  BSS2: the streamer's variables, the level's enemy list (enemies.inc)
 ; $CA00-$CEFF  BSS: level tables (character behaviour, physics, enemy types),
 ;              multiplexer lists + enemy tables
 ; $CF00-$CF3F  edge buffers ($CF40-$CFDF: debug histogram)
@@ -116,7 +116,9 @@ PL_W            = 12
 PL_H            = 20
 
 ; Enemies
-MAXE            = 16    ; enemies per level
+MAXE            = 16    ; enemies near the screen at once (slots)
+MAXOBJ          = 48    ; enemies in a level (the list they come from)
+RETRY_FRAMES    = 16    ; enemies waiting near the screen for a slot try again this often
 E_W             = 16    ; enemy hitbox
 E_H             = 16
 E_GRAVITY       = 5     ; enemy speeds are in 1/32 pixel per frame

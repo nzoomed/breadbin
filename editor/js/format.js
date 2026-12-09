@@ -43,7 +43,9 @@ var LF = {
     MAP_MIN_H: 12, MAP_MAX_H: 25,
     MAX_COLUMNS: 256,   // different columns of tiles in a map
     MAX_ETYPES: 4,
-    MAX_OBJECTS: 16,    // the engine uses the first 16 enemies
+    MAX_OBJECTS: 48,    // the engine uses the first 48 enemies
+    NEAR_ENEMIES: 16,   // ... but moves only 16 at a time, those starting near the screen:
+    NEAR_TILES: 27,     // within this many tiles (the screen and 4 tiles left of it, 3 right)
     MAX_ANIMS: 8,
     MAX_LEVELS: 99,     // level n is loaded from the disk as "LEVEL nn"
     AN_MAX_CHARS: 8,

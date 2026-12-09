@@ -120,7 +120,8 @@ columns of a few kinds take a little over 1000 bytes; 1000 columns with 256 diff
 each take 6633 bytes, too many).
 
 **Objects**: entries of 4 bytes, enemy type, tile column (2 bytes), tile row (the tile the enemy
-stands in), ending with `$FF`. At most 16 enemies are used. (Version 4: 3 bytes, the column 1 byte.)
+stands in), ending with `$FF`. At most 48 enemies are used, in any order (the engine sorts them
+by column; it moves at most 16 at a time, those starting near the screen). (Version 4: 3 bytes, the column 1 byte.)
 
 **Enemy types**: 5 tables, each one byte per type, one after the other:
 

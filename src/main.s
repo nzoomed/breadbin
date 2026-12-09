@@ -314,7 +314,7 @@ setup:
         jsr gen_colour_shifts
 
         jsr player_init
-        jsr enemies_init
+        jsr enemies_load        ; the level's enemies, placed as the camera nears them
         lda #1
         sta build_half          ; IRQs show half 0 (empty) until the first frame
 
@@ -323,6 +323,8 @@ setup:
         jsr store_cam
         jsr coarse_from_cam
         jsr stream_reset        ; the map strips around it (stream.inc)
+        jsr stream_active       ; and the enemies around it
+        jsr enemies_spawn
 
         ; draw the first screen straight into A
         lda #>SCREEN_A
@@ -1186,6 +1188,8 @@ camera_reset:
         jsr store_cam
         jsr coarse_from_cam
         jsr stream_reset        ; the map strips around the new position
+        jsr stream_active       ; and the enemies around it (here, where the
+        jsr enemies_spawn       ; frame is lost anyway)
         lda cxs
         sta prep_cx
         lda cy

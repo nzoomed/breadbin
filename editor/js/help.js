@@ -46,7 +46,7 @@ var Help = (function () {
         'Their pixels are wide too (12 across, 21 down).',
         '<li><b>Memory.</b> The level must fit next to the engine, and its packed map in its own 5760 bytes; the Memory bar shows how much is left.',
         'Animation frames and characters use the most.',
-        '<li><b>Limits:</b> a map of 20 to 1000 tiles across and 12 to 25 down, 16 enemies, 4 enemy types, 8 animations, 99 levels.',
+        '<li><b>Limits:</b> a map of 20 to 1000 tiles across and 12 to 25 down, 48 enemies (16 at a time near the screen: spread them out), 4 enemy types, 8 animations, 99 levels.',
         '</ul>',
 
         '<h2>Map</h2>',

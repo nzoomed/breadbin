@@ -29,9 +29,12 @@ Remove-Item "$tmp\l*.prg" -ErrorAction SilentlyContinue
 & $c1541 -attach (Join-Path $build 'editor-test.d64') -read 'level 01' "$tmp\l1.prg" -read 'level 02' "$tmp\l2.prg" | Out-Null
 $files = @{ 1 = [IO.File]::ReadAllBytes("$tmp\l1.prg"); 2 = [IO.File]::ReadAllBytes("$tmp\l2.prg") }
 function Test-Level($vm, [int]$n) {
+    # (up to $4000: a packed map may run on past it, and is copied away at the
+    # level's start, before the memory from $4000 on is used for the screens)
     $f = $files[$n]
-    $got = Get-Mem $vm $lbl['level_data'] ($f.Length - 2)
-    return [Convert]::ToBase64String($got) -eq [Convert]::ToBase64String([byte[]]$f[2..($f.Length - 1)])
+    $len = [Math]::Min($f.Length - 2, 0x4000 - $lbl['level_data'])
+    $got = Get-Mem $vm $lbl['level_data'] $len
+    return [Convert]::ToBase64String($got) -eq [Convert]::ToBase64String([byte[]]$f[2..($len + 1)])
 }
 
 $GOAL_X = 77; $GOAL_Y = 18; $LEVEL_NUM = 42                       # the test level's flag

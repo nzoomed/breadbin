@@ -705,7 +705,11 @@
                 : y < 8 ? decor[((x % 150) * 7 + y * (1 + (x % 150) % 5)) % decor.length] : decor[0];
         var cx = 150, cyT = 19;
         q.map.rows[cyT][cx] = coin;
-        q.objects = []; q.start = { x: 2, y: 19 };
+        q.start = { x: 2, y: 19 };
+        // 48 flyers high up (they never reach the player), every 6 tiles
+        var fly = q.enemyTypes.findIndex(function (e) { return e.behaviour === 2; });
+        q.objects = [];
+        for (var e = 0; e < LF.MAX_OBJECTS; e++) q.objects.push({ type: fly, x: 3 + e * 6, y: 12 });
         var b = LevelIO.exportLevel(q, { play: true }), g = LevelIO.buildGame(engine, b), s = '', exp = [];
         for (var i = 0; i < g.length; i++) s += String.fromCharCode(g[i]);
         document.getElementById('long').textContent = btoa(s);
@@ -719,8 +723,28 @@
         for (i = 0; i < exp.length; i++) s += String.fromCharCode(exp[i]);
         document.getElementById('longmap').textContent = btoa(s);
         document.getElementById('longinfo').textContent = JSON.stringify({ w: W * 2, h: H * 2, coinCol: cx * 2, coinRow: cyT * 2,
-            coinChar: q.coin.char, coinColour: q.coin.colour, decor: decor.length, coin: coin });
-        log(coin >= 0 && decor.length > 2, 'a long level: 300 x 25 tiles, ' + b.length + ' bytes, map ' + LevelIO.fit(engine, b).map + ' bytes packed');
+            coinChar: q.coin.char, coinColour: q.coin.colour, decor: decor.length, coin: coin,
+            enemies: q.objects.map(function (o) { return o.x * 16; }) });
+        log(coin >= 0 && decor.length > 2 && fly >= 0, 'a long level: 300 x 25 tiles, 48 flyers, ' + b.length + ' bytes, map ' + LevelIO.fit(engine, b).map + ' bytes packed');
+    });
+
+    // 48 enemies a level, but only 16 near the screen at once: a crowded stretch is warned about
+    attempt('crowded enemies', function () {
+        var q = LevelIO.importLevel(level, 'Test level'), bad = [];
+        MapOps.resize(q, 200, 25, false, false);
+        q.objects = [];
+        for (var e = 0; e < 16; e++) q.objects.push({ type: 0, x: 10 + e, y: 19 });
+        if (MapOps.placementWarnings(q).some(function (m) { return /at a time/.test(m); })) bad.push('16 in a stretch are warned about');
+        q.objects.push({ type: 0, x: 36, y: 19 });
+        var w = MapOps.placementWarnings(q).filter(function (m) { return /at a time/.test(m); });
+        if (w.length !== 1 || !/17 enemies start in columns 10-36/.test(w[0])) bad.push('17 in columns 10-36: ' + JSON.stringify(w));
+        q.objects.pop();
+        for (e = 0; e < 32; e++) q.objects.push({ type: 0, x: 60 + e * 4, y: 19 });
+        if (q.objects.length !== LF.MAX_OBJECTS || LevelIO.check(q).warnings.some(function (m) { return /first/.test(m); }) || !/full/.test(MapOps.addEnemy(q, 0, 199, 19)))
+            bad.push('48 enemies are not the limit');
+        var back = LevelIO.importLevel(LevelIO.exportLevel(q));
+        if (JSON.stringify(back.objects) !== JSON.stringify(q.objects)) bad.push('48 enemies do not read back');
+        log(!bad.length, 'enemies: 48 a level read back, a stretch of more than 16 is warned about', bad.join('; '));
     });
 
     lines.push(failed ? failed + ' FAILED' : 'ALL PASSED');

@@ -123,6 +123,17 @@ var MapOps = (function () {
             if (solid(p, o.x, o.y))
                 w.push('Enemy ' + (i + 1) + ' is inside a solid tile (column ' + o.x + ', row ' + o.y + ').');
         });
+        // the game moves at most NEAR_ENEMIES at a time, those starting within
+        // NEAR_TILES columns around the screen: more there and some don't appear
+        var xs = p.objects.slice(0, LF.MAX_OBJECTS).map(function (o) { return o.x; }).sort(function (a, b) { return a - b; });
+        var most = 0, at = 0;
+        for (var a = 0, b = 0; a < xs.length; a++) {
+            while (b < xs.length && xs[b] < xs[a] + LF.NEAR_TILES) b++;
+            if (b - a > most) { most = b - a; at = xs[a]; }
+        }
+        if (most > LF.NEAR_ENEMIES)
+            w.push(most + ' enemies start in columns ' + at + '-' + (at + LF.NEAR_TILES - 1) + ': the game moves at most ' +
+                LF.NEAR_ENEMIES + ' at a time near the screen, so some of them won’t appear. Spread them out.');
         return w;
     }
 

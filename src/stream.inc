@@ -28,7 +28,7 @@ SM_OCODE    = $C5C0             ;   and colours
 .assert TAKEN_ROW + 256 <= SM_CBUF, error, "the taken coins run into the stream buffers"
 
 .pushseg
-.segment "STREAMBSS"
+.segment "BSS2"
 sm_rs:      .res 2              ; the first column in the strips
 sm_max:     .res 2              ; the largest sm_rs: map_cw - 64 (0 for a narrow map)
 sm_n:       .res 1              ; columns kept: 64, or map_cw if less

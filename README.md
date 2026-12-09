@@ -24,7 +24,7 @@ see [docs/editor.md](docs/editor.md)).
    flip, physics and timers scaled to 60 frames a second)
 7. **Larger levels** - in progress: maps of 20-1000 x 12-25 tiles (resized in the editor, packed by
    columns in the level block, unpacked by the engine only around the camera as it scrolls; taken coins
-   stay taken). Still to come: more enemies
+   stay taken); up to 48 enemies a level, 16 of them moving at a time near the screen
 
 ## Build and run
 
@@ -129,8 +129,14 @@ never needs the engine rebuilt. The format is described in [docs/level-format.md
 
 **Enemies**
 * An enemy type is one row of a table: behaviour (walk, hop, fly, chase), flags (gravity, turns at
-  ledges, can be stomped), speed, colour, score. The level has a list of (type, tile X, tile Y).
-  The editor writes both.
+  ledges, can be stomped), speed, colour, score. The level has a list of up to 48 (type, tile X,
+  tile Y). The editor writes both.
+* The engine sorts the list by X and keeps 16 enemies in slots: an enemy takes a slot when its start
+  comes within the area around the screen (64 pixels left of it, 48 right). It looks at the list only
+  when an end of that area passes an enemy's start, so most frames cost four compares. An enemy that
+  walks out of the area stops there and keeps its slot until another enemy needs it; then it starts
+  again from its start the next time. More than 16 starting within about 27 tiles: the rest wait for a
+  slot (the editor warns).
 * Enemies near the screen are updated every second frame, half of them each frame, moving twice as
   far. They look for walls and ledges only when their front edge enters a new 8x8 cell.
 * Jumping on a stompable enemy squashes it and bounces you (higher if you hold jump). Any other
