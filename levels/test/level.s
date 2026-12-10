@@ -49,6 +49,7 @@ start:
 .else
         .word 0                 ; no shooting
 .endif
+        .word blocks - start    ; blocks and pickups
         .assert * - start = LF_HEADER_SIZE, error, "header size does not match the format"
 
 ; --- player physics (velocities in 1/256 pixel per frame) -----------------
@@ -254,7 +255,7 @@ anims:
 char_attr:
         .byte 0, 0                                      ; 0-1   sky
         .byte ATTR_SOLID, ATTR_SOLID                    ; 2-3   grass, dirt
-        .byte ATTR_SOLID, ATTR_SOLID                    ; 4-5   brick, block
+        .byte ATTR_SOLID, ATTR_SOLID | ATTR_BLOCK | GIVE_COIN ; 4-5 brick, ? block (bumped: a coin)
         .byte 0, 0, 0, 0                                ; 6-9   cloud
         .byte ATTR_ONEWAY                               ; 10    platform
         .byte ATTR_COIN, ATTR_COIN, ATTR_COIN, ATTR_COIN ; 11-14 coin
@@ -262,16 +263,16 @@ char_attr:
         .res 256 - 19, 0
 
 
-; Meta-tiles: 2x2 characters each.   sky speck grass dirt brick block cloud platf coin flag
-tile_tl:  .byte                         0,   1,    2,   3,    4,    5,    6,   10,  11,  15
-tile_tr:  .byte                         0,   0,    2,   3,    4,    5,    7,   10,  12,  16
-tile_bl:  .byte                         0,   0,    3,   3,    4,    5,    8,    0,  13,  17
-tile_br:  .byte                         0,   0,    3,   3,    4,    5,    9,    0,  14,  18
+; Meta-tiles: 2x2 characters each.   sky speck grass dirt brick block cloud platf coin flag used
+tile_tl:  .byte                         0,   1,    2,   3,    4,    5,    6,   10,  11,  15,  4
+tile_tr:  .byte                         0,   0,    2,   3,    4,    5,    7,   10,  12,  16,  4
+tile_bl:  .byte                         0,   0,    3,   3,    4,    5,    8,    0,  13,  17,  4
+tile_br:  .byte                         0,   0,    3,   3,    4,    5,    9,    0,  14,  18,  4
 ; Colour RAM per character of each tile (8 + colour 0-7)
-tile_ctl: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15,  10
-tile_ctr: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15,  10
-tile_cbl: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15,   9
-tile_cbr: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15,   9
+tile_ctl: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15,  10, 14
+tile_ctr: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15,  10, 14
+tile_cbl: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15,   9, 14
+tile_cbr: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15,   9, 14
 
 ; Multicolour sprite rows: 12 double-wide pixels per row (bit pairs:
 ; 01 = $D025, 10 = the sprite's own colour $D027+n, 11 = $D026).
@@ -550,6 +551,8 @@ sounds:
         SFX $10, $08, $a8, $22cf,  0,      $80, 30, 10, $1158     ; goal: C, then G
         SFX $10, $0a, $a9, $1800,  -$20,  $80, 60,  0, 0         ; game over: a long slow fall
         SFX $40, $05, $00, $3400,  -$400, $40,  4,  0, 0         ; shoot: a short falling zap
+        SFX $80, $05, $00, $0c00,  -$80,  $80,  4,  0, 0         ; block: a dull knock
+        SFX $10, $08, $00, $1800,  $180,  $80, 16,  0, 0         ; power-up: a rising whoop
 
 .ifdef SHOOT
 ; --- shooting (build.ps1 -Shoot): 4 pixels a frame for 40 frames, 2 at once,
@@ -560,6 +563,13 @@ shots:
         .byte 1, 3, 1, 1
         .assert * - shots = SHT_SIZE, error, "shooting section size"
 .endif
+
+; --- blocks and pickups: a bumped ? block turns into tile 10 (used); no items yet
+blocks:
+        .byte 10                ; the used-block tile
+        .byte 0, 0, 0           ; item tiles: extra life, power-up, bonus
+        .byte 0                 ; flags
+        .assert * - blocks = BK_SIZE, error, "blocks section size"
 
 ; --- the map, packed by columns (build.ps1 makes it from map.s)
 level_map:

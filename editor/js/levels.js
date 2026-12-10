@@ -24,6 +24,7 @@ var Levels = (function () {
         var ds = SoundOps.defaults();
         while (p.sounds.length < ds.length) p.sounds.push(ds[p.sounds.length]);   // (... and before shooting)
         if (!p.shooting) p.shooting = SettingsOps.defaultShooting();
+        if (p.blocks === undefined) p.blocks = null;         // (projects from before blocks)
         (p.enemyTypes || []).forEach(function (e) { if (!(e.hits >= 0)) e.hits = 1; });
         if (p.music === undefined) p.music = null;          // (projects from before music)
         if (p.picture === undefined) p.picture = null;      // (projects from before title pictures)

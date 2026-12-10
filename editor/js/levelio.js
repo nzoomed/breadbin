@@ -23,6 +23,7 @@
 //   music: {name, songs, load, init, play, data, ...} or null; titleSong; levels[i].song  (music.js)
 //   picture: hex string of a Koala picture (10001 bytes), or null    (picture.js)
 //   shooting: {on, speed, range, count, colour, art: [4 bytes]}; enemyTypes[i].hits  (settingsops.js)
+//   blocks: {used (tile), items: [tile x 3: extra life, power-up, bonus], powerShoot} or null
 var LevelIO = (function () {
     'use strict';
 
@@ -186,6 +187,12 @@ var LevelIO = (function () {
             };
             p.enemyTypes.forEach(function (e, i) { e.hits = b[o + LF.SHT_HITS + i]; });
         }
+        p.blocks = null;
+        o = ver >= 8 && u16(b, LF.OFS_BLOCKS) ? section(LF.OFS_BLOCKS, LF.BK_SIZE, 'blocks') : 0;
+        if (o) p.blocks = {
+            used: b[o + LF.BK_USED], items: Array.prototype.slice.call(b, o + LF.BK_ITEMS, o + LF.BK_ITEMS + 3),
+            powerShoot: !!(b[o + LF.BK_FLAGS] & LF.BKF_POWER_SHOOT)
+        };
         return p;
     }
 
@@ -334,6 +341,12 @@ var LevelIO = (function () {
         p.enemyTypes.forEach(function (e, i) {
             if (!inRange(e.hits, 0, 255)) err('Enemy type ' + (i + 1) + ': the hits it takes must be 0-255.');
         });
+        var bk = p.blocks;
+        if (bk) {
+            if (!inRange(bk.used, 0, p.tiles.length - 1)) err('The used-block tile does not exist.');
+            if (!Array.isArray(bk.items) || bk.items.length !== 3 || !bk.items.every(function (t) { return inRange(t, 0, p.tiles.length - 1); }))
+                err('An item tile does not exist.');
+        }
         MusicOps.check(p, err, function (m) { warnings.push(m); });
         if (p.picture && (typeof p.picture !== 'string' || p.picture.length !== LF.PICTURE_SIZE * 2))
             err('The title picture is damaged: it should be ' + LF.PICTURE_SIZE + ' bytes.');
@@ -443,6 +456,9 @@ var LevelIO = (function () {
         } else {
             ofs(LF.OFS_SHOTS, 0);
         }
+        var bk = p.blocks;
+        ofs(LF.OFS_BLOCKS, bk ? put([bk.used].concat(bk.items, [bk.powerShoot ? LF.BKF_POWER_SHOOT : 0])) : 0);
+
 
         // the map, packed by columns, after the rest and before the tune
         ofs(LF.OFS_MAP, put(packMap(p.map)));

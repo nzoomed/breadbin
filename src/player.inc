@@ -512,6 +512,7 @@ collide_y:
         sta cmask
         jsr scan_row
         bcc @done
+        jsr block_bump          ; a block there? (blocks.inc)
         lda crow
         clc
         adc #1
@@ -646,6 +647,8 @@ collect_coin:
         jsr set_cell
         dec sc_col
         jsr set_cell
+; one more coin, its sound and score (also a block's coin: blocks.inc)
+add_coin:
         sed
         lda coins
         clc

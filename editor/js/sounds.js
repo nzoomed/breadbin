@@ -20,7 +20,9 @@ var SoundOps = (function () {
         { key: 'hurt', name: 'Losing a life' },
         { key: 'goal', name: 'Level complete' },
         { key: 'over', name: 'Game over' },
-        { key: 'shoot', name: 'Shooting' }
+        { key: 'shoot', name: 'Shooting' },
+        { key: 'block', name: 'Block bumped' },
+        { key: 'power', name: 'Pickup (life, power-up, bonus)' }
     ];
     var WAVES = [[0, 'Off'], [16, 'Triangle (soft)'], [32, 'Sawtooth (buzzy)'], [64, 'Pulse (bright)'], [128, 'Noise']];
     var CLOCK = 985248;                     // PAL
@@ -57,7 +59,13 @@ var SoundOps = (function () {
          S('Sad notes', 16, 0x08, 0xa8, 0x1a00, 0, 0x80, 45, 20, -0x600)],
         [S('Zap', 64, 0x05, 0x00, 0x3400, -0x400, 0x40, 4, 0, 0),
          S('Pew', 32, 0x06, 0x00, 0x5000, -0x600, 0x80, 6, 0, 0),
-         S('Puff', 128, 0x04, 0x00, 0x2800, -0x100, 0x80, 3, 0, 0)]
+         S('Puff', 128, 0x04, 0x00, 0x2800, -0x100, 0x80, 3, 0, 0)],
+        [S('Knock', 128, 0x05, 0x00, 0x0c00, -0x80, 0x80, 4, 0, 0),
+         S('Bonk', 16, 0x06, 0x00, 0x1000, -0x100, 0x80, 6, 0, 0),
+         S('Tock', 64, 0x04, 0x00, 0x2000, 0, 0x40, 3, 0, 0)],
+        [S('Whoop', 16, 0x08, 0x00, 0x1800, 0x180, 0x80, 16, 0, 0),
+         S('Sparkle', 64, 0x08, 0x00, 0x3000, 0, 0x20, 18, 6, 0x1800),
+         S('Level up', 32, 0x08, 0xa8, 0x1000, 0x100, 0x80, 24, 12, 0x1000)]
     ];
 
     function copy(v) { return JSON.parse(JSON.stringify(v)); }

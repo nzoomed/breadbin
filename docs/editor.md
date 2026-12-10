@@ -306,6 +306,23 @@ shooting keep fire for jumping.
 4. Tests, measurements on PAL and NTSC, docs and Help: `tests\shoot.ps1` also checks the NTSC speed
    (5/6) and a level made by the editor with shooting on; the numbers are in the README - **done**
 
+## Phase 10 plan: blocks and pickups
+
+Blocks and pickups are tiles, like coins: they leave the map and stay gone (or used) through the same
+list, so they cost no sprites and little memory.
+
+1. Blocks in the engine (`src/blocks.inc`): a block character (behaviour bit 16), bumped from below,
+   turns its 2 x 2 tile into the level's used-block tile and gives a coin; remembered when its column
+   is filled again. Level format version 8 (the blocks section, two more sounds: a block bumped and a
+   pickup); the test level's `?` blocks give coins; `tests\blocks.ps1` - **done**
+2. Pickups in the engine: an extra life (up to 9), the power-up (shooting, in a level that shoots
+   only after it; lost with a life; the player shows another colour while it has it), a bonus of
+   1000 points; from a block (the item appears on top of it) or placed on the map; remembered
+3. Editor: Block and Gives in the Tiles view, the pickup kind of a coin; in Settings the used-block
+   tile, each pickup's tile, shooting only after the power-up, the two sounds; problems (a block with
+   no room above for its item); Help
+4. Tests, measurements on PAL and NTSC, docs
+
 ## Test
 
 ```powershell

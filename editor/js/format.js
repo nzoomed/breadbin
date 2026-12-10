@@ -1,11 +1,11 @@
-// format.js - the level block layout (format version 7).
+// format.js - the level block layout (format version 8).
 // Mirrors src/level_format.inc; docs/level-format.md describes it.
 var LF = {
-    VERSION: 7,
-    HEADER_SIZE: 78,
+    VERSION: 8,
+    HEADER_SIZE: 80,
     // older blocks are still read: version 1 (one level, no title), 2 (no sounds), 3 (no music),
-    // 4 (maps of 80 x 25 tiles, row by row), 5 (no title picture), 6 (no shooting)
-    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72, 5: 74, 6: 76, 7: 78 },
+    // 4 (maps of 80 x 25 tiles, row by row), 5 (no title picture), 6 (no shooting), 7 (no blocks)
+    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72, 5: 74, 6: 76, 7: 78, 8: 80 },
 
     // header offsets
     MAGIC: 0, VER: 3, BORDER: 4, BG: 5, MC1: 6, MC2: 7, SPR_MC1: 8, SPR_MC2: 9,
@@ -42,6 +42,11 @@ var LF = {
     SHOT_MAX_SPEED: 128,    // 8 pixels a frame: shots look for enemies every other frame
     SHOT_MAX_COUNT: 3,
     SHOT_MAX_HITS: 9,       // (the engine takes up to 255; the editor offers 0-9)
+    // version 8: blocks and pickups (BK_* in src/level_format.inc): the used-block tile, the item
+    // tiles (extra life, power-up, bonus), flags
+    OFS_BLOCKS: 78,
+    BK_USED: 0, BK_ITEMS: 1, BK_FLAGS: 4, BK_SIZE: 5,
+    BKF_POWER_SHOOT: 1,
 
     PHYSICS_SIZE: 18,
     // the 16-bit physics values, in block order
@@ -77,6 +82,8 @@ var LF = {
 
     // character behaviour bits
     ATTR_SOLID: 1, ATTR_ONEWAY: 2, ATTR_COIN: 4, ATTR_GOAL: 8,
+    ATTR_BLOCK: 16,     // (version 8) bumped from below: the used tile, and what ATTR_GIVES says
+    ATTR_GIVES: 0x60, GIVE_COIN: 0, GIVE_LIFE: 0x20, GIVE_POWER: 0x40, GIVE_BONUS: 0x60,
 
     // The status bar's font (src/font.inc): 0-9 digits, 10 heart, 11 coin, 12 space,
     // 13-38 A-Z, 39 !, 40 ., 41 -. Text as those glyph codes; anything else is a space.

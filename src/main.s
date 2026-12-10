@@ -401,6 +401,7 @@ setup:
         jsr init_sprites
         jsr gen_colour_shifts
         jsr shots_init          ; (shots.inc)
+        jsr blocks_init         ; (blocks.inc)
 
         jsr player_init
         jsr enemies_load        ; the level's enemies, placed as the camera nears them
@@ -1994,6 +1995,7 @@ init_charset:
 .include "game.inc"
 .include "sfx.inc"
 .include "music.inc"
+.include "blocks.inc"
 
 ; ---------------------------------------------------------------------------
 .segment "RODATA"

@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; level_format.inc - layout of a level block (format version 7)
+; level_format.inc - layout of a level block (format version 8)
 ;
 ; A level is one block of bytes. The game file is the engine followed directly
 ; by a level block, so a new level never needs the engine to be rebuilt:
@@ -8,7 +8,7 @@
 ; of the block; all 16-bit values are little-endian. See docs/level-format.md.
 ; ---------------------------------------------------------------------------
 
-LF_VERSION      = 7
+LF_VERSION      = 8
 
 ; header
 LF_MAGIC        = 0     ; 3 bytes "LVL"
@@ -63,7 +63,9 @@ LF_START_XH     = 73    ; player start column, high byte
 LF_OFS_PICTURE  = 74    ; -> the title picture (PIC_* below), 0 = none: shown when the game loads
 ; version 7: shooting
 LF_OFS_SHOTS    = 76    ; -> the shooting settings (SHT_* below), 0 = no shooting
-LF_HEADER_SIZE  = 78
+; version 8: blocks and pickups
+LF_OFS_BLOCKS   = 78    ; -> blocks and pickups (BK_* below), 0 = none: blocks are only solid
+LF_HEADER_SIZE  = 80
 
 ; the title picture: a Koala picture (multicolour bitmap) without its load
 ; address, then the viewer that shows it. Only the game file's level holds
@@ -120,7 +122,7 @@ SF_LEN          = 8     ; frames the note is held, 1-205; then it fades (release
 SF_STEP_AT      = 9     ; the frame the pitch steps (0 = never) ...
 SF_STEP         = 10    ; 2 bytes, signed: ... by this much
 SF_SIZE         = 12
-SFX_MAX         = 8
+SFX_MAX         = 9
 
 ; events, least important first (a more important one isn't cut off)
 SFX_JUMP        = 0
@@ -130,7 +132,9 @@ SFX_HURT        = 3
 SFX_GOAL        = 4
 SFX_OVER        = 5
 SFX_SHOOT       = 6     ; (the least important: sfx_pri in sfx.inc)
-SFX_EVENTS      = 7
+SFX_BLOCK       = 7     ; a block bumped from below (version 8)
+SFX_POWER       = 8     ; a pickup: an extra life, the power-up, a bonus (version 8)
+SFX_EVENTS      = 9
 
 ; shooting (version 7): with it, fire shoots and up jumps (src/shots.inc)
 SHT_SPEED       = 0     ; pixels a frame x 16, 1-SHT_MAX_SPEED (on NTSC the engine takes 5/6)
@@ -169,6 +173,20 @@ ATTR_SOLID      = 1
 ATTR_ONEWAY     = 2     ; platform: solid from above only
 ATTR_COIN       = 4
 ATTR_GOAL       = 8     ; touching it finishes the level
+ATTR_BLOCK      = 16    ; (version 8) with ATTR_SOLID: bumped from below, it turns into
+                        ;   the used-block tile and gives what ATTR_GIVES says
+ATTR_GIVES      = $60   ; a block: what it gives; a coin (ATTR_COIN): what it is
+GIVE_COIN       = $00   ;   a coin (a block: counted at once)
+GIVE_LIFE       = $20   ;   an extra life (a block: the item appears on top of it)
+GIVE_POWER      = $40   ;   the power-up: shooting, in a level that shoots after one
+GIVE_BONUS      = $60   ;   1000 points
+
+; blocks and pickups (version 8): blocks are 2 x 2 tiles on even cells, like coins
+BK_USED         = 0     ; the tile a bumped block turns into
+BK_ITEMS        = 1     ; 3 bytes: the tile of the item a block gives: extra life, power-up, bonus
+BK_FLAGS        = 4     ; BKF_* bits
+BK_SIZE         = 5
+BKF_POWER_SHOOT = 1     ; shooting only after the power-up (lost with a life)
 
 ; ---------------------------------------------------------------------------
 ; The status-bar font's glyph codes (src/font.inc), used for the game's name

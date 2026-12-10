@@ -65,6 +65,8 @@
     function attempt(what, f) {
         try { f(); } catch (e) { log(false, what, e.message); }
     }
+    // a block from before version 8 reads without blocks; with the test level's, it is that level
+    function withBlocks(q) { q.blocks = JSON.parse(JSON.stringify(p.blocks)); return q; }
 
     var level = bytes(window.EXAMPLE_LEVEL_B64);
     var engine = bytes(window.ENGINE_PRG_B64);
@@ -206,7 +208,7 @@
         TileOps.setCellAttr(q, 4, 3, 0);                    // bottom-right of the brick tile no longer solid
         var a = q.charAttr[q.tiles[4].chars[3]], b = q.charAttr[q.tiles[4].chars[0]], other = q.charAttr[q.tiles[5].chars[0]];
         TileOps.tidy(q);
-        log(a === 0 && b === LF.ATTR_SOLID && other === LF.ATTR_SOLID && exportsCleanly(q), 'behaviour is per cell');
+        log(a === 0 && b === LF.ATTR_SOLID && other === (LF.ATTR_SOLID | LF.ATTR_BLOCK) && exportsCleanly(q), 'behaviour is per cell');
     });
     attempt('new, duplicate and delete tiles', function () {
         var q = fresh();
@@ -454,7 +456,7 @@
         return out;
     })();
     attempt('format version 4', function () {
-        var e = same(LevelIO.exportLevel(LevelIO.importLevel(new Uint8Array(level4), 'Test level')), level);
+        var e = same(LevelIO.exportLevel(withBlocks(LevelIO.importLevel(new Uint8Array(level4), 'Test level'))), level);
         log(!e, 'a version 4 block (the map row by row) reads, and exports as version ' + LF.VERSION, e);
     });
     // the test level's block made into an older version: header bytes from `keep` on dropped
@@ -472,7 +474,7 @@
         var ofs = [];
         for (var o = LF.OFS_CHARS; o <= LF.OFS_ANIMS; o += 2) ofs.push(o);
         ofs.push(LF.OFS_SOUNDS);
-        var e = same(LevelIO.exportLevel(LevelIO.importLevel(older(3, 68, ofs), 'Test level')), plain);
+        var e = same(LevelIO.exportLevel(withBlocks(LevelIO.importLevel(older(3, 68, ofs), 'Test level'))), plain);
         log(!e, 'a version 3 block (no music) reads, and exports as version ' + LF.VERSION, e);
     });
     attempt('format version 1', function () {
@@ -482,7 +484,7 @@
             var v = v1[o] + 256 * v1[o + 1];
             if (v) { v -= d; v1[o] = v & 255; v1[o + 1] = v >> 8; }
         }
-        var q = LevelIO.importLevel(new Uint8Array(v1), 'Old level');
+        var q = withBlocks(LevelIO.importLevel(new Uint8Array(v1), 'Old level'));
         var t = q.title;
         q.title = p.title;
         var e = same(LevelIO.exportLevel(q), plain);
@@ -494,7 +496,7 @@
             v = v2[o] + 256 * v2[o + 1];
             if (v) { v -= d2; v2[o] = v & 255; v2[o + 1] = v >> 8; }
         }
-        var e2 = same(LevelIO.exportLevel(LevelIO.importLevel(new Uint8Array(v2), 'Test level')), plain);
+        var e2 = same(LevelIO.exportLevel(withBlocks(LevelIO.importLevel(new Uint8Array(v2), 'Test level'))), plain);
         log(!e2, 'a version 2 block reads, and exports as version ' + LF.VERSION, e2);
     });
 
@@ -761,6 +763,24 @@
         document.getElementById('smallmap').textContent = btoa(s);
         log(!bad.length, 'maps of other sizes: resize, pack, read back, checks (' + pm.length + ' bytes packed)', bad.join('; '));
     });
+    attempt('blocks', function () {
+        var bad = [], q = Project.open(Project.save(p));
+        if (!q.blocks || q.blocks.used !== 10 || q.blocks.items.join() !== '0,0,0' || q.blocks.powerShoot) bad.push('read: ' + JSON.stringify(q.blocks));
+        if (q.charAttr[5] !== (LF.ATTR_SOLID | LF.ATTR_BLOCK | LF.GIVE_COIN)) bad.push('the ? block character: ' + q.charAttr[5]);
+        q.blocks = null;
+        var b = LevelIO.exportLevel(q);
+        if (b[LF.OFS_BLOCKS] || b[LF.OFS_BLOCKS + 1] || b.length !== level.length - LF.BK_SIZE) bad.push('without blocks: no section');
+        var r = Project.open(Project.save(p));
+        r.blocks.used = r.tiles.length;
+        if (!LevelIO.check(r).errors.length) bad.push('a used tile that does not exist is not refused');
+        r = Project.open(Project.save(p));
+        r.blocks.items[1] = 300;
+        if (!LevelIO.check(r).errors.length) bad.push('an item tile that does not exist is not refused');
+        var old = JSON.parse(Project.save(p));
+        delete old.project.blocks;
+        if (Project.open(JSON.stringify(old)).blocks !== null) bad.push('a project from before blocks');
+        log(!bad.length, 'blocks: the used tile and items read back, a level without blocks, checks, older projects', bad.join('; '));
+    });
     attempt('shooting', function () {
         var bad = [], sl = bytes(window.SHOOT_LEVEL_B64);
         // the assembler's level with shooting (build.ps1 -Shoot) reads and exports byte for byte
@@ -787,7 +807,7 @@
         delete old.project.shooting;
         old.project.enemyTypes.forEach(function (e) { delete e.hits; });
         var o = Project.open(JSON.stringify(old));
-        if (o.sounds.length !== 7 || o.shooting.on || o.enemyTypes[0].hits !== 1 || same(LevelIO.exportLevel(o), level)) bad.push('an older project');
+        if (o.sounds.length !== SoundOps.EVENTS.length || o.shooting.on || o.enemyTypes[0].hits !== 1 || same(LevelIO.exportLevel(o), level)) bad.push('an older project');
         // checks
         [['speed', 0], ['speed', 129], ['range', 0], ['count', 0], ['count', 4], ['colour', 16]].forEach(function (c) {
             var r = JSON.parse(JSON.stringify(s));

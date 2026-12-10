@@ -37,7 +37,9 @@ see [docs/editor.md](docs/editor.md)).
    version 7 holds the shooting settings (speed, range, shots at once, colour, the shot's 4 x 4 pixels,
    hits for each enemy type) and a seventh sound, the least important; the editor sets them all in
    Settings, and `build.ps1 -Shoot` builds the test level with them. Step 4: `tests\shoot.ps1` also
-   checks the NTSC speed and a shooting level made by the editor; measured on PAL and NTSC (below)
+. **Blocks and pickups** - in progress (plan: `docs/editor.md`). Step 1 done: blocks bumped from
+   below (`src/blocks.inc`) turn into the level's used-block tile and give a coin, and stay used when
+   the map scrolls back; level format version 8; the test level's `?` blocks give coins
 
 ## Build and run
 
@@ -56,6 +58,7 @@ see [docs/editor.md](docs/editor.md)).
 .\tests\sfx.ps1           # the sound effects, recorded from VICE: each heard, at its pitch
 .\tests\music.ps1         # the music, recorded from VICE: the title's chords, the game's first notes
 .\tests\shoot.ps1         # the shots, frame by frame in VICE: firing, speed, walls, range, hits, NTSC, an editor-made level (after editor_roundtrip.ps1)
+.\tests\blocks.ps1        # blocks, frame by frame in VICE: a bump from below, the used tile, a coin, still used after scrolling away
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC; -Level build\measure-long.bin: a long level; -Shoot: shooting on)
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work (-Ntsc too)
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
@@ -82,6 +85,7 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/mux.inc` | sprite multiplexer and the raster IRQ chain (flip, sprite reuse, status bar) |
 | `src/enemies.inc` | enemy behaviours, stomp and damage |
 | `src/shots.inc` | the player's shots: firing, flying, walls, hits on enemies |
+| `src/blocks.inc` | blocks bumped from below: the used tile, what they give |
 | `src/anim.inc` | animated characters: timers, and copying frames into the character set |
 | `src/stream.inc` | the map around the camera: unpacks the packed map column by column into the map strips as the camera moves, remembers taken coins |
 | `src/level.inc` | reads the level block at start-up: colours, physics, enemy types, characters, sprites |
@@ -236,6 +240,20 @@ there. The same level without enemies, and with 16 of the flyers on the right en
   about 30 more per enemy on the screen; drawing it adds one more sprite to sort. Crowded, the shots
   beat enemies, so there is less to move. The enemies on the screen are now listed as they are drawn,
   and the player's touch check and the shots look only at those.
+* Blocks (phase 10 step 1), 60 s each, the same four runs:
+
+  | | PAL | NTSC |
+  |---|---|---|
+  | Test level, no shooting | **2** of 28,731 | **9** of 32,646 |
+  | Test level, shooting | **22** of 28,580 | **251** of 32,003 |
+  | 16 on one screen, no shooting | **2,524** of 26,109 (10%) | **5,149** of 26,614 (19%) |
+  | 16 on one screen, shooting | **2,464** of 25,128 (10%) | **3,456** of 28,965 (12%) |
+
+  The crowd on NTSC without shooting went from 15% to 19% (over 110 s: 16.7% before, 19.2% after).
+  Blocks don't cost it: it stays at 19% with the level's blocks turned off, without the restore code
+  and without the bump check. Two 9-byte sound tables changed alone bring it back. That level sits at
+  the frame limit on NTSC, so a few cycles here or there tip many frames over. Ordinary levels don't
+  change.
 
 **NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and
 less time in the bottom border before the beam reaches the top of the screen. The engine tells PAL and

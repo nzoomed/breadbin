@@ -18,8 +18,9 @@
 SFX_V           = $d400 + 14    ; voice 3
 
 .pushseg
+.segment "BSS3"
+sfx_data:   .res 1 + SFX_MAX * SF_SIZE   ; the level's count byte and effects (BSS3: BSS is full)
 .segment "BSS"
-sfx_data:   .res 1 + SFX_MAX * SF_SIZE   ; the level's count byte and effects
 sfx_req:    .res 1              ; asked for: its importance, sfx_pri (0 = nothing) (main loop)
 sfx_busy:   .res 1              ; held: its importance (0 = may be replaced) (IRQ)
 sfx_act:    .res 1              ; an effect is sounding (its pitch still moves)
@@ -222,14 +223,14 @@ sfx_update:
 :       sta SFX_V + 4
         rts
 
-; each event's importance (sfx_req, sfx_busy): its number + 1, but the shot
-; (frequent) is the least important, so it never holds off the stomp of the
-; enemy it hits
-sfx_pri:    .byte 2, 3, 4, 5, 6, 7, 1, 8
+; each event's importance (sfx_req, sfx_busy), least first: shoot (frequent:
+; it never holds off the stomp of the enemy it hits), jump, block, coin (a
+; block's coin follows its bump), stomp, power-up, hurt, goal, game over.
+; By event (SFX_*): its importance, 1-SFX_MAX
+;                jump coin stomp hurt goal over shoot block power
+sfx_pri:    .byte 2,   4,   5,    7,   8,   9,   1,    3,    6
 ; and, by importance - 1, where that event's effect is
-sfx_ofstab: .byte SFX_SHOOT * SF_SIZE
-.repeat 6, i
-        .byte i * SF_SIZE
-.endrepeat
-        .byte 7 * SF_SIZE
-.assert SFX_MAX = 8 .and SFX_SHOOT = 6, error, "sfx_pri and sfx_ofstab need updating"
+sfx_ofstab: .byte SFX_SHOOT * SF_SIZE, SFX_JUMP * SF_SIZE, SFX_BLOCK * SF_SIZE
+            .byte SFX_COIN * SF_SIZE, SFX_STOMP * SF_SIZE, SFX_POWER * SF_SIZE
+            .byte SFX_HURT * SF_SIZE, SFX_GOAL * SF_SIZE, SFX_OVER * SF_SIZE
+.assert SFX_MAX = 9 .and SFX_SHOOT = 6 .and SFX_BLOCK = 7 .and SFX_POWER = 8, error, "sfx_pri and sfx_ofstab need updating"

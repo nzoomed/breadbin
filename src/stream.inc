@@ -12,9 +12,9 @@
 ; copying the buffer into the strips (stream_copy) with straight-line code made
 ; at the start (stream_init). Each takes about 20 raster lines.
 ;
-; Coins the player takes are written into the strips (set_cell, player.inc)
-; and remembered in the TAKEN_* list, so a column filled again later shows
-; them taken.
+; Coins the player takes and blocks it bumps are written into the strips
+; (set_cell, player.inc; blocks.inc) and remembered in the TAKEN_* list, so a
+; column filled again later shows them taken (or used: TK_USED).
 ; ---------------------------------------------------------------------------
 
 SM_CBUF     = $C400             ; a column being filled: its characters ...
@@ -540,12 +540,38 @@ stream_unpack:
         lda TAKEN_HI,x
         cmp sm_c + 1
         bne @cn
-        ldy TAKEN_ROW,x
+        lda TAKEN_ROW,x
+        cmp #TK_USED
+        bcs @used
+        tay
         lda lv_coin_char
         sta SM_CBUF,y
         sta SM_CBUF + 1,y
         lda lv_coin_col
         sta SM_OBUF,y
+        sta SM_OBUF + 1,y
+        jmp @cn
+@used:  and #TK_ROW             ; a used block (blocks.inc): its left or right half
+        tay
+        lda sm_c
+        lsr a
+        bcs @ur
+        lda bk_c
+        sta SM_CBUF,y
+        lda bk_c + 2
+        sta SM_CBUF + 1,y
+        lda bk_o
+        sta SM_OBUF,y
+        lda bk_o + 2
+        sta SM_OBUF + 1,y
+        jmp @cn
+@ur:    lda bk_c + 1
+        sta SM_CBUF,y
+        lda bk_c + 3
+        sta SM_CBUF + 1,y
+        lda bk_o + 1
+        sta SM_OBUF,y
+        lda bk_o + 3
         sta SM_OBUF + 1,y
 @cn:    txa
         bne @ck
