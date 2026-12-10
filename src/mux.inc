@@ -25,6 +25,7 @@ v_y:     .res MAXV
 v_ptr:   .res MAXV
 v_col:   .res MAXV
 v_order: .res MAXV      ; indices sorted by Y
+mo_count: .res 1       ; how many there were last frame (v_order is their order)
 hwfree:  .res 8         ; raster line where each hardware sprite is free again
 m_x:     .res MAXV * 2  ; finished lists, two halves of MAXV entries
 m_y:     .res MAXV * 2
@@ -80,6 +81,10 @@ mux_add:
 
 ; Sort by Y and build the list half the IRQs will show from the next flip.
 mux_finish:
+        lda v_count             ; as many as last frame: sort from last frame's
+        cmp mo_count            ; order, which is nearly right (any order of
+        beq @sort               ; 0 .. v_count - 1 sorts correctly)
+        sta mo_count
         ldx #0
 @init:  cpx v_count
         beq @sort

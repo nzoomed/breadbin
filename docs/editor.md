@@ -101,8 +101,8 @@ the right end of its map). Problems warns about a level with no goal on its map.
   at most 5760 bytes (the Memory bar shows both, the level after the engine and the packed map), so it
   should repeat its columns of tiles; the C64 unpacks only the part around the screen as it scrolls.
 * A level can have 48 enemies. The game moves 16 at a time, those starting near the screen: more than
-  16 starting within 27 tiles of each other are warned about (some would not appear). Several on one
-  screen also slow the game: 4 or 5 already miss a frame now and then, 16 at once slow it down clearly
+  16 starting within 27 tiles of each other are warned about (some would not appear). Many on one
+  screen also slow the game: 16 at once miss about 1 frame in 6 on NTSC, 1 in 11 on PAL
   (the README has the numbers). The line above the map says what is under the mouse.
 
 ## Tiles

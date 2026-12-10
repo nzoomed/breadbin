@@ -474,8 +474,9 @@ tile_px:
 ; ---------------------------------------------------------------------------
 enemies_update:
         ; enemies move every 2nd frame, half of them each time. A frame that
-        ; shifts colour RAM has little time left, so it skips the move and
-        ; the next frame does both halves (e_owed counts the halves due).
+        ; shifts colour RAM has little time left, and so does one that will
+        ; probably take a step (colour_pre runs after its logic): those skip
+        ; the move and a later frame does both halves (e_owed counts them).
         jsr stream_active       ; where enemies are updated (stream.inc)
         lda had_colour          ; enemies coming near the screen take a
         bne :+                  ; slot (not in a frame with colour work)
@@ -483,8 +484,19 @@ enemies_update:
 :
         inc e_owed
         lda had_colour
-        beq @free
-        lda e_owed
+        bne @busy
+        lda prep_active         ; likewise a frame that will probably take a
+        beq @free               ; step (the prepared screen is ready and the
+        lda prep_row            ; camera reaches the next cell this frame):
+        cmp #SCR_ROWS           ; colour RAM gets the time after the logic
+        bne @free
+        lda tx
+        cmp #1
+        beq @busy
+        lda ty
+        cmp #1
+        bne @free
+@busy:  lda e_owed
         cmp #2
         bcc @touch
         jsr enemies_half
@@ -494,8 +506,26 @@ enemies_update:
         beq @touch
         jsr enemies_half
 
-@touch: ldx #0                  ; touching the player: every frame
-@tl:    lda e_act,x
+@touch: lda px                  ; touching the player: every frame. The cheap
+        clc                     ; test first: x overlap, px - ex + (PL_W - 1)
+        adc #PL_W - 1           ; in 0 .. PL_W + E_W - 2 (etx: px + PL_W - 1)
+        sta etx
+        lda px+1
+        adc #0
+        sta etx+1
+        ldx #0
+@tl:    lda e_vis,x             ; not on screen: can't be seen, so can't hurt
+        beq @tn
+        lda etx
+        sec
+        sbc e_xl,x
+        tay
+        lda etx+1
+        sbc e_xh,x
+        bne @tn
+        cpy #PL_W + E_W - 1
+        bcs @tn
+        lda e_act,x
         beq @tn
         lda e_state,x
         cmp #1
@@ -553,9 +583,8 @@ enemies_half:
         inx
         inx
         cpx #MAXE
-        bcs :+
-        jmp @loop
-:       rts
+        bcc @loop
+        rts
 ; Run the enemy's behaviour. X = ei.
 enemy_think:
         ldy e_type,x
@@ -641,16 +670,10 @@ beh_fly:
         lsr a
         tay
         lda fly_sine,y
-        sta et
-        ldy #0
-        cmp #$80
-        bcc :+
-        dey
-:       lda e_hyl,x
         clc
-        adc et
+        adc e_hyl,x
         sta e_yl,x
-        tya
+        lda fly_sine_h,y
         adc e_hyh,x
         sta e_yh,x
         rts
@@ -684,7 +707,6 @@ beh_chase:
 @go:    sta e_dir,x
         lda espeed
         jsr e_set_vx
-        jsr e_save_x
         jsr e_move_x
         jsr e_cell_key
         beq @fall               ; same cell as last checked
@@ -706,10 +728,37 @@ beh_chase:
 ; Carry set if it moved (no wall).
 ; The wall/ledge checks only run when the front edge enters a new cell (enew).
 e_walk_step:
+        ldy e_type,x            ; the step for its type and direction (et_sr*,
+        lda e_dir,x             ; et_sl*: e_move_x for +/- espeed, made at setup)
+        bne @left
         lda espeed
-        jsr e_set_vx
-        jsr e_save_x
-        jsr e_move_x
+        sta e_vx,x
+        lda et_srl,y
+        sta eox
+        lda et_srh,y
+        sta eox+1
+        lda et_sre,y
+        jmp @move
+@left:  lda #0
+        sec
+        sbc espeed
+        sta e_vx,x
+        lda et_sll,y
+        sta eox
+        lda et_slh,y
+        sta eox+1
+        lda et_sle,y
+@move:  sta eox+2
+        lda eox
+        clc
+        adc e_xf,x
+        sta e_xf,x
+        lda e_xl,x
+        adc eox+1
+        sta e_xl,x
+        lda e_xh,x
+        adc eox+2
+        sta e_xh,x
         jsr e_cell_key
         beq @ok                 ; same cell as last checked: still clear
         jsr e_wall
@@ -723,17 +772,26 @@ e_walk_step:
 
 ; Front cell (column in front, row of the top) -> ekcol/ekrow, and enew = 1
 ; if it differs from the last cell that passed the checks. Z set if the same.
+; ekx: the x in front (E_W right of the enemy, or 1 left), for e_wall/e_ledge.
 e_cell_key:
-        jsr e_front
-        sta eo
+        lda e_dir,x
+        bne @left
+        lda e_xl,x
         clc
-        adc e_xl,x
-        sta ekcol
-        lda eo
-        and #$80
-        beq :+
-        lda #$ff
-:       adc e_xh,x
+        adc #E_W
+        sta ekx
+        lda e_xh,x
+        adc #0
+        jmp @col
+@left:  lda e_xl,x
+        sec
+        sbc #1
+        sta ekx
+        lda e_xh,x
+        sbc #0
+@col:   sta ekx+1
+        ldy ekx
+        sty ekcol
         lsr a
         ror ekcol
         lsr a
@@ -779,77 +837,136 @@ e_set_vx:
 :       sta e_vx,x
         rts
 
-e_save_x:
-        lda e_xl,x
-        sta eox
-        lda e_xh,x
-        sta eox+1
-        lda e_xf,x
-        sta eox+2
-        rts
-
-e_restore_x:
-        lda eox
-        sta e_xl,x
-        lda eox+1
-        sta e_xh,x
-        lda eox+2
-        sta e_xf,x
-        rts
-
-; t16 = A (signed 1/32 px) * 8 = 1/256 px, eext = sign byte. Keeps X.
-vel_to_t16:
-        sta t16
-        ldy #0
-        cmp #$80
-        bcc :+
-        dey
-:       sty t16+1
-        sty eext
-        asl t16                 ; x16 = x8 (1/32 -> 1/256 px) x2 (every 2nd frame)
-        rol t16+1
-        asl t16
-        rol t16+1
-        asl t16
-        rol t16+1
-        asl t16
-        rol t16+1
-        rts
-
+; Move by e_vx (signed, 1/32 px; x 16 = 1/256 px, as it moves every 2nd
+; frame). The step stays in eox (3 bytes) for e_restore_x.
 e_move_x:
         lda e_vx,x
-        jsr vel_to_t16
-        lda e_xf,x
+        bmi @neg
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta eox+1
+        lda #0
+        beq @lo
+@neg:   lsr a
+        lsr a
+        lsr a
+        lsr a
+        ora #$f0
+        sta eox+1
+        lda #$ff
+@lo:    sta eox+2
+        lda e_vx,x
+        asl a
+        asl a
+        asl a
+        asl a
+        sta eox
         clc
-        adc t16
+        adc e_xf,x
         sta e_xf,x
         lda e_xl,x
-        adc t16+1
+        adc eox+1
         sta e_xl,x
         lda e_xh,x
-        adc eext
+        adc eox+2
         sta e_xh,x
         rts
 
-; A = signed X offset from the enemy's position for the probe in front of it
-e_front:
-        lda e_dir,x
-        bne :+
-        lda #E_W
-        rts
-:       lda #$ff
+; Undo the last e_move_x
+e_restore_x:
+        lda e_xf,x
+        sec
+        sbc eox
+        sta e_xf,x
+        lda e_xl,x
+        sbc eox+1
+        sta e_xl,x
+        lda e_xh,x
+        sbc eox+2
+        sta e_xh,x
         rts
 
-; Carry set if a wall is in front (probed at two heights)
+; t16 = A (signed 1/32 px) * 16 = 1/256 px (x8, and x2 for every 2nd frame),
+; eext = sign byte. Keeps X.
+vel_to_t16:
+        sta t16+1
+        asl a
+        asl a
+        asl a
+        asl a
+        sta t16
+        lda t16+1
+        bmi @neg
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta t16+1
+        lda #0
+        sta eext
+        rts
+@neg:   lsr a
+        lsr a
+        lsr a
+        lsr a
+        ora #$f0
+        sta t16+1
+        lda #$ff
+        sta eext
+        rts
+
+; eside = 1 if ekx (e_cell_key) is off the map: left of it, or at its width or
+; right of it (solid there)
+e_side:
+        lda #1
+        sta eside
+        lda ekx+1
+        bmi @out
+        cmp map_px + 1          ; (the high bytes first)
+        bcc @in
+        bne @out
+        lda ekx
+        cmp map_px
+        bcs @out
+@in:    dec eside
+@out:   rts
+
+; A = attribute of the cell in front (ekcol, after e_side) at enemy y + Y.
+; Keeps X (= ei).
+e_front_attr:
+        lda eside
+        bne @side
+        tya
+        clc
+        adc e_yl,x
+        sta t16
+        lda e_yh,x
+        adc #0
+        lsr a
+        ror t16
+        lsr a
+        ror t16
+        lsr a
+        ror t16
+        ldy t16
+        ldx ekcol
+        jsr get_attr
+        ldx ei
+        rts
+@side:  lda #ATTR_SOLID
+        rts
+
+; Carry set if a wall is in front (probed at two heights; after e_cell_key)
 e_wall:
-        jsr e_front
+        jsr e_side
         ldy #4
-        jsr eprobe
+        jsr e_front_attr
         and #ATTR_SOLID
         bne @hit
-        jsr e_front
         ldy #E_H - 4
-        jsr eprobe
+        jsr e_front_attr
         and #ATTR_SOLID
         bne @hit
         clc
@@ -857,11 +974,11 @@ e_wall:
 @hit:   sec
         rts
 
-; Carry set if there is no floor just in front of its feet
+; Carry set if there is no floor just in front of its feet (after e_cell_key)
 e_ledge:
-        jsr e_front
+        jsr e_side
         ldy #E_H
-        jsr eprobe
+        jsr e_front_attr
         and #ATTR_SOLID | ATTR_ONEWAY
         beq @none
         clc
@@ -1006,29 +1123,9 @@ e_gravity:
 @in:    rts
 
 ; ---------------------------------------------------------------------------
-; Player against enemy X: stomp it, or get hurt.
+; Player against enemy X, which is on screen and overlaps it in x (enemies_update):
+; stomp it, or get hurt.
 enemy_touch:
-        lda e_vis,x             ; not on screen: can't be seen, so can't hurt
-        bne :+
-        rts
-:       ; x overlap: px - ex + (PL_W - 1) in 0 .. PL_W + E_W - 2
-        lda px
-        sec
-        sbc e_xl,x
-        sta t16
-        lda px+1
-        sbc e_xh,x
-        sta t16+1
-        lda t16
-        clc
-        adc #PL_W - 1
-        sta t16
-        lda t16+1
-        adc #0
-        bne @no
-        lda t16
-        cmp #PL_W + E_W - 1
-        bcs @no
         ; y overlap: py - ey + (PL_H - 1) in 0 .. PL_H + E_H - 2
         lda py
         sec
@@ -1093,6 +1190,12 @@ enemy_touch:
 ; into its table: sprite X = ex - camx + 27, Y = ey - camy + 49, the art being
 ; centred in the sprite with 16 rows at the bottom).
 draw_enemies:
+        lda anim_tick           ; 2 frames, 8 game frames each: which one now
+        lsr a
+        lsr a
+        lsr a
+        and #1
+        sta danim
         lda camx
         sec
         sbc #27
@@ -1160,11 +1263,7 @@ draw_enemies:
         lda e_state,x
         cmp #2
         beq @sq
-        lda anim_tick           ; 2 frames, 8 game frames each
-        lsr a
-        lsr a
-        lsr a
-        and #1
+        lda danim
         ora et
         sta et
         lda e_dir,x
@@ -1184,3 +1283,6 @@ draw_enemies:
 fly_sine:
         .byte 0, 2, 4, 6, 7, 8, 9, 10, 10, 10, 9, 8, 7, 6, 4, 2
         .byte 0, <-2, <-4, <-6, <-7, <-8, <-9, <-10, <-10, <-10, <-9, <-8, <-7, <-6, <-4, <-2
+fly_sine_h:                     ; (its high bytes)
+        .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        .byte 0, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff

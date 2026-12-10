@@ -15,6 +15,12 @@ et_flags:   .res MAX_ETYPES
 et_speed:   .res MAX_ETYPES
 et_col:     .res MAX_ETYPES
 et_score:   .res MAX_ETYPES
+et_srl:     .res MAX_ETYPES     ; a move's step (1/256 px, 3 bytes) facing right ...
+et_srh:     .res MAX_ETYPES
+et_sre:     .res MAX_ETYPES
+et_sll:     .res MAX_ETYPES     ; ... and facing left (e_walk_step)
+et_slh:     .res MAX_ETYPES
+et_sle:     .res MAX_ETYPES
 phys:       .res PH_SIZE        ; player physics, PH_* offsets
 ph_negmax:  .res 2              ; -top running speed
 lv_border:  .res 1
@@ -272,7 +278,28 @@ level_init:
         sta et_speed,x
         dex
         bpl :-
-@done:  rts
+@done:  ldx #MAX_ETYPES - 1     ; each type's step a move, facing right and left
+@step:  lda et_speed,x
+        jsr vel_to_t16          ; (keeps X)
+        lda t16
+        sta et_srl,x
+        lda t16+1
+        sta et_srh,x
+        lda eext
+        sta et_sre,x
+        lda #0
+        sec
+        sbc et_speed,x
+        jsr vel_to_t16
+        lda t16
+        sta et_sll,x
+        lda t16+1
+        sta et_slh,x
+        lda eext
+        sta et_sle,x
+        dex
+        bpl @step
+        rts
 
 ; (Y:A) x 8 to camx_max + X (2 bytes)
 @x8:    sta camx_max,x

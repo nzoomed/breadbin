@@ -148,7 +148,8 @@ never needs the engine rebuilt. The format is described in [docs/level-format.md
 then screen preparation with whatever time is left, until the next flip starts. Frames with no colour
 work also prepare before the logic, so a finished screen can be used in the same frame. On a frame
 that takes a step there is nothing to prepare after the logic, so that time goes to colour RAM.
-Enemy moves are held back from frames with colour work and the next frame catches up.
+Enemy moves are held back from frames with colour work, and from a frame that will probably take a
+step (the prepared screen is ready and the camera reaches the next cell); a later frame catches up.
 
 **Animated characters**
 * A level can list up to 8 runs of characters with frames (waterfalls, water, spinning coins). The
@@ -165,10 +166,10 @@ deaths still count.
 
 | | PAL | NTSC |
 |---|---|---|
-| Frames run | 30,122 | 34,489 |
-| Missed frames | **1** (0.003%) | **6** (0.02%) |
-| Camera waits (the camera holds one axis for a frame) | 11.0% | 21.4% |
-| Latest end of the game logic, raster lines after the flip | 306 of 312 | 261 of 263 |
+| Frames run | 30,056 | 34,272 |
+| Missed frames | **1** (0.003%) | **7** (0.02%) |
+| Camera waits (the camera holds one axis for a frame) | 9.9% | 19.3% |
+| Latest end of the game logic, raster lines after the flip | 302 of 312 | 260 of 263 |
 | Sprites dropped | 0 | 0 |
 | Moves where colour RAM fell behind the beam (`up moves late`) | 0 | 0 |
 
@@ -190,16 +191,21 @@ there. The same level without enemies, and with 16 of the flyers on the right en
 |---|---|---|
 | No enemies: missed frames | **0** | **0** |
 | No enemies: camera waits, latest end of the logic | 5.6%, line 221 | 8.3%, line 188 |
-| 48 spread out: missed frames | **108** of 30,504 (0.35%) | **245** of 35,092 (0.7%) |
-| 48 spread out: camera waits | 10.3% | 17.3% |
-| 16 on one screen: missed frames | **3,582** of 25,516 (14%) | **10,243** of 22,930 (45%) |
+| 48 spread out: missed frames | **15** of 30,521 (0.05%) | **90** of 35,112 (0.26%) |
+| 48 spread out: camera waits | 9.0% | 15.3% |
+| 16 on one screen: missed frames | **2,455** of 26,807 (9%) | **4,639** of 28,896 (16%) |
 | Sprites dropped | 0 | 0 |
-| `up moves late` (spread out, crowded) | 0, 3 | 1, 17 |
+| `up moves late` (spread out, crowded) | 0, 0 | 0, 50 |
 
 * Streaming a 300-tile map costs nothing measurable: every miss above comes from the enemies.
-* Enemies close together cost: 4 or 5 flyers near the screen already miss a frame now and then, and 16
-  on one screen slow the game down (on NTSC to about 33 frames a second). On 16 of the same flyers the
-  engine before the enemy pool (phase 7 step 2) missed 29 (PAL) and 72 (NTSC), now 23 and 64.
+* Enemies close together cost: 4 or 5 near the screen miss a frame now and then on NTSC, and 16 on one
+  screen slow the game (to about 45 frames a second on PAL, 50 on NTSC).
+* Enemy speed-up (after phase 7): a flyer's move went from about 570 cycles to 380, the check against
+  the player from 1,350 cycles a frame to 500 (16 enemies), so missed frames went from 108 to 15 (PAL)
+  and 245 to 90 (NTSC) spread out, and from 14% to 9% and 45% to 16% crowded. Enemies now also skip
+  their move in a frame that will probably take a step, so colour RAM keeps its time after the logic:
+  that costs NTSC about 10% more missed frames spread out, and saves three in four late colour rows
+  crowded (209 without it, 50 with it).
 
 **NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and
 less time in the bottom border before the beam reaches the top of the screen. The engine tells PAL and
@@ -224,8 +230,8 @@ NTSC apart at start-up (`ntsc` in `src/main.s`) and plays the same game at the s
 * A sprite only partly above the status strip isn't shown (it pops in/out at the strip edge, like
   at the sides).
 * Enemies far from the screen are frozen, not simulated.
-* Enemies near the screen are the costliest part of a frame: several on one screen miss frames (see
-  Measured; 16 at once run NTSC at about 33 frames a second). The next gain there is making enemy
-  moves cheaper (where their time goes is not measured yet).
+* Enemies near the screen are the costliest part of a frame: 16 on one screen miss about 1 frame in 6
+  on NTSC (Measured). With 16 flyers there, a frame spends about 3,000 cycles on their moves, 2,300 on
+  drawing them and 1,000-2,000 on sorting the sprites.
 * Placeholder art. The `?` blocks are solid but don't react yet.
 * A packed game takes 1.2 s to unpack (a fast loader would make that the longer part of starting it).
