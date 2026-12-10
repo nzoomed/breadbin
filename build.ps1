@@ -4,9 +4,10 @@
 #   .\build.ps1 -Auto    camera follows a test path instead of the joystick
 #   .\build.ps1 -Run     build, then start it in VICE
 #   .\build.ps1 -Level x build with the level in levels\x\level.s (default: test)
+#   .\build.ps1 -LevelBin f   build with a level block the editor made (file f) instead
 # The engine and the level are built separately; the level block is appended
 # to the engine (the engine reads it from its own end, label level_data).
-param([switch]$Debug, [switch]$Auto, [switch]$Run, [string]$Level = 'test')
+param([switch]$Debug, [switch]$Auto, [switch]$Run, [string]$Level = 'test', [string]$LevelBin)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 
@@ -86,7 +87,10 @@ if ($LASTEXITCODE) { exit 1 }
 if ($LASTEXITCODE) { exit 1 }
 
 $engine = [IO.File]::ReadAllBytes("$out\engine-only.prg")
-$lvl = [IO.File]::ReadAllBytes("$out\level.bin")
+if ($LevelBin) {                    # a level block made by the editor instead
+    $lvl = [IO.File]::ReadAllBytes((Resolve-Path $LevelBin).Path)
+    $Level = Split-Path $LevelBin -Leaf
+} else { $lvl = [IO.File]::ReadAllBytes("$out\level.bin") }
 $end = 0x0801 + $engine.Length - 2 + $lvl.Length
 # The map (header bytes 26-27: its offset) and a tune after it (bytes 68-69)
 # are copied away at start-up (to $A980 and $5900), so only what comes before
@@ -131,7 +135,7 @@ if (-not $Debug -and -not $Auto) {
     [IO.File]::WriteAllText("$gen\efboot.js",
         "// Made by build.ps1: bank 0 of an EasyFlash cartridge, ROML then ROMH (src\efboot.s)`nwindow.EFBOOT_B64 = '" +
         [Convert]::ToBase64String([IO.File]::ReadAllBytes("$out\efboot.bin")) + "';`n", $utf8)
-    if ($Level -eq 'test') {
+    if ($Level -eq 'test' -and -not $LevelBin) {
         [IO.File]::WriteAllText("$gen\example.js",
             "// Made by build.ps1: the test level block (levels\test\level.s)`nwindow.EXAMPLE_LEVEL_B64 = '" + [Convert]::ToBase64String($lvl) + "';`n", $utf8)
     }

@@ -101,8 +101,9 @@ the right end of its map). Problems warns about a level with no goal on its map.
   at most 5760 bytes (the Memory bar shows both, the level after the engine and the packed map), so it
   should repeat its columns of tiles; the C64 unpacks only the part around the screen as it scrolls.
 * A level can have 48 enemies. The game moves 16 at a time, those starting near the screen: more than
-  16 starting within 27 tiles of each other are warned about (some would not appear). The line above
-  the map says what is under the mouse.
+  16 starting within 27 tiles of each other are warned about (some would not appear). Several on one
+  screen also slow the game: 4 or 5 already miss a frame now and then, 16 at once slow it down clearly
+  (the README has the numbers). The line above the map says what is under the mouse.
 
 ## Tiles
 
@@ -258,7 +259,8 @@ Long levels: any width up to 1000 tiles, any height from 12 to 25 tiles.
 2. The engine streams the map: only a strip around the camera unpacked, new columns unpacked as it
    scrolls; positions past 256 characters; taken coins remembered; maps up to 1000 tiles wide - **done**
 3. More enemies per level: up to 48, 16 at a time near the screen - **done**
-4. Tests, measurements on PAL and NTSC, docs and Help
+4. Tests, measurements on PAL and NTSC, docs and Help - **done** (and a fix: the player no longer
+   locks the game up at character column 255, 511 or 767)
 
 ## Test
 
@@ -279,8 +281,10 @@ several levels (add, duplicate, switch, save and open, level numbers, move, dele
 address; version 1, 2, 3 and 4 level blocks still read) and maps of other sizes (resizing at each
 side, enemies and the start moving with the map, packing by columns read back, the limits, a 1000-tile
 map, a map that packs to too much; a 50 x 14 map the engine must unpack cell for cell in VICE, and a
-300-tile level in which VICE moves the player along: the map strips must hold the right columns at the
-start, on a coin, at the right end and back, with the coin still taken) and sound effects (every preset is valid and makes a
+300-tile level with 48 enemies in which VICE moves the player along: the map strips must hold the right
+columns at the start, on a coin, at the right end and back, with the coin still taken; the game must run
+on with the player in character column 255; the enemies near the screen must have slots, and on the
+right end, where 20 start close together, all 16 slots must be in use and the rest wait) and sound effects (every preset is valid and makes a
 sound, a changed sound reads back, a sound turned off is silent) and music (the test tune's .sid
 imports, its cost is measured, wrong tunes are refused, the songs read back, level files on a disk
 hold no tune) and packing (packed

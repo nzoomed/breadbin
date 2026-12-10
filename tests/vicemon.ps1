@@ -59,10 +59,11 @@ function Send-Cmd($vm, [byte]$cmd, [byte[]]$body = @()) {
 
 function Resume-Vice($vm) { $null = Send-Cmd $vm 0xaa }       # exit the monitor: run on
 
-function Get-Mem($vm, [int]$addr, [int]$len = 1) {
+# -Hold: VICE stays stopped (a few reads of one moment; Resume-Vice after)
+function Get-Mem($vm, [int]$addr, [int]$len = 1, [switch]$Hold) {
     $b = [byte[]](0, ($addr -band 255), ($addr -shr 8), (($addr + $len - 1) -band 255), (($addr + $len - 1) -shr 8), 0, 0, 0)
     $d = Send-Cmd $vm 0x01 $b
-    Resume-Vice $vm
+    if (-not $Hold) { Resume-Vice $vm }
     return ,$d[2..($d.Length - 1)]
 }
 

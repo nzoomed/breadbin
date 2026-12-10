@@ -22,9 +22,10 @@ see [docs/editor.md](docs/editor.md)).
    copied from the cartridge at once); a stronger packer (games packed to 57% instead of 68%);
    measured again on PAL; NTSC plays the same game at the same speed (colour RAM split around the
    flip, physics and timers scaled to 60 frames a second)
-7. **Larger levels** - in progress: maps of 20-1000 x 12-25 tiles (resized in the editor, packed by
+7. **Larger levels** - done: maps of 20-1000 x 12-25 tiles (resized in the editor, packed by
    columns in the level block, unpacked by the engine only around the camera as it scrolls; taken coins
-   stay taken); up to 48 enemies a level, 16 of them moving at a time near the screen
+   stay taken); up to 48 enemies a level, 16 of them moving at a time near the screen; measured on a
+   300-tile level on PAL and NTSC
 
 ## Build and run
 
@@ -33,6 +34,7 @@ see [docs/editor.md](docs/editor.md)).
 .\build.ps1 -Debug -Run   # border colours show CPU time: red = colour RAM, green = screen prep, blue = logic
 .\build.ps1 -Auto -Run    # the player follows a scripted test run instead of the joystick
 .\build.ps1 -Level test   # build with levels\<name>\level.s (default: test)
+.\build.ps1 -LevelBin build\measure-long.bin   # build with a level block the editor made
 .\editor.bat              # start the level editor (with playing in VICE)
 .\tests\editor_roundtrip.ps1  # editor: import + export the test level, must match the assembler build
 .\tests\helper.ps1        # editor helper: refuses other sites and wrong keys, runs a game in VICE
@@ -40,7 +42,7 @@ see [docs/editor.md](docs/editor.md)).
 .\tests\cartridge.ps1     # the same on an EasyFlash cartridge (after editor_roundtrip.ps1)
 .\tests\sfx.ps1           # the sound effects, recorded from VICE: each heard, at its pitch
 .\tests\music.ps1         # the music, recorded from VICE: the title's chords, the game's first notes
-.\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC)
+.\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC; -Level build\measure-long.bin: a long level)
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work (-Ntsc too)
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
 .\tests\colourmix.ps1 -Run  # test screen for flicker and PAL line colour mixing
@@ -163,10 +165,10 @@ deaths still count.
 
 | | PAL | NTSC |
 |---|---|---|
-| Frames run | 12,048 | 13,764 |
-| Missed frames | **3** (0.02%) | **6** (0.04%) |
-| Camera waits (the camera holds one axis for a frame) | 11.1% | 22.1% |
-| Latest end of the game logic, raster lines after the flip | 305 of 312 | 262 of 263 |
+| Frames run | 30,122 | 34,489 |
+| Missed frames | **1** (0.003%) | **6** (0.02%) |
+| Camera waits (the camera holds one axis for a frame) | 11.0% | 21.4% |
+| Latest end of the game logic, raster lines after the flip | 306 of 312 | 261 of 263 |
 | Sprites dropped | 0 | 0 |
 | Moves where colour RAM fell behind the beam (`up moves late`) | 0 | 0 |
 
@@ -177,6 +179,27 @@ deaths still count.
 * Streaming the map (phase 7) costs 2 more missed frames in 12,000 on PAL (none on NTSC), and camera
   waits go from 10.8% to 11.1% (PAL) and from 19.3% to 22.1% (NTSC). The latest end of the logic is a
   single frame; the rest end as before.
+
+**A long level** (`-Level build\measure-long.bin`, which `tests\editor_roundtrip.ps1` writes): 300 x 25
+tiles, 150 different columns above the ground, 48 flyers spread along it every 6 tiles (4 or 5 near
+the screen at a time). The autopilot gets to the right end within the minute and stays
+there. The same level without enemies, and with 16 of the flyers on the right end's screen
+(`measure-crowd.bin`: the most the game moves at once), show what the enemies cost.
+
+| 60 seconds | PAL | NTSC |
+|---|---|---|
+| No enemies: missed frames | **0** | **0** |
+| No enemies: camera waits, latest end of the logic | 5.6%, line 221 | 8.3%, line 188 |
+| 48 spread out: missed frames | **108** of 30,504 (0.35%) | **245** of 35,092 (0.7%) |
+| 48 spread out: camera waits | 10.3% | 17.3% |
+| 16 on one screen: missed frames | **3,582** of 25,516 (14%) | **10,243** of 22,930 (45%) |
+| Sprites dropped | 0 | 0 |
+| `up moves late` (spread out, crowded) | 0, 3 | 1, 17 |
+
+* Streaming a 300-tile map costs nothing measurable: every miss above comes from the enemies.
+* Enemies close together cost: 4 or 5 flyers near the screen already miss a frame now and then, and 16
+  on one screen slow the game down (on NTSC to about 33 frames a second). On 16 of the same flyers the
+  engine before the enemy pool (phase 7 step 2) missed 29 (PAL) and 72 (NTSC), now 23 and 64.
 
 **NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and
 less time in the bottom border before the beam reaches the top of the screen. The engine tells PAL and
@@ -201,5 +224,8 @@ NTSC apart at start-up (`ntsc` in `src/main.s`) and plays the same game at the s
 * A sprite only partly above the status strip isn't shown (it pops in/out at the strip edge, like
   at the sides).
 * Enemies far from the screen are frozen, not simulated.
+* Enemies near the screen are the costliest part of a frame: several on one screen miss frames (see
+  Measured; 16 at once run NTSC at about 33 frames a second). The next gain there is making enemy
+  moves cheaper (where their time goes is not measured yet).
 * Placeholder art. The `?` blocks are solid but don't react yet.
 * A packed game takes 1.2 s to unpack (a fast loader would make that the longer part of starting it).

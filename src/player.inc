@@ -401,7 +401,9 @@ get_attr:
 @empty: lda #0
         rts
 
-; Carry set if any cell in row crow, columns ccol0..ccol1, has a cmask bit
+; Carry set if any cell in row crow, columns ccol0..ccol1, has a cmask bit.
+; The columns are low bytes (ccol1 may be 255, or below ccol0 across 256), so
+; the loop stops after column ccol1 rather than when cidx passes it.
 scan_row:
         lda ccol0
         sta cidx
@@ -410,10 +412,10 @@ scan_row:
         jsr get_attr
         and cmask
         bne @hit
+        lda cidx
         inc cidx
-        lda ccol1
-        cmp cidx
-        bcs @l
+        cmp ccol1
+        bne @l
         clc
         rts
 @hit:   sec
@@ -428,10 +430,10 @@ scan_col:
         jsr get_attr
         and #ATTR_SOLID
         bne @hit
+        lda ridx
         inc ridx
-        lda crow1
-        cmp ridx
-        bcs @l
+        cmp crow1
+        bne @l
         clc
         rts
 @hit:   sec

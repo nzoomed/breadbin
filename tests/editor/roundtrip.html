@@ -13,6 +13,8 @@
 <pre id="long"></pre>
 <pre id="longmap"></pre>
 <pre id="longinfo"></pre>
+<pre id="measurelong"></pre>
+<pre id="measurecrowd"></pre>
 <!-- the editor's own code -->
 <script src="../../editor/js/format.js"></script>
 <script src="../../editor/js/palette.js"></script>
@@ -706,10 +708,11 @@
         var cx = 150, cyT = 19;
         q.map.rows[cyT][cx] = coin;
         q.start = { x: 2, y: 19 };
-        // 48 flyers high up (they never reach the player), every 6 tiles
+        // 48 flyers high up (they never reach the player): 28 every 9 tiles, then
+        // a crowd of 20 at the right end, one a tile (more than the 16 slots)
         var fly = q.enemyTypes.findIndex(function (e) { return e.behaviour === 2; });
         q.objects = [];
-        for (var e = 0; e < LF.MAX_OBJECTS; e++) q.objects.push({ type: fly, x: 3 + e * 6, y: 12 });
+        for (var e = 0; e < LF.MAX_OBJECTS; e++) q.objects.push({ type: fly, x: e < 28 ? 3 + e * 9 : 250 + e, y: 12 });
         var b = LevelIO.exportLevel(q, { play: true }), g = LevelIO.buildGame(engine, b), s = '', exp = [];
         for (var i = 0; i < g.length; i++) s += String.fromCharCode(g[i]);
         document.getElementById('long').textContent = btoa(s);
@@ -725,7 +728,24 @@
         document.getElementById('longinfo').textContent = JSON.stringify({ w: W * 2, h: H * 2, coinCol: cx * 2, coinRow: cyT * 2,
             coinChar: q.coin.char, coinColour: q.coin.colour, decor: decor.length, coin: coin,
             enemies: q.objects.map(function (o) { return o.x * 16; }) });
-        log(coin >= 0 && decor.length > 2 && fly >= 0, 'a long level: 300 x 25 tiles, 48 flyers, ' + b.length + ' bytes, map ' + LevelIO.fit(engine, b).map + ' bytes packed');
+        // two more for measure.ps1 -Level (level blocks): the 48 flyers spread out
+        // (every 6 tiles), and 16 of them crowded on the right end's screen (rows 8-18,
+        // what it shows: the most there can be at once); the other 32 every 8 tiles
+        function block(objs) {
+            q.objects = objs;
+            var bb = LevelIO.exportLevel(q, { play: true }), t = '';
+            LevelIO.buildGame(engine, bb);                   // (throws if it doesn't fit)
+            for (var j = 0; j < bb.length; j++) t += String.fromCharCode(bb[j]);
+            return btoa(t);
+        }
+        var spread = [], crowd = [];
+        for (e = 0; e < LF.MAX_OBJECTS; e++) {
+            spread.push({ type: fly, x: 3 + e * 6, y: 12 });
+            crowd.push(e < 32 ? { type: fly, x: 3 + e * 8, y: 12 } : { type: fly, x: 248 + e, y: 8 + (e - 32) % 11 });
+        }
+        document.getElementById('measurelong').textContent = block(spread);
+        document.getElementById('measurecrowd').textContent = block(crowd);
+        log(coin >= 0 && decor.length > 2 && fly >= 0, 'a long level: 300 x 25 tiles, 48 flyers (20 crowded), ' + b.length + ' bytes, map ' + LevelIO.fit(engine, b).map + ' bytes packed');
     });
 
     // 48 enemies a level, but only 16 near the screen at once: a crowded stretch is warned about

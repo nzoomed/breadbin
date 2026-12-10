@@ -1,13 +1,17 @@
 # Run the autopilot debug build in VICE (warp speed) and report the frame counters.
-#   .\tests\measure.ps1 [-Seconds 25] [-Ntsc]
-param([int]$Seconds = 25, [switch]$Ntsc)
+#   .\tests\measure.ps1 [-Seconds 25] [-Ntsc] [-Level build\measure-long.bin]
+param([int]$Seconds = 25, [switch]$Ntsc, [string]$Level)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-& "$root\build.ps1" -Auto -Debug
+# -Level: a level block made by the editor instead of the test level (editor_roundtrip.ps1
+# writes build\measure-long.bin: 300 tiles, 48 flyers spread out; and measure-crowd.bin:
+# the same with 16 of them on the right end's screen, where the autopilot ends up)
+if ($Level) { & "$root\build.ps1" -Auto -Debug -LevelBin $Level } else { & "$root\build.ps1" -Auto -Debug }
 if ($LASTEXITCODE) { exit 1 }
 
 $addr = (Select-String -Path "$root\build\engine.lbl" -Pattern '\.dbg_frames$').Line.Split(' ')[1]
 $start = [Convert]::ToInt32($addr, 16)
+$camx = [Convert]::ToInt32((Select-String -Path "$root\build\engine.lbl" -Pattern '\.camx$').Line.Split(' ')[1], 16)
 $vice = Get-ChildItem "$root\tools\vice" -Recurse -Filter x64sc.exe | Select-Object -First 1
 $p = Start-Process $vice.FullName -PassThru -WindowStyle Minimized -ArgumentList @(
     '-default', $(if ($Ntsc) { '-ntsc' } else { '-pal' }), '-warp', '-sounddev', 'dummy', '-autostartprgmode', '1',
@@ -22,6 +26,9 @@ try {
     Start-Sleep 1
     $buf = New-Object byte[] 4096
     $text = [Text.Encoding]::ASCII.GetString($buf, 0, $s.Read($buf, 0, 4096))
+    $w.WriteLine(('m ${0:x4} ${1:x4}' -f $camx, ($camx + 1)))   # camx: where the camera has got to
+    Start-Sleep 1
+    $text += [Text.Encoding]::ASCII.GetString($buf, 0, $s.Read($buf, 0, 4096))
     $w.WriteLine('quit'); $c.Close()
 } finally {
     Start-Sleep 1
@@ -44,3 +51,4 @@ $tmax = $hex[14] + 256 * $hex[15]; $drops = $hex[16] + 256 * $hex[17]
 "logic time (max):    $tmax raster lines after the flip (one frame = $(if ($Ntsc) { 263 } else { 312 }))"
 "sprites dropped:     $drops"
 "up moves late:      $($hex[18] + 256 * $hex[19])  (any coarse step: frames whose last colour RAM row came after the beam read it)"
+if ($hex.Count -ge 22) { "camera at:           column $([math]::Floor(($hex[20] + 256 * $hex[21]) / 8)) of the map (characters)" }

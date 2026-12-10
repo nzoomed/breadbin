@@ -2,11 +2,14 @@
 # frame (raster lines after the flip), split into frames with and without
 # colour RAM work. A frame has 312 lines (NTSC: 263); the logic must end before the next
 # flip, and screen preparation gets what is left.
-#   .\tests\histogram.ps1 [-Seconds 25] [-Ntsc]
-param([int]$Seconds = 25, [switch]$Ntsc)
+#   .\tests\histogram.ps1 [-Seconds 25] [-Ntsc] [-Level build\measure-long.bin]
+param([int]$Seconds = 25, [switch]$Ntsc, [string]$Level)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-& "$root\build.ps1" -Auto -Debug
+# -Level: a level block made by the editor instead of the test level (editor_roundtrip.ps1
+# writes build\measure-long.bin: 300 tiles, 48 flyers spread out; and measure-crowd.bin:
+# the same with 16 of them on the right end's screen, where the autopilot ends up)
+if ($Level) { & "$root\build.ps1" -Auto -Debug -LevelBin $Level } else { & "$root\build.ps1" -Auto -Debug }
 if ($LASTEXITCODE) { exit 1 }
 $vice = Get-ChildItem "$root\tools\vice" -Recurse -Filter x64sc.exe | Select-Object -First 1
 $p = Start-Process $vice.FullName -PassThru -WindowStyle Minimized -ArgumentList @(

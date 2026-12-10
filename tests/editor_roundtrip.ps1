@@ -133,6 +133,14 @@ $lgm = [regex]::Match($dom, '<pre id="longmap">([A-Za-z0-9+/=]+)</pre>')
 $lgi = [regex]::Match($dom, '<pre id="longinfo">([^<]+)</pre>')
 if (-not ($lg.Success -and $lgm.Success -and $lgi.Success)) { 'FAIL the test page made no long level'; exit 1 }
 [IO.File]::WriteAllBytes("$root\build\editor-long.prg", [Convert]::FromBase64String($lg.Groups[1].Value))
+# two level blocks like it for measure.ps1 -Level (the autopilot build plays
+# them): build\measure-long.bin (48 flyers spread out) and build\measure-crowd.bin
+# (16 of them on the right end's screen)
+foreach ($m in 'long', 'crowd') {
+    $ll = [regex]::Match($dom, "<pre id=`"measure$m`">([A-Za-z0-9+/=]+)</pre>")
+    if ($ll.Success) { [IO.File]::WriteAllBytes("$root\build\measure-$m.bin", [Convert]::FromBase64String($ll.Groups[1].Value)) }
+    else { "FAIL the test page made no measure-$m level"; exit 1 }
+}
 $want = [Convert]::FromBase64String($lgm.Groups[1].Value)
 $info = $lgi.Groups[1].Value | ConvertFrom-Json
 function Test-Strips($vm, [string]$what, [bool]$coinTaken) {
@@ -154,15 +162,20 @@ function Test-Strips($vm, [string]$what, [bool]$coinTaken) {
     $script:longNotes += "$what (screen at column $cx, strips $rs-$($rs + 63)$(if ($wrong) { ", $wrong cells wrong" }))"
     return $ok
 }
-# The enemies (48 flyers, each staying within 64 pixels of its start): the
-# ones in slots are listed as such, and frozen if away from the screen; every
-# enemy starting well inside the area around the screen has a slot.
-function Test-Enemies($vm, [string]$what) {
-    $st = Get-Mem $vm $lbl['e_state'] 16; $ob = Get-Mem $vm $lbl['e_obj'] 16
-    $ac = Get-Mem $vm $lbl['e_act'] 16
-    $xl = Get-Mem $vm $lbl['e_xl'] 16; $xh = Get-Mem $vm $lbl['e_xh'] 16
-    $os = Get-Mem $vm $lbl['ob_st'] 48
-    $a = Get-Mem $vm $lbl['act_lo'] 4; $lo = $a[0] + 256 * $a[1]; $hi = $a[2] + 256 * $a[3]
+# The enemies (48 flyers, each staying within 64 pixels of its start; 20 of
+# them crowded at the right end): the ones in slots are listed as such, and
+# frozen if away from the screen; none is gone; unless all 16 slots are in
+# use, every enemy starting well inside the area around the screen has one.
+# With -Full all 16 must be in use; back from the crowd, frozen ones there
+# must have made way (evicted) for those near the screen.
+function Test-Enemies($vm, [string]$what, [switch]$Full) {
+    # (all read at one moment: the game runs on between separate reads)
+    $st = Get-Mem $vm $lbl['e_state'] 16 -Hold; $ob = Get-Mem $vm $lbl['e_obj'] 16 -Hold
+    $ac = Get-Mem $vm $lbl['e_act'] 16 -Hold
+    $xl = Get-Mem $vm $lbl['e_xl'] 16 -Hold; $xh = Get-Mem $vm $lbl['e_xh'] 16 -Hold
+    $os = Get-Mem $vm $lbl['ob_st'] 48 -Hold
+    $a = Get-Mem $vm $lbl['act_lo'] 4 -Hold; Resume-Vice $vm
+    $lo = $a[0] + 256 * $a[1]; $hi = $a[2] + 256 * $a[3]
     $bad = @(); $live = 0
     for ($i = 0; $i -lt 16; $i++) {
         if (-not $st[$i]) { continue }
@@ -172,11 +185,17 @@ function Test-Enemies($vm, [string]$what) {
     }
     $inSlots = @($os | Where-Object { $_ -eq 1 }).Count
     if ($inSlots -ne $live) { $bad += "$inSlots listed in slots, $live slots used" }
+    if ($Full -and $live -ne 16) { $bad += "not all 16 slots in use" }
+    $waiting = 0
     for ($e = 0; $e -lt 48; $e++) {
         $x = $info.enemies[$e]
-        if ($x -ge $lo + 80 -and $x -lt $hi - 80 -and $os[$e] -ne 1) { $bad += "enemy $e (x $x) has no slot" }
+        if ($os[$e] -eq 2) { $bad += "enemy $e gone" }
+        if ($x -ge $lo + 80 -and $x -lt $hi - 80 -and $os[$e] -ne 1) {
+            if ($live -lt 16) { $bad += "enemy $e (x $x) has no slot" } else { $waiting++ }
+        }
     }
-    $script:enemyNotes += "$what $live$(if ($bad) { ' (' + ($bad -join ', ') + ')' })"
+    $more = $(if ($waiting) { " + $waiting waiting" } else { "" })
+    $script:enemyNotes += "$what $live$more$(if ($bad) { ' (' + ($bad -join ', ') + ')' })"
     return -not $bad -and $live -gt 0
 }
 function Move-Player($vm, [int]$x) {
@@ -195,12 +214,18 @@ try {
     Start-Sleep 4
     $ok = Test-Strips $vm 'at the start' $false
     $ok = (Test-Enemies $vm 'at the start') -and $ok
+    # the right edge of the player in character column 255: the collision scans
+    # once wrapped round there and never ended. The game must run on.
+    Move-Player $vm (255 * 8 + 4 - 11)
+    $t1 = (Get-Mem $vm $lbl['anim_tick'] 1)[0]; Start-Sleep -Milliseconds 300
+    $runs = (Get-Mem $vm $lbl['anim_tick'] 1)[0] -ne $t1
+    $ok = $runs -and $ok
     Move-Player $vm ($info.coinCol * 8 + 2)
     $ok = (Test-Strips $vm 'on the coin' $true) -and $ok
     $ok = (Test-Enemies $vm 'on the coin') -and $ok
     Move-Player $vm (($info.w - 4) * 8)
     $ok = (Test-Strips $vm 'at the right end' $false) -and $ok
-    $ok = (Test-Enemies $vm 'at the right end') -and $ok
+    $ok = (Test-Enemies $vm 'at the right end' -Full) -and $ok
     Move-Player $vm (($info.coinCol - 30) * 8)
     $ok = (Test-Strips $vm 'back left of the coin' $true) -and $ok
     $ok = (Test-Enemies $vm 'back left') -and $ok
@@ -208,8 +233,8 @@ try {
     $ok = $ok -and $cn -eq 1
     Save-Shot $vm "$root\build\editor-long.png"
 } finally { Stop-ViceMon $vm }
-if ($ok -and $script:longNotes.Count -eq 4) { "PASS a long map (300 tiles) is unpacked around the camera as it moves, and a coin stays taken: $($script:longNotes -join '; '); enemies in slots: $($script:enemyNotes -join ', ') (build\editor-long.prg)" }
-else { "FAIL a long map: $($script:longNotes -join '; '); enemies: $($script:enemyNotes -join ', '), $cn coins remembered"; exit 1 }
+if ($ok -and $script:longNotes.Count -eq 4) { "PASS a long map (300 tiles) is unpacked around the camera as it moves, and a coin stays taken, and the game runs on with the player in column 255: $($script:longNotes -join '; '); enemies in slots: $($script:enemyNotes -join ', ') (build\editor-long.prg)" }
+else { "FAIL a long map (game running in column 255: $runs): $($script:longNotes -join '; '); enemies: $($script:enemyNotes -join ', '), $cn coins remembered"; exit 1 }
 
 # The packed game: stop VICE where the 6502 unpacker has finished (label done),
 # save the memory it unpacked to, and compare it with the game itself.
