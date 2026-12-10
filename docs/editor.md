@@ -115,8 +115,9 @@ Open the **Tiles** tab (or double-click a tile in the map view). Choose a tile o
 * **Cells:** a tile is four 8x8 cells. Each has its own colour (one of the first 8), a mode and a
   behaviour. **Multicolour** cells have wide pixels and can use all four colours; **hires** cells
   have thin pixels in background and the cell colour only. Behaviour is per cell because the game
-  checks collisions per cell: empty, solid, platform (solid from above only), coin or goal (touching it
-  finishes the level).
+  checks collisions per cell: empty, solid, platform (solid from above only), coin, a pickup (a coin
+  that gives an extra life, the power-up or 1000 points), a block (solid; bumped from below it gives a
+  coin or one of those items) or goal (touching it finishes the level).
 * **New / Duplicate / Delete** tiles. Deleting a tile used on the map asks first and puts tile 0
   (or 1) there instead; the map is renumbered for you.
 * **Animation:** "Animate this tile" adds a second frame. Choose a frame below the preview to draw
@@ -163,6 +164,12 @@ per enemy type, and the squashed enemy shared by all types.
   4 x 4 wide pixels, each clicked through none, sprite colour 1, its own colour and sprite colour 2.
   A hit enemy flashes white; the last hit squashes it, with the stomp sound and its points.
 * **Coins:** what a collected coin turns into (the top-left cell of a tile, usually the sky).
+* **Blocks and pickups:** tick it to use them. **A used block** is the tile a bumped block turns into;
+  **Extra life**, **Power-up** and **1000 points** are the tiles that appear on top of a block giving
+  them (make each of matching pickup cells). **Shoot only after taking the power-up** (with shooting
+  on): the player can shoot only while it has the power-up, which is lost with a life. Problems point
+  out a block whose item has no empty tile above it, an item tile of the wrong cells, a used block
+  that is itself a block, and blocks on the map while this is off.
 * **Sound effects:** one for each moment of the game: jump, coin, stomp, losing a life, level complete,
   game over, shooting. Pick one of three ready-made sounds for each (or none), press the play button to hear it,
   and open **Adjust** to change it: waveform, pitch and how it slides, how long the note is held, the
@@ -230,6 +237,7 @@ The editor warns when a tune takes more than 15 lines on average or 30 in its sl
 | `editor/js/render.js` | drawing characters, tiles, the map and sprites in C64 colours |
 | `editor/js/palette.js` | the 16 C64 colours (Colodore palette) |
 | `editor/js/mapops.js` | map changes: paint, fill, rectangle, resizing, enemies, player start, placement warnings |
+| `editor/js/blockops.js` | blocks and pickups: the cell behaviours, their settings, their problems |
 | `editor/js/app.js` | the page: files, undo, overview (the `Editor` object) |
 | `editor/js/mapeditor.js` | the map view and its tools |
 | `editor/js/tileops.js` | tile changes: pixels, cells, sharing characters, animations |
@@ -320,8 +328,9 @@ list, so they cost no sprites and little memory.
    1000 points; from a block (the item appears on top of it) or placed on the map; remembered;
    the test level has a block of each and a heart on the map; `tests\pickups.ps1` - **done**
 3. Editor: Block and Gives in the Tiles view, the pickup kind of a coin; in Settings the used-block
-   tile, each pickup's tile, shooting only after the power-up, the two sounds; problems (a block with
-   no room above for its item); Help
+   tile, each pickup's tile, shooting only after the power-up; problems (a block with
+   no room above for its item); Help - **done** (also: deleting a tile renumbers the maps of the
+   game's other levels, which it didn't before)
 4. Tests, measurements on PAL and NTSC, docs
 
 ## Test

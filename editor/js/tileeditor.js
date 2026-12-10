@@ -15,9 +15,7 @@ var TileEditor = (function () {
         { name: 'Shared colour 2', key: '3' },
         { name: 'Cell colour', key: '4' }
     ];
-    var BEHAVIOURS = [
-        [0, 'Empty'], [LF.ATTR_SOLID, 'Solid'], [LF.ATTR_ONEWAY, 'Platform (solid from above)'], [LF.ATTR_COIN, 'Coin'], [LF.ATTR_GOAL, 'Goal (touching it finishes the level)']
-    ];
+    // the cell behaviours: BlockOps.BEHAVIOURS (empty, solid, platform, coin, pickups, blocks, goal)
 
     function visible() { return !$('view-tiles').hidden; }
 
@@ -201,10 +199,7 @@ var TileEditor = (function () {
         }
     }
 
-    function attrWord(a) {
-        for (var i = BEHAVIOURS.length - 1; i > 0; i--) if (a & BEHAVIOURS[i][0]) return BEHAVIOURS[i][1].split(' ')[0].toLowerCase();
-        return 'empty';
-    }
+    function attrWord(a) { return BlockOps.word(a); }
 
     function showInfo() {
         var el = $('tile-info');
@@ -303,13 +298,21 @@ var TileEditor = (function () {
             card.appendChild(lab);
 
             var bsel = document.createElement('select');
-            BEHAVIOURS.forEach(function (b) {
+            var cur = p.charAttr[tl.chars[k]], known = false;
+            BlockOps.BEHAVIOURS.forEach(function (b) {
                 var o = document.createElement('option');
                 o.value = b[0]; o.textContent = b[1];
                 bsel.appendChild(o);
+                if (b[0] === cur) known = true;
             });
-            bsel.value = p.charAttr[tl.chars[k]];
-            bsel.title = 'What the player feels when touching this cell';
+            if (!known) {
+                var ob = document.createElement('option');
+                ob.value = cur; ob.textContent = 'Other (' + cur + ')';
+                bsel.appendChild(ob);
+            }
+            bsel.value = cur;
+            bsel.title = 'What the player feels when touching this cell. A block is bumped from below and gives a coin or an item ' +
+                '(the item tiles: Settings, Blocks and pickups); a pickup is a coin that gives an item.';
             bsel.onchange = function () {
                 act('Change cell behaviour', function () { TileOps.setCellAttr(p, tile, k, +bsel.value); });
             };

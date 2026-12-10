@@ -1,4 +1,4 @@
-// settingseditor.js - the Settings view: player physics, enemy types, coins, sound effects, music, title picture.
+// settingseditor.js - the Settings view: player physics, enemy types, coins, blocks and pickups, sound effects, music, title picture.
 var SettingsEditor = (function () {
     'use strict';
     var $ = function (id) { return document.getElementById(id); };
@@ -62,6 +62,7 @@ var SettingsEditor = (function () {
         wireMusic();
         wirePicture();
         wireShooting();
+        wireBlocks();
     }
 
     // ---- shooting ------------------------------------------------------------------
@@ -321,6 +322,52 @@ var SettingsEditor = (function () {
             box.appendChild(card);
         });
         $('et-add').disabled = p.enemyTypes.length >= LF.MAX_ETYPES;
+    }
+
+    // ---- blocks and pickups ----------------------------------------------------------
+    function wireBlocks() {
+        $('bk-on').onchange = function () {
+            var on = $('bk-on').checked;
+            commit(on ? 'Turn blocks and pickups on' : 'Turn blocks and pickups off', function () {
+                p.blocks = on ? BlockOps.defaults(p) : null;
+            }, 'settings');
+        };
+        ['used', 'item0', 'item1', 'item2'].forEach(function (k, i) {
+            $('bk-' + k).onchange = function () {
+                var v = +$('bk-' + k).value;
+                commit(i ? 'Change the ' + BlockOps.ITEMS[i - 1] + ' tile' : 'Change the used-block tile', function () {
+                    if (i) p.blocks.items[i - 1] = v; else p.blocks.used = v;
+                }, 'settings');
+            };
+        });
+        $('bk-power').onchange = function () {
+            var on = $('bk-power').checked;
+            commit(on ? 'Shoot only after the power-up' : 'Shoot without the power-up', function () { p.blocks.powerShoot = on; }, 'settings');
+        };
+    }
+    function showBlocks() {
+        var bk = p.blocks;
+        $('bk-on').checked = !!bk;
+        $('bk-box').hidden = !bk;
+        $('bk-off-hint').hidden = !!bk;
+        if (!bk) return;
+        [bk.used].concat(bk.items).forEach(function (cur, i) {
+            var sel = $('bk-' + (i ? 'item' + (i - 1) : 'used'));
+            sel.innerHTML = '';
+            p.tiles.forEach(function (t, k) {
+                var o = document.createElement('option');
+                o.value = k; o.textContent = 'Tile ' + k + ' (' + MapOps.tileWords(p, k) + ')';
+                sel.appendChild(o);
+            });
+            sel.value = cur;
+        });
+        $('bk-power').checked = bk.powerShoot;
+        // the four tiles side by side
+        var c = $('bk-tiles'), ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, c.width, c.height);
+        [bk.used].concat(bk.items).forEach(function (t, i) {
+            if (p.tiles[t]) ctx.drawImage(Render.tileCanvasAt(p, t, 0), i * 16, 0);
+        });
     }
 
     // ---- coins ---------------------------------------------------------------------
@@ -600,6 +647,7 @@ var SettingsEditor = (function () {
         showEnemies();
         showShooting();
         showCoins();
+        showBlocks();
         showSounds();
         showMusic();
         showPicture();

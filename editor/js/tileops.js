@@ -174,13 +174,22 @@ var TileOps = (function () {
     // Removes a tile; the map gets replacement where it was used.
     function deleteTile(p, t, replacement) {
         if (p.tiles.length <= 1) throw new Error('A level needs at least one tile.');
-        p.map.rows = p.map.rows.map(function (r) {
-            return r.map(function (v) {
-                if (v === t) v = replacement;
-                return v > t ? v - 1 : v;
+        var renumber = function (m) {
+            m.rows = m.rows.map(function (r) {
+                return r.map(function (v) {
+                    if (v === t) v = replacement;
+                    return v > t ? v - 1 : v;
+                });
             });
-        });
+        };
+        renumber(p.map);
+        (p.levels || []).forEach(function (L) { if (L.map && L.map !== p.map) renumber(L.map); });   // the game's other levels
         p.tiles.splice(t, 1);
+        if (p.blocks) {                 // the used-block and item tiles (blockops.js)
+            var re = function (v) { if (v === t) v = replacement; return v > t ? v - 1 : v; };
+            p.blocks.used = re(p.blocks.used);
+            p.blocks.items = p.blocks.items.map(re);
+        }
         tidy(p);
     }
 

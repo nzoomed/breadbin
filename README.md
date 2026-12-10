@@ -43,7 +43,8 @@ see [docs/editor.md](docs/editor.md)).
    pickups - an extra life (up to 9), the power-up (the player takes its colour; in a level that
    shoots only after it, fire shoots only while the player has it; lost with a life) and a bonus of
    1000 points - stand on top of the block that gave them, or are placed on the map; the test level
-   has a block of each and a heart above a platform
+   has a block of each and a heart above a platform. Step 3 done: the editor - block and pickup
+   behaviours in Tiles, a Blocks and pickups section in Settings, their problems, Help
 
 ## Build and run
 

@@ -221,6 +221,20 @@
             <canvas id="coin-cell" width="8" height="8" title="What each 8x8 cell of a coin turns into"></canvas>
           </div>
           <p class="hint">Each 8x8 cell of a coin turns into the top-left cell of this tile, usually the sky.</p>
+          <h2>Blocks and pickups</h2>
+          <label class="pic-dither"><input type="checkbox" id="bk-on"> Blocks the player bumps from below, and pickups</label>
+          <div id="bk-box">
+            <label class="et-field"><span>A used block</span><select id="bk-used" title="What a block turns into once bumped"></select></label>
+            <label class="et-field"><span>Extra life</span><select id="bk-item0" title="What appears on a block that gives an extra life"></select></label>
+            <label class="et-field"><span>Power-up</span><select id="bk-item1" title="What appears on a block that gives the power-up"></select></label>
+            <label class="et-field"><span>1000 points</span><select id="bk-item2" title="What appears on a block that gives 1000 points"></select></label>
+            <canvas id="bk-tiles" class="bk-tiles" width="64" height="16" title="The used block and the three items"></canvas>
+            <label class="pic-dither"><input type="checkbox" id="bk-power"> Shoot only after taking the power-up (it is lost with a life)</label>
+            <p class="hint">Make a block in Tiles: give its cells a "Block" behaviour, which says what it gives. A coin
+              is counted at once; an item appears on top of the block, as the tile chosen here, for the player to
+              take. Its tile needs cells of the matching "Pickup" behaviour. Pickups can also be put straight on the map.</p>
+          </div>
+          <p class="hint" id="bk-off-hint">Off: cells with a "Block" behaviour are only solid, and pickups are only coins.</p>
           <h2>Title picture</h2>
           <div class="music-buttons">
             <button id="pic-load" title="A Koala picture (.kla, .koa), or a PNG, JPEG or GIF to convert">Load a picture…</button>
@@ -288,6 +302,7 @@
 <script src="js/pack.js"></script>
 <script src="js/crt.js"></script>
 <script src="js/mapops.js"></script>
+<script src="js/blockops.js"></script>
 <script src="js/tileops.js"></script>
 <script src="js/spriteops.js"></script>
 <script src="js/settingsops.js"></script>

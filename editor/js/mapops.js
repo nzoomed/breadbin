@@ -46,9 +46,11 @@ var MapOps = (function () {
     }
     function tileWords(p, tile) {
         var a = tileAttr(p, tile), w = [];
-        if (a & LF.ATTR_SOLID) w.push('solid');
+        var it = (a & LF.ATTR_GIVES) >> 5, item = ['', 'extra life', 'power-up', '1000 points'][it];
+        if (a & LF.ATTR_BLOCK) w.push('block' + (it ? ' (' + item + ')' : ''));
+        else if (a & LF.ATTR_SOLID) w.push('solid');
         if (a & LF.ATTR_ONEWAY) w.push('platform');
-        if (a & LF.ATTR_COIN) w.push('coin');
+        if (a & LF.ATTR_COIN) w.push(it && !(a & LF.ATTR_BLOCK) ? item + ' pickup' : 'coin');
         if (a & LF.ATTR_GOAL) w.push('goal');
         return w.length ? w.join(', ') : 'empty';
     }
@@ -134,7 +136,7 @@ var MapOps = (function () {
         if (most > LF.NEAR_ENEMIES)
             w.push(most + ' enemies start in columns ' + at + '-' + (at + LF.NEAR_TILES - 1) + ': the game moves at most ' +
                 LF.NEAR_ENEMIES + ' at a time near the screen, so some of them won’t appear. Spread them out.');
-        return w;
+        return w.concat(BlockOps.mapWarnings(p));
     }
 
     return {

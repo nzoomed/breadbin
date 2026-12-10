@@ -346,6 +346,7 @@ var LevelIO = (function () {
             if (!inRange(bk.used, 0, p.tiles.length - 1)) err('The used-block tile does not exist.');
             if (!Array.isArray(bk.items) || bk.items.length !== 3 || !bk.items.every(function (t) { return inRange(t, 0, p.tiles.length - 1); }))
                 err('An item tile does not exist.');
+            BlockOps.check(p, function (m) { warnings.push(m); });
         }
         MusicOps.check(p, err, function (m) { warnings.push(m); });
         if (p.picture && (typeof p.picture !== 'string' || p.picture.length !== LF.PICTURE_SIZE * 2))

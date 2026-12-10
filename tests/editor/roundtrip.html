@@ -32,6 +32,7 @@
 <script src="../../editor/js/project.js"></script>
 <script src="../../editor/js/render.js"></script>
 <script src="../../editor/js/mapops.js"></script>
+<script src="../../editor/js/blockops.js"></script>
 <script src="../../editor/js/tileops.js"></script>
 <script src="../../editor/js/spriteops.js"></script>
 <script src="../../editor/js/settingsops.js"></script>
@@ -780,6 +781,43 @@
         delete old.project.blocks;
         if (Project.open(JSON.stringify(old)).blocks !== null) bad.push('a project from before blocks');
         log(!bad.length, 'blocks: the used tile and items read back, a level without blocks, checks, older projects', bad.join('; '));
+    });
+    attempt('blocks in the editor', function () {
+        var bad = [], q = Project.open(Project.save(p));
+        function has(list, re) { return list.some(function (m) { return re.test(m); }); }
+        function warns(r) { return LevelIO.check(r).warnings.concat(MapOps.placementWarnings(r)); }
+        if (warns(q).some(function (m) { return /block|pickup|power-up/i.test(m); })) bad.push('the test level: ' + warns(q).join(' / '));
+        if (BlockOps.blockItem(q, 11) !== 1 || BlockOps.blockItem(q, 5) !== 0 || BlockOps.blockItem(q, 4) !== -1) bad.push('blockItem');
+        if (!BlockOps.isItemTile(q, 15, 2) || BlockOps.isItemTile(q, 15, 1)) bad.push('isItemTile');
+        if (MapOps.tileWords(q, 12) !== 'block (power-up)' || MapOps.tileWords(q, 14) !== 'extra life pickup' || MapOps.tileWords(q, 8) !== 'coin')
+            bad.push('tile words: ' + [12, 14, 8].map(function (t) { return MapOps.tileWords(q, t); }).join(', '));
+        if (BlockOps.BEHAVIOURS.some(function (b) { return BlockOps.word(b[0]) !== b[2]; })) bad.push('words');
+        var d = BlockOps.defaults(q);
+        if (d.used !== 2 || d.items.join() !== '14,15,16' || d.powerShoot) bad.push('defaults: ' + JSON.stringify(d));
+        // problems
+        var r = Project.open(Project.save(p)); r.blocks = null;
+        if (!has(warns(r), /off in Settings/)) bad.push('blocks off with blocks on the map');
+        r = Project.open(Project.save(p)); r.blocks.used = 11;
+        if (!has(warns(r), /itself a block/)) bad.push('a used tile that is a block');
+        r = Project.open(Project.save(p)); r.blocks.items[0] = 15;
+        if (!has(warns(r), /gives the extra life, but its tile/)) bad.push('an item tile of the wrong pickup');
+        r = Project.open(Project.save(p)); r.blocks.powerShoot = true;
+        if (!has(warns(r), /shooting is off/)) bad.push('power-up shooting without shooting');
+        r.shooting.on = true;
+        if (has(warns(r), /power-up/)) bad.push('power-up shooting with a power-up block: ' + warns(r).join(' / '));
+        r.charAttr = r.charAttr.map(function (a) { return (a & LF.ATTR_GIVES) === LF.GIVE_POWER ? a & ~LF.ATTR_GIVES : a; });
+        if (!has(warns(r), /never shoot/)) bad.push('power-up shooting with no power-up anywhere');
+        r = Project.open(Project.save(p)); r.map.rows[7][12] = 4;
+        if (!has(warns(r), /column 12, row 8 gives the extra life, but the tile above/)) bad.push('something above a block');
+        // deleting a tile: the block settings and every level's map are renumbered
+        r = Project.open(Project.save(p));
+        Levels.duplicate(r);
+        var other = r.levels[0].map;
+        TileOps.deleteTile(r, 13, 0);
+        if (r.blocks.used !== 10 || r.blocks.items.join() !== '13,14,15') bad.push('delete a tile: ' + JSON.stringify(r.blocks));
+        if (other.rows[10][34] !== 0 || other.rows[11][15] !== 13 || r.map.rows[11][15] !== 13) bad.push('delete a tile: the other level');
+        if (LevelIO.check(r).errors.length) bad.push('delete a tile: ' + LevelIO.check(r).errors.join(', '));
+        log(!bad.length, 'blocks in the editor: behaviours, defaults, problems, deleting a tile', bad.join('; '));
     });
     attempt('shooting', function () {
         var bad = [], sl = bytes(window.SHOOT_LEVEL_B64);
