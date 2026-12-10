@@ -15,6 +15,7 @@
 <pre id="longinfo"></pre>
 <pre id="measurelong"></pre>
 <pre id="measurecrowd"></pre>
+<pre id="measurecrowdshoot"></pre>
 <pre id="picgame"></pre>
 <pre id="picpacked"></pre>
 <pre id="piccrt"></pre>
@@ -669,7 +670,7 @@
         var vw = PictureOps.viewer();
         if (vw[0] !== 0x50 || vw[1] !== 0x56 || vw.length > 512) bad.push('the viewer does not start with "PV", or is too long');
         var b = LevelIO.exportLevel(q), at = b[LF.OFS_PICTURE] + 256 * b[LF.OFS_PICTURE + 1], mu = b[LF.OFS_MUSIC] + 256 * b[LF.OFS_MUSIC + 1];
-        if (b[LF.VER] !== 6 || at !== b.length - LF.PICTURE_SIZE - vw.length || !mu || mu > at || LevelIO.levelLength(b) !== mu) bad.push('the picture is not last in the block');
+        if (b[LF.VER] !== LF.VERSION || at !== b.length - LF.PICTURE_SIZE - vw.length || !mu || mu > at || LevelIO.levelLength(b) !== mu) bad.push('the picture is not last in the block');
         if (same(b.slice(at, at + LF.PICTURE_SIZE), pic) || same(b.slice(at + LF.PICTURE_SIZE), vw)) bad.push('the picture and its viewer in the block are not right');
         if (LevelIO.importLevel(b, 'x').picture !== q.picture) bad.push('reading the block back loses the picture');
         var pl = LevelIO.exportLevel(q, { play: true });
@@ -760,6 +761,52 @@
         document.getElementById('smallmap').textContent = btoa(s);
         log(!bad.length, 'maps of other sizes: resize, pack, read back, checks (' + pm.length + ' bytes packed)', bad.join('; '));
     });
+    attempt('shooting', function () {
+        var bad = [], sl = bytes(window.SHOOT_LEVEL_B64);
+        // the assembler's level with shooting (build.ps1 -Shoot) reads and exports byte for byte
+        var s = LevelIO.importLevel(sl, 'Test level'), sh = s.shooting;
+        if (!sh.on || sh.speed !== 64 || sh.range !== 40 || sh.count !== 2 || sh.colour !== 7 || sh.art.join() !== '40,170,170,40' ||
+            s.enemyTypes.map(function (e) { return e.hits; }).join() !== '1,3,1,1') bad.push('read: ' + JSON.stringify(sh));
+        var d = same(LevelIO.exportLevel(s), sl);
+        if (d) bad.push('export: ' + d);
+        d = same(LevelIO.exportLevel(Project.open(Project.save(s))), sl);
+        if (d) bad.push('a project file: ' + d);
+        // the plain test level: no shooting, every type 1 hit; switched on with the same settings, it is that level
+        var q = Project.open(Project.save(p));
+        if (q.shooting.on || q.enemyTypes.some(function (e) { return e.hits !== 1; })) bad.push('the plain level shoots');
+        q.shooting = JSON.parse(JSON.stringify(sh));
+        q.enemyTypes[1].hits = 3;
+        d = same(LevelIO.exportLevel(q), sl);
+        if (d) bad.push('switched on: ' + d);
+        q.shooting.on = false;
+        d = same(LevelIO.exportLevel(q), level);
+        if (d) bad.push('switched off again: ' + d);
+        // a project from before shooting: 6 sounds, no settings, no hits
+        var old = JSON.parse(Project.save(p));
+        old.project.sounds.length = 6;
+        delete old.project.shooting;
+        old.project.enemyTypes.forEach(function (e) { delete e.hits; });
+        var o = Project.open(JSON.stringify(old));
+        if (o.sounds.length !== 7 || o.shooting.on || o.enemyTypes[0].hits !== 1 || same(LevelIO.exportLevel(o), level)) bad.push('an older project');
+        // checks
+        [['speed', 0], ['speed', 129], ['range', 0], ['count', 0], ['count', 4], ['colour', 16]].forEach(function (c) {
+            var r = JSON.parse(JSON.stringify(s));
+            r.shooting[c[0]] = c[1];
+            if (!LevelIO.check(r).errors.length) bad.push(c[0] + ' ' + c[1] + ' is not refused');
+        });
+        var r = JSON.parse(JSON.stringify(s));
+        r.enemyTypes[0].hits = 256;
+        if (!LevelIO.check(r).errors.length) bad.push('256 hits are not refused');
+        // the picture: pixels 0-3 of each row
+        var a = SettingsOps.defaultShooting();
+        if (SettingsOps.shotPixel(a, 0, 0) !== 0 || SettingsOps.shotPixel(a, 1, 0) !== 2 || SettingsOps.shotPixel(a, 0, 1) !== 2) bad.push('reading the shot picture');
+        SettingsOps.setShotPixel(a, 3, 2, 1);
+        SettingsOps.setShotPixel(a, 1, 0, 3);
+        if (a.art.join() !== [0x38, 0xaa, 0xa9, 0x28].join()) bad.push('drawing the shot picture: ' + a.art);
+        var w = SettingsOps.describeShot(sh);
+        log(!bad.length, 'shooting: the -Shoot level reads and exports byte for byte, on and off, older projects, checks',
+            bad.join('; ') || w.speed + '; ' + w.range);
+    });
 
     // A long level for VICE (editor_roundtrip.ps1 moves the player along it and
     // checks the map strips against <pre id="longmap">): 300 x 25 tiles, ground
@@ -817,6 +864,10 @@
         }
         document.getElementById('measurelong').textContent = block(spread);
         document.getElementById('measurecrowd').textContent = block(crowd);
+        // and the crowd with shooting on (the -Shoot test level's settings, one hit for all)
+        q.shooting = { on: true, speed: 64, range: 40, count: 2, colour: 7, art: [0x28, 0xaa, 0xaa, 0x28] };
+        q.enemyTypes.forEach(function (t) { t.hits = 1; });
+        document.getElementById('measurecrowdshoot').textContent = block(crowd);
         log(coin >= 0 && decor.length > 2 && fly >= 0, 'a long level: 300 x 25 tiles, 48 flyers (20 crowded), ' + b.length + ' bytes, map ' + LevelIO.fit(engine, b).map + ' bytes packed');
     });
 

@@ -1,4 +1,4 @@
-# Level block format (version 6)
+# Level block format (version 7)
 
 A level is one block of bytes. The game file is the engine with the level block appended:
 
@@ -19,7 +19,7 @@ this.
 All 16-bit values are little-endian. Offsets are counted from the start of the block.
 The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is a complete example.
 
-## Header (76 bytes)
+## Header (78 bytes)
 
 | Offset | Size | Meaning |
 |---|---|---|
@@ -63,13 +63,15 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 72 | 1 | map width in tiles, high byte |
 | 73 | 1 | player start: tile column, high byte |
 | 74 | 2 | offset of the title picture, or 0 for none |
+| 76 | 2 | offset of the shooting settings, or 0 for none (version 7) |
 
-If the block doesn't start with `"LVL"` and version 6, or its map is a size the engine can't play, the
-engine stops with a red border. Version 1 was the same without bytes 42-75 (a game of one level, no
-title, no sounds), version 2 without bytes 66-75 (no sounds), version 3 without bytes 68-75 (no music),
-and version 4 without bytes 72-75, with every map 80 x 25 tiles stored row by row and objects of 3
-bytes, version 5 without bytes 74-75 (no title picture). The editor still reads them all, giving the
-first two its first sound presets, and writes version 6.
+If the block doesn't start with `"LVL"` and version 7, or its map is a size the engine can't play, the
+engine stops with a red border. Version 1 was the same without bytes 42-77 (a game of one level, no
+title, no sounds), version 2 without bytes 66-77 (no sounds), version 3 without bytes 68-77 (no music),
+and version 4 without bytes 72-77, with every map 80 x 25 tiles stored row by row and objects of 3
+bytes, version 5 without bytes 74-77 (no title picture), version 6 without bytes 76-77 (no shooting). The
+editor still reads them all, giving the first two its first sound presets and all of them the
+first shooting sound (shooting off), and writes version 7.
 
 **Glyph codes** (the status bar's font, `src/font.inc`): 0-9 the digits, 10 a heart, 11 a coin,
 12 a space, 13-38 A-Z, 39 `!`, 40 `.`, 41 `-`. In assembler the `GTEXT` macro makes them from text.
@@ -179,9 +181,10 @@ Frame 0 should match the characters in the character set, which are shown until 
 The test level spins its coins: characters 11-14, 4 frames, a new one every 6 game frames.
 
 **Sound effects** (version 3): a count byte (0-8), then one effect of 12 bytes for each game event,
-in this order: jump, coin, stomp, losing a life, level complete, game over. The engine
-(`src/sfx.inc`) plays them on SID voice 3, one at a time: a new effect replaces the one playing
-unless that one comes later in the list and its note is still held.
+in this order: jump, coin, stomp, losing a life, level complete, game over, shooting (version 7). The
+engine (`src/sfx.inc`) plays them on SID voice 3, one at a time: a new effect replaces the one playing
+unless that one comes later in the list and its note is still held; shooting, though, is the least
+important, so it never holds off the stomp of the enemy it hits.
 
 | Offset | Size | Meaning |
 |---|---|---|
@@ -217,6 +220,23 @@ use zero page `$F0-$FF` and should leave SID voice 3 to the sound effects. Its p
 a frame from the main loop, after the game logic. On an NTSC machine (60 frames a second) the music
 and the sound effects skip every sixth frame, so they keep their PAL speed.
 
+
+**Shooting** (version 7): with it, fire (or space) shoots the way the player faces, a new press
+each time, and the player jumps with up (or W) only; 0 at offset 76 means no shooting (fire jumps).
+12 bytes (`SHT_*` in `src/level_format.inc`; the engine: `src/shots.inc`):
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 1 | speed: pixels a frame x 16, 1-128 (at most 8 pixels: shots look for enemies every other frame); on NTSC the engine takes 5/6 of it |
+| 1 | 1 | range: frames (of 50 a second, also on NTSC) a shot flies, 1-255 |
+| 2 | 1 | shots in the air at once, 1-3 |
+| 3 | 1 | the shot's sprite colour (bit pair 10) |
+| 4 | 4 | the shot: 4 rows of 4 multicolour pixels (bit pairs as in the sprites), the top-left 8 x 4 pixels of its sprite |
+| 8 | 4 | for each enemy type: the hits it takes, 0 = it can't be shot (a shot stops at it) |
+
+A shot is gone at a solid cell, off the screen, after its range, or at the first enemy it touches.
+That enemy shows white for 6 frames, and its type's last hit squashes it as a stomp does (the stomp
+sound and its points). The shooting sound is the seventh sound effect.
 
 **Title picture** (version 6): a full-screen picture shown when the game loads, held only by the game
 file's level (the level files on a disk have 0 at offset 74), after the tune and last in the block. It

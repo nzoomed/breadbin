@@ -21,6 +21,10 @@ var Levels = (function () {
         }
         delete p.levelName;
         if (!Array.isArray(p.sounds)) p.sounds = SoundOps.defaults();   // (projects from before sound effects)
+        var ds = SoundOps.defaults();
+        while (p.sounds.length < ds.length) p.sounds.push(ds[p.sounds.length]);   // (... and before shooting)
+        if (!p.shooting) p.shooting = SettingsOps.defaultShooting();
+        (p.enemyTypes || []).forEach(function (e) { if (!(e.hits >= 0)) e.hits = 1; });
         if (p.music === undefined) p.music = null;          // (projects from before music)
         if (p.picture === undefined) p.picture = null;      // (projects from before title pictures)
         if (!(p.titleSong >= 0)) p.titleSong = 0;

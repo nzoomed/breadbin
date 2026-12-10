@@ -22,6 +22,7 @@
 //   sounds: [{wave, attack, ...}, ...]       one per event (sounds.js)
 //   music: {name, songs, load, init, play, data, ...} or null; titleSong; levels[i].song  (music.js)
 //   picture: hex string of a Koala picture (10001 bytes), or null    (picture.js)
+//   shooting: {on, speed, range, count, colour, art: [4 bytes]}; enemyTypes[i].hits  (settingsops.js)
 var LevelIO = (function () {
     'use strict';
 
@@ -175,6 +176,16 @@ var LevelIO = (function () {
         p.picture = null;
         o = ver >= 6 && u16(b, LF.OFS_PICTURE) ? section(LF.OFS_PICTURE, LF.PICTURE_SIZE, 'title picture') : 0;
         if (o) p.picture = hex(b.slice(o, o + LF.PICTURE_SIZE));
+        p.shooting = SettingsOps.defaultShooting();
+        p.enemyTypes.forEach(function (e) { e.hits = 1; });
+        o = ver >= 7 && u16(b, LF.OFS_SHOTS) ? section(LF.OFS_SHOTS, LF.SHOT_SIZE, 'shooting') : 0;
+        if (o) {
+            p.shooting = {
+                on: true, speed: b[o + LF.SHT_SPEED], range: b[o + LF.SHT_RANGE], count: b[o + LF.SHT_COUNT],
+                colour: b[o + LF.SHT_COLOUR], art: Array.prototype.slice.call(b, o + LF.SHT_ART, o + LF.SHT_ART + 4)
+            };
+            p.enemyTypes.forEach(function (e, i) { e.hits = b[o + LF.SHT_HITS + i]; });
+        }
         return p;
     }
 
@@ -311,6 +322,18 @@ var LevelIO = (function () {
         if (p.levels && (p.levels.length < 1 || p.levels.length > LF.MAX_LEVELS))
             err('A game has 1 to ' + LF.MAX_LEVELS + ' levels; this one has ' + p.levels.length + '.');
         SoundOps.check(p, err);
+        var sh = p.shooting;
+        if (sh && sh.on) {
+            if (!inRange(sh.speed, 1, LF.SHOT_MAX_SPEED)) err('The shot speed must be 1/16 to ' + LF.SHOT_MAX_SPEED / 16 + ' pixels a frame.');
+            if (!inRange(sh.range, 1, 255)) err('The shot range must be 1-255 frames.');
+            if (!inRange(sh.count, 1, LF.SHOT_MAX_COUNT)) err('1 to ' + LF.SHOT_MAX_COUNT + ' shots at once.');
+            if (!inRange(sh.colour, 0, 15)) err('The shot colour must be 0-15.');
+            if (!Array.isArray(sh.art) || sh.art.length !== 4 || !sh.art.every(function (v) { return inRange(v, 0, 255); }))
+                err('The shot picture is damaged: it should be 4 bytes.');
+        }
+        p.enemyTypes.forEach(function (e, i) {
+            if (!inRange(e.hits, 0, 255)) err('Enemy type ' + (i + 1) + ': the hits it takes must be 0-255.');
+        });
         MusicOps.check(p, err, function (m) { warnings.push(m); });
         if (p.picture && (typeof p.picture !== 'string' || p.picture.length !== LF.PICTURE_SIZE * 2))
             err('The title picture is damaged: it should be ' + LF.PICTURE_SIZE + ' bytes.');
@@ -411,6 +434,15 @@ var LevelIO = (function () {
         o = put([p.sounds.length]);
         p.sounds.forEach(function (s) { put(SoundOps.toBytes(s)); });
         ofs(LF.OFS_SOUNDS, o);
+
+        var sh = p.shooting;
+        if (sh && sh.on) {
+            var hits = [0, 0, 0, 0];
+            p.enemyTypes.forEach(function (e, i) { hits[i] = e.hits; });
+            ofs(LF.OFS_SHOTS, put([sh.speed, sh.range, sh.count, sh.colour].concat(sh.art, hits)));
+        } else {
+            ofs(LF.OFS_SHOTS, 0);
+        }
 
         // the map, packed by columns, after the rest and before the tune
         ofs(LF.OFS_MAP, put(packMap(p.map)));

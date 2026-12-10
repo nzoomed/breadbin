@@ -1,11 +1,11 @@
-// format.js - the level block layout (format version 6).
+// format.js - the level block layout (format version 7).
 // Mirrors src/level_format.inc; docs/level-format.md describes it.
 var LF = {
-    VERSION: 6,
-    HEADER_SIZE: 76,
+    VERSION: 7,
+    HEADER_SIZE: 78,
     // older blocks are still read: version 1 (one level, no title), 2 (no sounds), 3 (no music),
-    // 4 (maps of 80 x 25 tiles, row by row), 5 (no title picture)
-    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72, 5: 74, 6: 76 },
+    // 4 (maps of 80 x 25 tiles, row by row), 5 (no title picture), 6 (no shooting)
+    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72, 5: 74, 6: 76, 7: 78 },
 
     // header offsets
     MAGIC: 0, VER: 3, BORDER: 4, BG: 5, MC1: 6, MC2: 7, SPR_MC1: 8, SPR_MC2: 9,
@@ -34,6 +34,14 @@ var LF = {
     // version 6: a title picture (picture.js): a Koala picture without its load address
     OFS_PICTURE: 74,
     PICTURE_SIZE: 10001, PIC_SCREEN: 8000, PIC_COLOUR: 9000, PIC_BG: 10000,
+    // version 7: shooting (SHT_* in src/level_format.inc): speed (pixels a frame x 16), range
+    // (frames), shots at once, colour, 4 rows of art, then hits for each enemy type (0: can't be shot)
+    OFS_SHOTS: 76,
+    SHT_SPEED: 0, SHT_RANGE: 1, SHT_COUNT: 2, SHT_COLOUR: 3, SHT_ART: 4, SHT_HITS: 8,
+    SHOT_SIZE: 12,
+    SHOT_MAX_SPEED: 128,    // 8 pixels a frame: shots look for enemies every other frame
+    SHOT_MAX_COUNT: 3,
+    SHOT_MAX_HITS: 9,       // (the engine takes up to 255; the editor offers 0-9)
 
     PHYSICS_SIZE: 18,
     // the 16-bit physics values, in block order

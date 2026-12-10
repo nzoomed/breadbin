@@ -197,6 +197,23 @@
           <div id="et-cards" class="et-cards"></div>
           <button id="et-add" title="Add a new type, copied from the last one (draw it in Sprites)">Add enemy type</button>
           <p class="hint">Up to 4 types. Place enemies on the map with the Enemies tool; draw them in Sprites.</p>
+          <h2>Shooting</h2>
+          <label class="pic-dither"><input type="checkbox" id="sh-on"> The player can shoot: fire shoots, up jumps</label>
+          <div id="sh-box">
+            <div class="sliders">
+              <div class="slider"><label for="sh-speed">Speed</label><input type="range" id="sh-speed" min="8" max="128" step="4"><span class="val" id="sh-speed-v"></span><div class="desc" id="sh-speed-d"></div></div>
+              <div class="slider"><label for="sh-range">Range</label><input type="range" id="sh-range" min="5" max="255" step="1"><span class="val" id="sh-range-v"></span><div class="desc" id="sh-range-d"></div></div>
+            </div>
+            <div class="sh-row">
+              <label class="et-field"><span>At once</span><select id="sh-count"><option value="1">1 shot</option><option value="2">2 shots</option><option value="3">3 shots</option></select></label>
+              <label class="et-field"><span>Own colour</span><select id="sh-colour" class="swatch"></select></label>
+            </div>
+            <div class="sh-row">
+              <canvas id="sh-art" class="sh-art" width="128" height="64" title="Click a pixel to change its colour"></canvas>
+              <p class="hint">The shot: 4 x 4 wide pixels. Click a pixel to step through its colours: none, sprite colour 1, its own colour, sprite colour 2. Each enemy type above sets how many shots beat it.</p>
+            </div>
+          </div>
+          <p class="hint" id="sh-off-hint">Off: fire (or up) jumps, and enemies can only be stomped.</p>
           <h2>Coins</h2>
           <div class="coin-row">
             <label for="coin-left">A collected coin leaves</label>
@@ -225,7 +242,7 @@
           <div id="sfx-cards" class="sfx-cards"></div>
           <p class="hint">One sound for each moment of the game, played on the C64's sound chip (the SID). Pick a sound,
             press &#9654; to hear it, and open Adjust to change it. The C64 plays one effect at a time: a more
-            important one (lower in this list) isn't cut off by a less important one.</p>
+            important one (lower in this list, but shooting is the least important) isn't cut off by a less important one.</p>
           <h2>Music</h2>
           <div class="music-buttons">
             <button id="mu-load" title="Use a tune saved as a .sid file (PSID) for $5900">Load a .sid…</button>

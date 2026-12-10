@@ -44,6 +44,11 @@ start:
         .byte 1, 2              ; songs: 1 in the level, 2 on the title screen
         .byte >80, 0            ; the high bytes of the map width and of the player start column
         .word 0                 ; no title picture
+.ifdef SHOOT
+        .word shots - start     ; shooting (build.ps1 -Shoot)
+.else
+        .word 0                 ; no shooting
+.endif
         .assert * - start = LF_HEADER_SIZE, error, "header size does not match the format"
 
 ; --- player physics (velocities in 1/256 pixel per frame) -----------------
@@ -544,6 +549,17 @@ sounds:
         SFX $20, $0a, $00, $1800,  -$60,  $80, 20,  8, $0800    ; hurt: a falling buzz
         SFX $10, $08, $a8, $22cf,  0,      $80, 30, 10, $1158     ; goal: C, then G
         SFX $10, $0a, $a9, $1800,  -$20,  $80, 60,  0, 0         ; game over: a long slow fall
+        SFX $40, $05, $00, $3400,  -$400, $40,  4,  0, 0         ; shoot: a short falling zap
+
+.ifdef SHOOT
+; --- shooting (build.ps1 -Shoot): 4 pixels a frame for 40 frames, 2 at once,
+; yellow; one hit for each enemy type but the hopper, which takes 3
+shots:
+        .byte 4 * 16, 40, 2, 7
+        .byte %00101000, %10101010, %10101010, %00101000   ; a ball
+        .byte 1, 3, 1, 1
+        .assert * - shots = SHT_SIZE, error, "shooting section size"
+.endif
 
 ; --- the map, packed by columns (build.ps1 makes it from map.s)
 level_map:

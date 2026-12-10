@@ -18,7 +18,9 @@ $prg = [IO.File]::ReadAllBytes((Join-Path $build 'engine.prg'))
 $lv = 2 + $lbl['level_file'] - 0x801
 $so = $lv + ($prg[$lv + 66] + 256 * $prg[$lv + 67])
 $count = $prg[$so]
-$names = 'jump', 'coin', 'stomp', 'hurt', 'goal', 'game over'
+$names = 'jump', 'coin', 'stomp', 'hurt', 'goal', 'game over', 'shooting'
+# sfx_req holds an effect's importance (sfx_pri in src\sfx.inc), not its number
+$pri = $prg[(2 + $lbl['sfx_pri'] - 0x801)..(2 + $lbl['sfx_pri'] - 0x801 + 7)]
 
 $wav = Join-Path $build 'sfx-test.wav'
 Remove-Item $wav -ErrorAction SilentlyContinue
@@ -32,7 +34,7 @@ try {
     for ($e = 0; $e -lt $count; $e++) {
         Start-Sleep -Milliseconds 1500
         $asked += ((Get-Date) - $t0).TotalSeconds
-        Set-Mem $vm $lbl['sfx_req'] ([byte[]]($e + 1))
+        Set-Mem $vm $lbl['sfx_req'] ([byte[]]($pri[$e]))
     }
     Start-Sleep -Milliseconds 2000
 } finally { Stop-ViceMon $vm }

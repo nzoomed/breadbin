@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; level_format.inc - layout of a level block (format version 6)
+; level_format.inc - layout of a level block (format version 7)
 ;
 ; A level is one block of bytes. The game file is the engine followed directly
 ; by a level block, so a new level never needs the engine to be rebuilt:
@@ -8,7 +8,7 @@
 ; of the block; all 16-bit values are little-endian. See docs/level-format.md.
 ; ---------------------------------------------------------------------------
 
-LF_VERSION      = 6
+LF_VERSION      = 7
 
 ; header
 LF_MAGIC        = 0     ; 3 bytes "LVL"
@@ -61,7 +61,9 @@ LF_MAP_WH       = 72    ; map width in tiles, high byte
 LF_START_XH     = 73    ; player start column, high byte
 ; version 6: a title picture
 LF_OFS_PICTURE  = 74    ; -> the title picture (PIC_* below), 0 = none: shown when the game loads
-LF_HEADER_SIZE  = 76
+; version 7: shooting
+LF_OFS_SHOTS    = 76    ; -> the shooting settings (SHT_* below), 0 = no shooting
+LF_HEADER_SIZE  = 78
 
 ; the title picture: a Koala picture (multicolour bitmap) without its load
 ; address, then the viewer that shows it. Only the game file's level holds
@@ -127,8 +129,18 @@ SFX_STOMP       = 2
 SFX_HURT        = 3
 SFX_GOAL        = 4
 SFX_OVER        = 5
-SFX_SHOOT       = 6     ; (the editor does not make it yet: played if the level has it)
-SFX_EVENTS      = 6
+SFX_SHOOT       = 6     ; (the least important: sfx_pri in sfx.inc)
+SFX_EVENTS      = 7
+
+; shooting (version 7): with it, fire shoots and up jumps (src/shots.inc)
+SHT_SPEED       = 0     ; pixels a frame x 16, 1-SHT_MAX_SPEED (on NTSC the engine takes 5/6)
+SHT_RANGE       = 1     ; frames (of 50 a second) a shot flies, 1-255
+SHT_COUNT       = 2     ; shots in the air at once, 1-3
+SHT_COLOUR      = 3     ; the shot's sprite colour (bit pair 10)
+SHT_ART         = 4     ; 4 bytes: 4 rows of 4 multicolour pixels (the top-left of its sprite)
+SHT_HITS        = 8     ; MAX_ETYPES bytes: hits each enemy type takes, 0 = can't be shot
+SHT_SIZE        = 8 + MAX_ETYPES
+SHT_MAX_SPEED   = 128   ; 8 pixels a frame: shots look for enemies every other frame
 
 ; animated characters: a count byte (0-MAX_ANIMS), then for each animation
 ; a 4-byte entry followed by its frames: NUM_FRAMES x NUM_CHARS x 8 bytes

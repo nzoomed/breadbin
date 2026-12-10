@@ -1,6 +1,6 @@
 # shoot.ps1 - the player's shots (src/shots.inc), run in VICE: a build with
-# shooting on (.\build.ps1 -Shoot, test settings: speed 4, range 40 frames, 2
-# shots at once, every enemy type beaten by 1 hit). Builds it, tests, and
+# shooting on (.\build.ps1 -Shoot: the test level's shooting section, speed 4,
+# range 40 frames, 2 shots at once, the hopper beaten by 3 hits, the others by 1). Builds it, tests, and
 # builds the normal engine again. A screenshot goes to build\shoot.png.
 param([int]$Port = 6517)
 $ErrorActionPreference = 'Stop'

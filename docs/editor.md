@@ -32,7 +32,7 @@ when they are missing. Rebuild after changing the engine so the editor uses the 
   **Open project** opens one. Browsers save into the Downloads folder.
 * **Play** (F9) builds the game and starts it in VICE on the level being edited, playing at once (no
   title screen), about 3.5 seconds later; pressing it again closes the old VICE window first. In a game
-  of several levels VICE gets a disk with all of them, so finishing the level goes on to the next. In the game: A / D run, W or Space jump, or a joystick in port 2. It needs the
+  of several levels VICE gets a disk with all of them, so finishing the level goes on to the next. In the game: A / D run, W or Space jump (with shooting on, Space shoots), or a joystick in port 2. It needs the
   editor started with `editor.bat`; opened from the folder, Play saves the game file instead.
 * **Export game.prg** makes a game file: drop it onto VICE to play, or share it. It starts on the title
   screen. In a game of several levels it holds only level 1 (the others load from a disk): export the disk.
@@ -155,14 +155,21 @@ per enemy type, and the squashed enemy shared by all types.
   way the engine moves the player, so you can see which gaps and ledges can be reached.
 * **Enemy types** (up to 4): behaviour (walk, hop, fly, chase), falls, turns at ledges, can be stomped,
   speed, own colour, points for a stomp. **Add** copies the last type; **Remove** also removes its
-  enemies from the map (after asking).
+  enemies from the map (after asking). With shooting on, each also gets **Shots to beat it** (0-9;
+  0: shots can't hurt it and stop at it), and the points are given for a shot as for a stomp.
+* **Shooting:** **The player can shoot** turns it on: fire (or space) shoots the way the player faces,
+  and the player jumps with up (or W) only. **Speed** (1/2 to 8 pixels a frame), **Range** (frames;
+  it says how far that is), **At once** (1-3 shots in the air), **Own colour**, and the shot itself:
+  4 x 4 wide pixels, each clicked through none, sprite colour 1, its own colour and sprite colour 2.
+  A hit enemy flashes white; the last hit squashes it, with the stomp sound and its points.
 * **Coins:** what a collected coin turns into (the top-left cell of a tile, usually the sky).
 * **Sound effects:** one for each moment of the game: jump, coin, stomp, losing a life, level complete,
-  game over. Pick one of three ready-made sounds for each (or none), press the play button to hear it,
+  game over, shooting. Pick one of three ready-made sounds for each (or none), press the play button to hear it,
   and open **Adjust** to change it: waveform, pitch and how it slides, how long the note is held, the
   envelope (attack, decay, sustain, release), pulse width, and a second note. Every change plays the
   sound. The editor's sound imitates the C64's; VICE (Play) gives the real thing. The engine plays one
-  effect at a time on the third SID voice; a more important one (later in the list) isn't cut off.
+  effect at a time on the third SID voice; a more important one (later in the list; shooting is the least
+  important, so it never holds off the stomp of the enemy it hits) isn't cut off.
 * **Music:** **Load .sid** imports a tune made with a music tracker (below). The editor runs it in its
   own 6502 emulator for 30 seconds of every song and says how much of each frame it takes (in raster
   lines), whether it stays in its memory and whether it uses the third voice. **Listen** plays it in
@@ -295,7 +302,7 @@ shooting keep fire for jumping.
    build (`build.ps1 -Shoot`); `tests\shoot.ps1`; measured - **done**
 3. Level format version 7 and the editor: shooting on or off, the shot's sprite, colour, speed (at
    most 8 pixels a frame: the shots look for enemies every other frame), range and how many at once;
-   for each enemy type, whether it can be shot and how many hits it takes; the shoot sound
+   for each enemy type, whether it can be shot and how many hits it takes; the shoot sound - **done**
 4. Tests, measurements on PAL and NTSC, docs and Help
 
 ## Test
@@ -314,7 +321,9 @@ operations (pixels, flip, move, clear, frames exported to the right place) and s
 jump simulation against a hand calculation, presets, warnings, adding and removing enemy types) and disk images
 (the game reads back from the image; a 100000-byte file across many tracks; names; 13 files) and games of
 several levels (add, duplicate, switch, save and open, level numbers, move, delete, a level file's load
-address; version 1, 2, 3 and 4 level blocks still read) and maps of other sizes (resizing at each
+address; version 1, 2, 3 and 4 level blocks still read) and shooting (the assembler's test level
+built with `-Shoot` reads and exports byte for byte, shooting switched on and off on the plain level,
+an older project gains the shooting sound, out-of-range settings are refused) and maps of other sizes (resizing at each
 side, enemies and the start moving with the map, packing by columns read back, the limits, a 1000-tile
 map, a map that packs to too much; a 50 x 14 map the engine must unpack cell for cell in VICE, and a
 300-tile level with 48 enemies in which VICE moves the player along: the map strips must hold the right

@@ -3,6 +3,10 @@
 #   .\tests\editor_roundtrip.ps1
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
+# the test level with shooting on (build.ps1 -Shoot), then the plain one
+& "$root\build.ps1" -Shoot
+if ($LASTEXITCODE) { exit 1 }
+$shootLevel = [IO.File]::ReadAllBytes("$root\build\level.bin")
 & "$root\build.ps1"
 if ($LASTEXITCODE) { exit 1 }
 
@@ -10,7 +14,8 @@ if ($LASTEXITCODE) { exit 1 }
 $game = [IO.File]::ReadAllBytes("$root\build\engine.prg")
 [IO.File]::WriteAllText("$root\build\test-game.js",
     "window.TEST_GAME_B64 = '" + [Convert]::ToBase64String($game) + "';`n" +
-    "window.TEST_SID_B64 = '" + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$root\build\test-tune.sid")) + "';`n")
+    "window.TEST_SID_B64 = '" + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$root\build\test-tune.sid")) + "';`n" +
+    "window.SHOOT_LEVEL_B64 = '" + [Convert]::ToBase64String($shootLevel) + "';`n")
 
 $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
           "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
@@ -135,8 +140,9 @@ if (-not ($lg.Success -and $lgm.Success -and $lgi.Success)) { 'FAIL the test pag
 [IO.File]::WriteAllBytes("$root\build\editor-long.prg", [Convert]::FromBase64String($lg.Groups[1].Value))
 # two level blocks like it for measure.ps1 -Level (the autopilot build plays
 # them): build\measure-long.bin (48 flyers spread out) and build\measure-crowd.bin
-# (16 of them on the right end's screen)
-foreach ($m in 'long', 'crowd') {
+# (16 of them on the right end's screen), and build\measure-crowdshoot.bin (the
+# crowd with shooting on)
+foreach ($m in 'long', 'crowd', 'crowdshoot') {
     $ll = [regex]::Match($dom, "<pre id=`"measure$m`">([A-Za-z0-9+/=]+)</pre>")
     if ($ll.Success) { [IO.File]::WriteAllBytes("$root\build\measure-$m.bin", [Convert]::FromBase64String($ll.Groups[1].Value)) }
     else { "FAIL the test page made no measure-$m level"; exit 1 }

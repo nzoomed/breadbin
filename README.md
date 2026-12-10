@@ -33,9 +33,10 @@ see [docs/editor.md](docs/editor.md)).
    under the KERNAL ROM at `$F6BB`, copied there when the game starts, so every level has 2.3 KB more
    room (the test level: 4,366 bytes after the engine instead of 2,041). Step 2 done: shots in the
    engine (`src/shots.inc`: fire shoots, up jumps; walls, range, hits, a white flash, several hits per
-   enemy type; up to 20 sprites a frame), on only in a test build (`build.ps1 -Shoot`) until step 3
-   puts the settings in the level block; the engine grew by 833 bytes (3,533 left after it for the
-   test level)
+   enemy type; up to 20 sprites a frame); the engine grew by 833 bytes. Step 3 done: level format
+   version 7 holds the shooting settings (speed, range, shots at once, colour, the shot's 4 x 4 pixels,
+   hits for each enemy type) and a seventh sound, the least important; the editor sets them all in
+   Settings, and `build.ps1 -Shoot` builds the test level with them
 
 ## Build and run
 
@@ -43,7 +44,7 @@ see [docs/editor.md](docs/editor.md)).
 .\build.ps1 -Run          # build and start in VICE
 .\build.ps1 -Debug -Run   # border colours show CPU time: red = colour RAM, green = screen prep, blue = logic
 .\build.ps1 -Auto -Run    # the player follows a scripted test run instead of the joystick
-.\build.ps1 -Shoot -Run   # shooting on (fire shoots, up jumps), with fixed test settings for now
+.\build.ps1 -Shoot -Run   # the test level with shooting on (fire shoots, up jumps)
 .\build.ps1 -Level test   # build with levels\<name>\level.s (default: test)
 .\build.ps1 -LevelBin build\measure-long.bin   # build with a level block the editor made
 .\editor.bat              # start the level editor (with playing in VICE)
@@ -220,15 +221,15 @@ there. The same level without enemies, and with 16 of the flyers on the right en
   their move in a frame that will probably take a step, so colour RAM keeps its time after the logic:
   that costs NTSC about 10% more missed frames spread out, and saves three in four late colour rows
   crowded (209 without it, 50 with it).
-* Shooting (phase 9 step 2; `measure.ps1 -Shoot`: the autopilot fires 8 frames in 16, so 2 shots are
-  nearly always in the air), 60 s each:
+* Shooting (phase 9; `measure.ps1 -Shoot` for the test level, `-Level build\measure-crowdshoot.bin`
+  for the crowd: the autopilot fires 8 frames in 16, so 2 shots are nearly always in the air), 60 s each:
 
   | | PAL | NTSC |
   |---|---|---|
-  | Test level, no shooting: missed frames | **1** of 29,103 | **13** of 33,293 |
-  | Test level, shooting: missed frames | **19** of 29,168 (0.07%) | **249** of 33,823 (0.7%) |
-  | 16 on one screen, no shooting | **2,528** of 26,060 (10%) | **4,258** of 28,576 (15%) |
-  | 16 on one screen, shooting | **2,374** of 26,313 (9%) | **3,536** of 29,602 (12%) |
+  | Test level, no shooting: missed frames | **2** of 29,013 | **14** of 33,498 |
+  | Test level, shooting: missed frames | **20** of 29,121 (0.07%) | **261** of 33,144 (0.8%) |
+  | 16 on one screen, no shooting | **2,519** of 26,060 (10%) | **4,236** of 28,513 (15%) |
+  | 16 on one screen, shooting | **2,352** of 26,090 (9%) | **3,613** of 29,885 (12%) |
 
   A shot costs about 300 cycles a frame (moving, its cell, the screen edges) and, every other frame,
   about 30 more per enemy on the screen; drawing it adds one more sprite to sort. Crowded, the shots

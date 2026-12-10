@@ -10,8 +10,8 @@
 ; sfx_play (game logic) asks for an effect; sfx_update (the main loop, once a
 ; frame, straight after the music: music.inc) plays it, writing all of voice
 ; 3 each frame, so it wins over a tune that uses voice 3 too. One effect plays at a time: a new one replaces the
-; one playing unless that one is more important (a higher SFX_* number) and
-; still held. Starting takes one frame of silence first, with the envelope
+; one playing unless that one is more important (sfx_pri: a higher SFX_*
+; number, but the shot is the least important) and still held. Starting takes one frame of silence first, with the envelope
 ; at zero (a "hard restart"), so every effect starts with its full attack.
 ; ---------------------------------------------------------------------------
 
@@ -20,8 +20,8 @@ SFX_V           = $d400 + 14    ; voice 3
 .pushseg
 .segment "BSS"
 sfx_data:   .res 1 + SFX_MAX * SF_SIZE   ; the level's count byte and effects
-sfx_req:    .res 1              ; asked for: event + 1 (0 = nothing)    (main loop)
-sfx_busy:   .res 1              ; held: event + 1 (0 = may be replaced) (IRQ)
+sfx_req:    .res 1              ; asked for: its importance, sfx_pri (0 = nothing) (main loop)
+sfx_busy:   .res 1              ; held: its importance (0 = may be replaced) (IRQ)
 sfx_act:    .res 1              ; an effect is sounding (its pitch still moves)
 sfx_ofs:    .res 1              ; its offset in sfx_data
 sfx_t:      .res 1              ; frames since it started ($ff: starts next frame)
@@ -71,7 +71,8 @@ sfx_play:
         cmp sfx_count
         bcs @no                 ; the level has no effect for it
         tax
-        inx                     ; event + 1
+        lda sfx_pri,x           ; its importance, 1-SFX_MAX
+        tax
         cpx sfx_busy
         bcc @no                 ; something more important is held
         cpx sfx_req
@@ -221,7 +222,14 @@ sfx_update:
 :       sta SFX_V + 4
         rts
 
-sfx_ofstab:
-.repeat SFX_MAX, i
+; each event's importance (sfx_req, sfx_busy): its number + 1, but the shot
+; (frequent) is the least important, so it never holds off the stomp of the
+; enemy it hits
+sfx_pri:    .byte 2, 3, 4, 5, 6, 7, 1, 8
+; and, by importance - 1, where that event's effect is
+sfx_ofstab: .byte SFX_SHOOT * SF_SIZE
+.repeat 6, i
         .byte i * SF_SIZE
 .endrepeat
+        .byte 7 * SF_SIZE
+.assert SFX_MAX = 8 .and SFX_SHOOT = 6, error, "sfx_pri and sfx_ofstab need updating"

@@ -4,7 +4,7 @@
 #   .\build.ps1 -Auto    camera follows a test path instead of the joystick
 #   .\build.ps1 -Run     build, then start it in VICE
 #   .\build.ps1 -Level x build with the level in levels\x\level.s (default: test)
-#   .\build.ps1 -Shoot  shooting on, with fixed test settings (until the level block holds them)
+#   .\build.ps1 -Shoot  the test level with shooting on (levels\test\level.s: SHOOT)
 #   .\build.ps1 -LevelBin f   build with a level block the editor made (file f) instead
 # The engine and the level are built separately; the level block is appended
 # to the engine (the engine reads it from its own end, label level_data).
@@ -28,7 +28,8 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $defs = @()
 if ($Debug) { $defs += @('-D', 'DEBUG') }
 if ($Auto)  { $defs += @('-D', 'AUTOPILOT') }
-if ($Shoot) { $defs += @('-D', 'SHOOT_TEST') }   # shooting on, with test settings (shots.inc)
+$ldefs = @()
+if ($Shoot) { $ldefs += @('-D', 'SHOOT') }   # the test level with its shooting settings
 
 & $ca65 -g @defs -I (Join-Path $root 'src') -o "$out\main.o"  (Join-Path $root 'src\main.s')
 if ($LASTEXITCODE) { exit 1 }
@@ -83,7 +84,7 @@ if (Test-Path $mapSrc) {
 
 # The level: a separate block, appended to the engine (the engine reads it
 # from its own end, label level_data).
-& $ca65 -I (Join-Path $root 'src') --bin-include-dir $out -o "$out\level.o" (Join-Path $root "levels\$Level\level.s")
+& $ca65 @ldefs -I (Join-Path $root 'src') --bin-include-dir $out -o "$out\level.o" (Join-Path $root "levels\$Level\level.s")
 if ($LASTEXITCODE) { exit 1 }
 & $ld65 -C (Join-Path $root 'levels\level.cfg') -o "$out\level.bin" "$out\level.o"
 if ($LASTEXITCODE) { exit 1 }
@@ -147,7 +148,7 @@ if (-not $Debug -and -not $Auto) {
     [IO.File]::WriteAllText("$gen\picview.js",
         "// Made by build.ps1: the title picture's viewer, put after the picture (src\picview.s)`nwindow.PICVIEW_B64 = '" +
         [Convert]::ToBase64String([IO.File]::ReadAllBytes("$out\picview.bin")) + "';`n", $utf8)
-    if ($Level -eq 'test' -and -not $LevelBin) {
+    if ($Level -eq 'test' -and -not $LevelBin -and -not $Shoot) {
         [IO.File]::WriteAllText("$gen\example.js",
             "// Made by build.ps1: the test level block (levels\test\level.s)`nwindow.EXAMPLE_LEVEL_B64 = '" + [Convert]::ToBase64String($lvl) + "';`n", $utf8)
     }

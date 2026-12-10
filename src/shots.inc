@@ -12,8 +12,8 @@
 ; (its sound and score). The shot's art is the top-left SH_W x SH_H pixels of
 ; its sprite (SPR_SHOT).
 ;
-; The settings come from shots_init. Until the level block holds them, the
-; engine shoots only when built with SHOOT_TEST (.\build.ps1 -Shoot).
+; The settings come from the level block (LF_OFS_SHOTS: shots_init); a level
+; without them has no shooting.
 ; ---------------------------------------------------------------------------
 
 .pushseg
@@ -44,64 +44,91 @@ sh_ay:    .res 2
 et_hits:  .res MAX_ETYPES ; hits an enemy type takes (0: it can't be shot)
 .popseg
 
-; At the start of a level (setup, after level_init): the settings.
+; At the start of a level (setup, after level_init): the settings from the
+; level block (LF_OFS_SHOTS, SHT_* in level_format.inc). Setup only, but in the
+; low code: HICODE is full (it calls muldiv there, as $01 = $35 in setup).
 shots_init:
         lda #$11                ; without shooting, fire jumps too
         sta sh_jmask
-.ifdef SHOOT_TEST
-        lda #1
+        lda #0
         sta sh_on
-        lda #2
-        sta sh_n
-        lda #40
+        lda level_data + LF_OFS_SHOTS
+        ora level_data + LF_OFS_SHOTS + 1
+        bne :+
+        rts
+:       LV_PTR LF_OFS_SHOTS, lv_src
+        ldy #SHT_COUNT          ; 1 - SH_MAX at once
+        lda (lv_src),y
+        beq @n
+        cmp #SH_MAX + 1
+        bcc :+
+@n:     lda #SH_MAX
+:       sta sh_n
+        ldy #SHT_RANGE
+        lda (lv_src),y
         sta sh_range
-        lda #7                  ; yellow
+        ldy #SHT_COLOUR
+        lda (lv_src),y
         sta sh_col
         ldx #MAX_ETYPES - 1
-        lda #1
-:       sta et_hits,x
+        ldy #SHT_HITS + MAX_ETYPES - 1
+:       lda (lv_src),y
+        sta et_hits,x
+        dey
         dex
         bpl :-
-        lda #3                  ; the second type takes 3 hits
-        sta et_hits + 1
-        lda #4                  ; pixels a frame
-.else
-        rts
-.endif
-        sta sh_vh               ; A: the speed in pixels a frame
+        ldx #63                 ; the sprite: its 4 rows top-left, the rest clear
         lda #0
-        sta sh_vl
-        lda ntsc
-        beq @art
-        lda sh_vh               ; NTSC: 5/6 of it, speed * 5 * 256 / 6
-        sta sh_t
-        asl a
-        asl a
-        clc
-        adc sh_t
-        ldx #0
-:       cmp #6
-        bcc :+
-        sbc #6
-        inx
-        bne :-
-:       stx sh_vh
-        tax
-        lda @sixths,x
-        sta sh_vl
-@art:   lda #$01                ; jump with up only
-        sta sh_jmask
-        ldx #63                 ; the shot's sprite
-:       lda sh_art,x
-        sta SPR_SHOT,x
+:       sta SPR_SHOT,x
         dex
         bpl :-
+        ldy #SHT_ART
+        ldx #0
+:       lda (lv_src),y
+        sta SPR_SHOT,x
+        iny
+        inx
+        inx
+        inx
+        cpx #12
+        bne :-
+        ldy #SHT_SPEED          ; speed x 16 (at most SHT_MAX_SPEED) -> 8.8
+        lda (lv_src),y
+        bne :+
+        lda #16
+:       cmp #SHT_MAX_SPEED + 1
+        bcc :+
+        lda #SHT_MAX_SPEED
+:       tax                     ; x 16: high byte speed / 16, low (speed x 16) & $ff
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta z:md_v + 1
+        txa
+        asl a
+        asl a
+        asl a
+        asl a
+        sta z:md_v
+        lda ntsc
+        beq @pal
+        lda #5                  ; NTSC (60 frames a second): x 5/6
+        ldy #6
+        jsr md_set
+        jsr muldiv
+        lda z:md_p
+        sta z:md_v
+        lda z:md_p + 1
+        sta z:md_v + 1
+@pal:   lda z:md_v
+        sta sh_vl
+        lda z:md_v + 1
+        sta sh_vh
+        lda #1
+        sta sh_on
+        sta sh_jmask            ; jump with up only ($01)
         rts
-@sixths: .byte 0, 43, 85, 128, 171, 213
-
-; The default shot: a ball, 4 multicolour pixels (8 x 4), in the sprite colour
-sh_art: .byte $28, 0, 0, $aa, 0, 0, $aa, 0, 0, $28, 0, 0
-        .res 64 - 12, 0
 
 ; ---------------------------------------------------------------------------
 ; Every frame while playing (game_logic, after player_update): fire, then move

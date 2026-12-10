@@ -61,6 +61,84 @@ var SettingsEditor = (function () {
         };
         wireMusic();
         wirePicture();
+        wireShooting();
+    }
+
+    // ---- shooting ------------------------------------------------------------------
+    function wireShooting() {
+        $('sh-on').onchange = function () {
+            var on = $('sh-on').checked;
+            commit(on ? 'Turn shooting on' : 'Turn shooting off', function () { p.shooting.on = on; }, 'settings');
+        };
+        ['speed', 'range'].forEach(function (k) {
+            var inp = $('sh-' + k);
+            inp.oninput = function () {
+                var s = JSON.parse(JSON.stringify(p.shooting));
+                s[k] = +inp.value;
+                showShotWords(s);
+            };
+            inp.onchange = function () {
+                var v = +inp.value;
+                commit('Change the shot ' + k, function () { p.shooting[k] = v; }, 'settings');
+            };
+        });
+        $('sh-count').onchange = function () {
+            var v = +$('sh-count').value;
+            commit('Change how many shots at once', function () { p.shooting.count = v; }, 'settings');
+        };
+        var col = $('sh-colour');
+        C64.names.forEach(function (nm, i) {
+            var o = document.createElement('option');
+            o.value = i; o.textContent = i + '  ' + nm;
+            col.appendChild(o);
+        });
+        col.onchange = function () {
+            var v = +col.value;
+            commit('Change the shot colour', function () { p.shooting.colour = v; }, 'settings');
+        };
+        $('sh-art').onclick = function (ev) {
+            var c = $('sh-art'), r = c.getBoundingClientRect();
+            var x = Math.min(3, Math.floor((ev.clientX - r.left) / r.width * 4));
+            var y = Math.min(3, Math.floor((ev.clientY - r.top) / r.height * 4));
+            commit('Draw the shot', function () {
+                SettingsOps.setShotPixel(p.shooting, x, y, (SettingsOps.shotPixel(p.shooting, x, y) + 1) & 3);
+            }, 'settings');
+        };
+    }
+    function showShotWords(s) {
+        var d = SettingsOps.describeShot(s);
+        $('sh-speed-v').textContent = s.speed / 16;
+        $('sh-speed-d').textContent = d.speed;
+        $('sh-range-v').textContent = s.range;
+        $('sh-range-d').textContent = d.range;
+    }
+    function showShooting() {
+        var s = p.shooting;
+        $('sh-on').checked = s.on;
+        $('sh-box').hidden = !s.on;
+        $('sh-off-hint').hidden = s.on;
+        ['speed', 'range'].forEach(function (k) { if (document.activeElement !== $('sh-' + k)) $('sh-' + k).value = s[k]; });
+        showShotWords(s);
+        $('sh-count').value = s.count;
+        var col = $('sh-colour');
+        col.value = s.colour;
+        col.style.backgroundImage = 'linear-gradient(' + C64.css(s.colour) + ',' + C64.css(s.colour) + ')';
+        // the shot, its wide pixels over the sky, with a grid
+        var c = $('sh-art'), ctx = c.getContext('2d'), W = c.width / 4, H = c.height / 4;
+        var cols = [p.colours.background, p.colours.spriteMc1, s.colour, p.colours.spriteMc2];
+        for (var y = 0; y < 4; y++)
+            for (var x = 0; x < 4; x++) {
+                ctx.fillStyle = C64.css(cols[SettingsOps.shotPixel(s, x, y)]);
+                ctx.fillRect(x * W, y * H, W, H);
+            }
+        ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (var i = 1; i < 4; i++) {
+            ctx.moveTo(i * W + 0.5, 0); ctx.lineTo(i * W + 0.5, c.height);
+            ctx.moveTo(0, i * H + 0.5); ctx.lineTo(c.width, i * H + 0.5);
+        }
+        ctx.stroke();
     }
 
     function load(project) { p = project; refresh(); }
@@ -227,7 +305,19 @@ var SettingsEditor = (function () {
                 var v = Math.max(0, Math.min(99, Math.round(+pts.value) || 0));
                 commit('Change enemy points', function () { et.score = v; }, 'settings');
             };
-            field('Points for a stomp', pts);
+            field(p.shooting.on ? 'Points' : 'Points for a stomp', pts);
+
+            if (p.shooting.on) {
+                var hits = document.createElement('input');
+                hits.type = 'number'; hits.min = 0; hits.max = LF.SHOT_MAX_HITS; hits.value = et.hits;
+                hits.onchange = function () {
+                    var v = Math.max(0, Math.min(LF.SHOT_MAX_HITS, Math.round(+hits.value) || 0));
+                    commit('Change the hits an enemy takes', function () { et.hits = v; }, 'settings');
+                };
+                field('Shots to beat it', hits, et.hits ? (et.hits === 1 ? 'One shot beats it.' :
+                    'It flashes white at each hit; the ' + ['', '', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'][et.hits] + ' beats it.') :
+                    '0: shots can’t hurt it; they stop at it.');
+            }
             box.appendChild(card);
         });
         $('et-add').disabled = p.enemyTypes.length >= LF.MAX_ETYPES;
@@ -508,6 +598,7 @@ var SettingsEditor = (function () {
         if (!p || !visible()) return;
         showPhysics(p.physics);
         showEnemies();
+        showShooting();
         showCoins();
         showSounds();
         showMusic();

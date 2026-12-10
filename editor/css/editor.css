@@ -232,3 +232,7 @@ footer.ok { color: #8bd49b; }
 .help-body .err { color: #ff8a80; }
 .help-body .warn { color: #ffd180; }
 #btn-help { font-weight: 600; }
+.sh-row { display: flex; gap: 12px; align-items: flex-start; margin-top: 8px; }
+.sh-row .et-field { flex: 1; }
+.sh-row .hint { margin: 0; flex: 1; }
+.sh-art { width: 128px; height: 64px; flex: none; cursor: pointer; image-rendering: pixelated; border: 1px solid #45474e; }
