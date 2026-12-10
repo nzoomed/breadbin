@@ -303,7 +303,8 @@ shooting keep fire for jumping.
 3. Level format version 7 and the editor: shooting on or off, the shot's sprite, colour, speed (at
    most 8 pixels a frame: the shots look for enemies every other frame), range and how many at once;
    for each enemy type, whether it can be shot and how many hits it takes; the shoot sound - **done**
-4. Tests, measurements on PAL and NTSC, docs and Help
+4. Tests, measurements on PAL and NTSC, docs and Help: `tests\shoot.ps1` also checks the NTSC speed
+   (5/6) and a level made by the editor with shooting on; the numbers are in the README - **done**
 
 ## Test
 

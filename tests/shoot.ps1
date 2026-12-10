@@ -46,6 +46,8 @@ $vm = Start-ViceMon "-autostartprgmode 1 -autostart `"$build\engine.prg`"" $Port
 try {
     Check 'the title shows' (Wait-Mem $vm $lbl['gstate'] 1 30)
     Check 'fire jumps no more: only up (sh_jmask 1)' ((Get-B $vm 'sh_jmask') -eq 1)
+    Check ('the level''s settings: 4 pixels a frame ($0400: ${0:x4}), range 40, 2 at once, yellow' -f (Get-W $vm 'sh_vl')) (
+        (Get-W $vm 'sh_vl') -eq 0x400 -and (Get-B $vm 'sh_range') -eq 40 -and (Get-B $vm 'sh_n') -eq 2 -and (Get-B $vm 'sh_col') -eq 7)
     Step $vm 16
     Step $vm 16
     Check 'fire starts the game' ((Get-B $vm 'gstate') -eq 0)
@@ -137,6 +139,54 @@ try {
     Check 'a type that cannot be shot stops the shot and stays' ((Get-Shots $vm) -eq 0 -and (Get-B $vm 'e_state' 2) -eq 1 -and (Get-B $vm 'e_hits' 2) -eq 0)
     Resume-Vice $vm
 } finally { Stop-ViceMon $vm }
+
+# NTSC (60 frames a second): 5/6 of the speed, 4 x 256 x 5 / 6 = 853 ($0355);
+# a shot then flies 10 pixels in 3 frames, as on PAL 4 x 2.5 frames
+$vm = Start-ViceMon "-ntsc -autostartprgmode 1 -autostart `"$build\engine.prg`"" $Port
+try {
+    Check 'NTSC: the title shows' (Wait-Mem $vm $lbl['gstate'] 1 30)
+    Check ('NTSC: the machine is told apart (ntsc {0})' -f (Get-B $vm 'ntsc')) ((Get-B $vm 'ntsc') -ne 0)
+    Check ('NTSC: 5/6 of the speed ($0355: ${0:x4})' -f (Get-W $vm 'sh_vl')) ((Get-W $vm 'sh_vl') -eq 0x355)
+    Step $vm 16
+    Step $vm 16
+    Clear-Enemies $vm
+    for ($i = 0; $i -lt 60; $i++) { Step $vm 16 }
+    Step $vm 0
+    Step $vm 16
+    Step $vm 16
+    $x0 = Get-ShotX $vm 0
+    for ($i = 0; $i -lt 3; $i++) { Step $vm 16 }
+    $x1 = Get-ShotX $vm 0
+    Check "NTSC: a shot flies 10 pixels in 3 frames ($x0 -> $x1)" ((Get-Shots $vm) -ge 1 -and $x1 - $x0 -ge 9 -and $x1 - $x0 -le 10)
+    Resume-Vice $vm
+} finally { Stop-ViceMon $vm }
+
+# A level made by the editor with shooting on (tests\editor_roundtrip.ps1 writes
+# it: the crowded long level, the -Shoot settings, one hit for every type). It
+# starts playing at once; a press shoots with the editor's ball.
+$made = Join-Path $build 'measure-crowdshoot.bin'
+if (-not (Test-Path $made)) {
+    "  FAIL  no $made (run tests\editor_roundtrip.ps1 first)"; $fail++
+} else {
+    & "$root\build.ps1" -LevelBin $made | Out-Null
+    if ($LASTEXITCODE) { 'the build with the editor''s level failed'; exit 1 }
+    $vm = Start-ViceMon "-autostartprgmode 1 -autostart `"$build\engine.prg`"" $Port
+    try {
+        Check 'editor level: set up, shooting on, playing at once' ((Wait-Mem $vm $lbl['sh_on'] 1 30) -and (Get-B $vm 'gstate') -eq 0)
+        Check ('editor level: shooting on with its settings ({0} {1:x4} {2} {3} {4}; hits {5})' -f (Get-B $vm 'sh_on'), (Get-W $vm 'sh_vl'),
+                (Get-B $vm 'sh_range'), (Get-B $vm 'sh_n'), (Get-B $vm 'sh_col'), ((0..3 | ForEach-Object { Get-B $vm 'et_hits' $_ }) -join ',')) (
+            (Get-B $vm 'sh_on') -eq 1 -and (Get-W $vm 'sh_vl') -eq 0x400 -and (Get-B $vm 'sh_range') -eq 40 -and
+            (Get-B $vm 'sh_n') -eq 2 -and (Get-B $vm 'sh_col') -eq 7 -and (Get-B $vm 'sh_jmask') -eq 1)
+        $art = Get-Mem $vm 0x53c0 12 -Hold                     # SPR_SHOT (src\engine.inc)
+        Check ('editor level: the shot''s picture ({0})' -f (($art | ForEach-Object { '{0:x2}' -f $_ }) -join ' ')) (
+            ($art -join ',') -eq '40,0,0,170,0,0,170,0,0,40,0,0')
+        for ($i = 0; $i -lt 5; $i++) { Step $vm 0 }
+        Step $vm 16
+        Step $vm 16
+        Check 'editor level: a press shoots' ((Get-Shots $vm) -eq 1)
+        Resume-Vice $vm
+    } finally { Stop-ViceMon $vm }
+}
 
 & "$root\build.ps1" | Out-Null
 if ($fail) { "$fail check(s) failed"; exit 1 }

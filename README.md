@@ -29,14 +29,15 @@ see [docs/editor.md](docs/editor.md)).
 8. **Title picture** - done: a full-screen multicolour picture shown when the game loads, with the
    title song; a Koala picture used as it is, or a PNG, JPEG or GIF converted in the editor (optionally
    dithered)
-9. **Shooting** - in progress. Step 1 done: the code that only sets a level up (2.3 KB) now runs
+9. **Shooting** - done. Step 1: the code that only sets a level up (2.3 KB) now runs
    under the KERNAL ROM at `$F6BB`, copied there when the game starts, so every level has 2.3 KB more
-   room (the test level: 4,366 bytes after the engine instead of 2,041). Step 2 done: shots in the
+   room (the test level: 4,366 bytes after the engine instead of 2,041). Step 2: shots in the
    engine (`src/shots.inc`: fire shoots, up jumps; walls, range, hits, a white flash, several hits per
-   enemy type; up to 20 sprites a frame); the engine grew by 833 bytes. Step 3 done: level format
+   enemy type; up to 20 sprites a frame); the engine grew by 833 bytes. Step 3: level format
    version 7 holds the shooting settings (speed, range, shots at once, colour, the shot's 4 x 4 pixels,
    hits for each enemy type) and a seventh sound, the least important; the editor sets them all in
-   Settings, and `build.ps1 -Shoot` builds the test level with them
+   Settings, and `build.ps1 -Shoot` builds the test level with them. Step 4: `tests\shoot.ps1` also
+   checks the NTSC speed and a shooting level made by the editor; measured on PAL and NTSC (below)
 
 ## Build and run
 
@@ -54,7 +55,7 @@ see [docs/editor.md](docs/editor.md)).
 .\tests\cartridge.ps1     # the same on an EasyFlash cartridge (after editor_roundtrip.ps1)
 .\tests\sfx.ps1           # the sound effects, recorded from VICE: each heard, at its pitch
 .\tests\music.ps1         # the music, recorded from VICE: the title's chords, the game's first notes
-.\tests\shoot.ps1         # the shots, frame by frame in VICE: firing, speed, walls, range, hits (builds -Shoot)
+.\tests\shoot.ps1         # the shots, frame by frame in VICE: firing, speed, walls, range, hits, NTSC, an editor-made level (after editor_roundtrip.ps1)
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC; -Level build\measure-long.bin: a long level; -Shoot: shooting on)
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work (-Ntsc too)
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
