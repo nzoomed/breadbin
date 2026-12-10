@@ -236,6 +236,51 @@ try {
 if ($ok -and $script:longNotes.Count -eq 4) { "PASS a long map (300 tiles) is unpacked around the camera as it moves, and a coin stays taken, and the game runs on with the player in column 255: $($script:longNotes -join '; '); enemies in slots: $($script:enemyNotes -join ', ') (build\editor-long.prg)" }
 else { "FAIL a long map (game running in column 255: $runs): $($script:longNotes -join '; '); enemies: $($script:enemyNotes -join ', '), $cn coins remembered"; exit 1 }
 
+# The title picture (made by the editor's code): the game file, packed and on a
+# cartridge, must show it when it loads (the bitmap and screen in VIC bank 3,
+# the title song playing), and fire must go on to the title with the song still on.
+$pg = [regex]::Match($dom, '<pre id="picgame">([A-Za-z0-9+/=]+)</pre>')
+$pp = [regex]::Match($dom, '<pre id="picpacked">([A-Za-z0-9+/=]+)</pre>')
+$pc = [regex]::Match($dom, '<pre id="piccrt">([A-Za-z0-9+/=]+)</pre>')
+$pw = [regex]::Match($dom, '<pre id="picture">([A-Za-z0-9+/=]+)</pre>')
+if (-not ($pg.Success -and $pp.Success -and $pc.Success -and $pw.Success)) { 'FAIL the test page made no game with a title picture'; exit 1 }
+[IO.File]::WriteAllBytes("$root\build\editor-picture.prg", [Convert]::FromBase64String($pg.Groups[1].Value))
+[IO.File]::WriteAllBytes("$root\build\editor-picture-packed.prg", [Convert]::FromBase64String($pp.Groups[1].Value))
+[IO.File]::WriteAllBytes("$root\build\editor-picture.crt", [Convert]::FromBase64String($pc.Groups[1].Value))
+$pic = [Convert]::FromBase64String($pw.Groups[1].Value)
+$pv = @{}                                                         # the viewer's labels (src\picview.s)
+foreach ($l in Get-Content "$root\build\picview.lbl") { $q = $l.Split(' '); if ($q.Count -ge 3) { $pv[$q[2].TrimStart('.')] = [Convert]::ToInt32($q[1], 16) } }
+$picNotes = @()
+foreach ($run in @(@('the game file', "-autostartprgmode 1 -autostart `"$root\build\editor-picture.prg`""),
+                   @('packed', "-autostartprgmode 1 -autostart `"$root\build\editor-picture-packed.prg`""),
+                   @('on a cartridge', "-cartcrt `"$root\build\editor-picture.crt`""))) {
+    $vm = Start-ViceMon $run[1] 6513
+    try {
+        if (-not (Stop-At $vm $pv['pv_fire'] 60)) { "FAIL $($run[0]): the title picture never showed"; exit 1 }
+        $bm = Get-Mem $vm 0xe000 8000 -Hold; $sc = Get-Mem $vm 0xc000 1000 -Hold
+        $cr = Get-Mem $vm 0xd800 1000 -Hold; $vic = Get-Mem $vm 0xd011 8 -Hold; $bank = (Get-Mem $vm 0xdd00 1 -Hold)[0] -band 3
+        $on = (Get-Mem $vm 0x7e0e 1 -Hold)[0]; $bgc = (Get-Mem $vm 0xd021 1 -Hold)[0] -band 15
+        $crOk = $true; for ($i = 0; $i -lt 1000; $i++) { if (($cr[$i] -band 15) -ne $pic[9000 + $i]) { $crOk = $false; break } }
+        $shown = [Convert]::ToBase64String($bm) -eq [Convert]::ToBase64String([byte[]]$pic[0..7999]) -and
+            [Convert]::ToBase64String($sc) -eq [Convert]::ToBase64String([byte[]]$pic[8000..8999]) -and $crOk -and
+            ($vic[0] -band 0x7f) -eq 0x3b -and ($vic[5] -band 0x10) -and ($vic[7] -band 0xfe) -eq 0x08 -and $bank -eq 0 -and $bgc -eq $pic[10000]
+        if (-not $shown) { "FAIL $($run[0]): the title picture is not shown as it should be (d011 $($vic[0]), d016 $($vic[5]), d018 $($vic[7]), bank bits $bank)"; exit 1 }
+        if (-not $on) { "FAIL $($run[0]): the title song does not play with the picture"; exit 1 }
+        Resume-Vice $vm
+        if ($run[0] -eq 'the game file') { Start-Sleep -Milliseconds 500; Save-Shot $vm "$root\build\editor-picture.png" }
+        Send-Input $vm $pv['pv_fire'] $pv['in'] 0
+        Send-Input $vm $pv['pv_fire'] $pv['in'] 0x10
+        Resume-Vice $vm
+        if (-not (Wait-Mem $vm $lbl['gstate'] 1 10)) { "FAIL $($run[0]): fire on the picture does not go on to the title"; exit 1 }
+        Start-Sleep -Milliseconds 500
+        $on = (Get-Mem $vm $lbl['m_on'] 1)[0]
+        if (-not $on) { "FAIL $($run[0]): the song stops when the title comes"; exit 1 }
+        if ($run[0] -eq 'the game file') { Save-Shot $vm "$root\build\editor-picture-title.png" }
+        $picNotes += $run[0]
+    } finally { Stop-ViceMon $vm }
+}
+"PASS a title picture shows when the game loads, with the title song, and fire goes on to the title: $($picNotes -join ', ') (build\editor-picture.prg, screenshots build\editor-picture.png and editor-picture-title.png)"
+
 # The packed game: stop VICE where the 6502 unpacker has finished (label done),
 # save the memory it unpacked to, and compare it with the game itself.
 $pk = [regex]::Match($dom, '<pre id="packed">([A-Za-z0-9+/=]+)</pre>')

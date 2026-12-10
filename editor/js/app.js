@@ -127,6 +127,7 @@ var Editor = (function () {
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
+    E.download = download;
 
     function fileBase() {
         return (E.project.name || 'game').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') || 'game';
@@ -390,7 +391,7 @@ var Editor = (function () {
         list.innerHTML = '';
         var bar = $('gauge-bar'), text = $('gauge-text');
         var lv = null;
-        if (!res.errors.length) lv = LevelIO.exportLevel(p, { music: false });     // (the tune goes elsewhere)
+        if (!res.errors.length) lv = LevelIO.exportLevel(p, { music: false, picture: false });     // (the tune and picture go elsewhere)
         if (engine && lv !== null) {
             // the bar: whichever is fuller, the room after the engine or the map's room
             var f = LevelIO.fit(engine, lv), used = Math.max(f.before / f.room, f.map / f.mapMax);

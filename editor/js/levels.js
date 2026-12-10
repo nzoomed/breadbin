@@ -22,6 +22,7 @@ var Levels = (function () {
         delete p.levelName;
         if (!Array.isArray(p.sounds)) p.sounds = SoundOps.defaults();   // (projects from before sound effects)
         if (p.music === undefined) p.music = null;          // (projects from before music)
+        if (p.picture === undefined) p.picture = null;      // (projects from before title pictures)
         if (!(p.titleSong >= 0)) p.titleSong = 0;
         if (!(p.level >= 0 && p.level < p.levels.length)) p.level = 0;
         var L = p.levels[p.level];
@@ -122,8 +123,9 @@ var Levels = (function () {
     }
 
     // The level blocks of the whole game, in order (each checked), as the disk's level files: without the tune
+    // and the title picture
     function exportAll(p) {
-        return p.levels.map(function (L, i) { return LevelIO.exportLevel(view(p, i), { music: false }); });
+        return p.levels.map(function (L, i) { return LevelIO.exportLevel(view(p, i), { music: false, picture: false }); });
     }
 
     return {

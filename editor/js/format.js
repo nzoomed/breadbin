@@ -1,11 +1,11 @@
-// format.js - the level block layout (format version 5).
+// format.js - the level block layout (format version 6).
 // Mirrors src/level_format.inc; docs/level-format.md describes it.
 var LF = {
-    VERSION: 5,
-    HEADER_SIZE: 74,
+    VERSION: 6,
+    HEADER_SIZE: 76,
     // older blocks are still read: version 1 (one level, no title), 2 (no sounds), 3 (no music),
-    // 4 (maps of 80 x 25 tiles, row by row)
-    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72, 5: 74 },
+    // 4 (maps of 80 x 25 tiles, row by row), 5 (no title picture)
+    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72, 5: 74, 6: 76 },
 
     // header offsets
     MAGIC: 0, VER: 3, BORDER: 4, BG: 5, MC1: 6, MC2: 7, SPR_MC1: 8, SPR_MC2: 9,
@@ -31,6 +31,9 @@ var LF = {
     MUSIC_ZP: 0xf0,         // zero page $F0-$FF is the tune's
     // version 5: maps of other sizes, packed by columns (LevelIO.packMap)
     MAP_WH: 72, START_XH: 73,
+    // version 6: a title picture (picture.js): a Koala picture without its load address
+    OFS_PICTURE: 74,
+    PICTURE_SIZE: 10001, PIC_SCREEN: 8000, PIC_COLOUR: 9000, PIC_BG: 10000,
 
     PHYSICS_SIZE: 18,
     // the 16-bit physics values, in block order

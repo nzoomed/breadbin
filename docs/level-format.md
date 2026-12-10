@@ -1,4 +1,4 @@
-# Level block format (version 5)
+# Level block format (version 6)
 
 A level is one block of bytes. The game file is the engine with the level block appended:
 
@@ -16,12 +16,12 @@ writes there. `build.ps1` and the editor check this.
 All 16-bit values are little-endian. Offsets are counted from the start of the block.
 The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is a complete example.
 
-## Header (74 bytes)
+## Header (76 bytes)
 
 | Offset | Size | Meaning |
 |---|---|---|
 | 0 | 3 | `"LVL"` |
-| 3 | 1 | format version, 5 |
+| 3 | 1 | format version, 6 |
 | 4 | 1 | border colour |
 | 5 | 1 | background colour (`$D021`, character bit pair 00) |
 | 6 | 1 | shared multicolour 1 (`$D022`, bit pair 01) |
@@ -59,13 +59,14 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 71 | 1 | the song played on the title screen, 0 = none (read from level 1) |
 | 72 | 1 | map width in tiles, high byte |
 | 73 | 1 | player start: tile column, high byte |
+| 74 | 2 | offset of the title picture, or 0 for none |
 
-If the block doesn't start with `"LVL"` and version 5, or its map is a size the engine can't play, the
-engine stops with a red border. Version 1 was the same without bytes 42-73 (a game of one level, no
-title, no sounds), version 2 without bytes 66-73 (no sounds), version 3 without bytes 68-73 (no music),
-and version 4 without bytes 72-73, with every map 80 x 25 tiles stored row by row and objects of 3
-bytes. The editor still reads them all, giving the first two its first sound presets, and writes
-version 5.
+If the block doesn't start with `"LVL"` and version 6, or its map is a size the engine can't play, the
+engine stops with a red border. Version 1 was the same without bytes 42-75 (a game of one level, no
+title, no sounds), version 2 without bytes 66-75 (no sounds), version 3 without bytes 68-75 (no music),
+and version 4 without bytes 72-75, with every map 80 x 25 tiles stored row by row and objects of 3
+bytes, version 5 without bytes 74-75 (no title picture). The editor still reads them all, giving the
+first two its first sound presets, and writes version 6.
 
 **Glyph codes** (the status bar's font, `src/font.inc`): 0-9 the digits, 10 a heart, 11 a coin,
 12 a space, 13-38 A-Z, 39 `!`, 40 `.`, 41 `-`. In assembler the `GTEXT` macro makes them from text.
@@ -213,3 +214,26 @@ use zero page `$F0-$FF` and should leave SID voice 3 to the sound effects. Its p
 a frame from the main loop, after the game logic. On an NTSC machine (60 frames a second) the music
 and the sound effects skip every sixth frame, so they keep their PAL speed.
 
+
+**Title picture** (version 6): a full-screen picture shown when the game loads, held only by the game
+file's level (the level files on a disk have 0 at offset 74), after the tune and last in the block. It
+is a Koala picture (the usual C64 multicolour bitmap format) without its load address, followed by
+its viewer:
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 8000 | the bitmap: 40 x 25 cells of 8 bytes, each byte 4 pixels two wide (bit pairs as below) |
+| 8000 | 1000 | for each cell: the colour of bit pair 01 (high nibble) and of bit pair 10 (low nibble) |
+| 9000 | 1000 | for each cell: the colour of bit pair 11 (colour RAM) |
+| 10000 | 1 | the background colour, bit pair 00 (also the border) |
+| 10001 | up to 512 | the viewer (`src/picview.s`, built into `editor/generated/picview.js`); it starts with `"PV"` |
+
+When the game starts on its title screen and the block has a picture, the engine copies the viewer
+to `$C400` and calls it before the first level is set up, while that memory is still free: it copies
+the picture into VIC bank 3 (bitmap `$E000`, screen `$C000`, colour RAM) and shows it. The engine then
+moves the map and the tune into place, and the viewer starts the title song and plays it once a
+frame until fire (or space) is pressed; the song goes on into the title screen. The picture is not
+kept: when the title comes back after a game, it is level 1 running, as without a picture. The
+viewer calls no engine code and uses only the game variables at `$7E00` (the tune's init and play
+addresses at `$7E0A`, and `$7E0E`, which it sets to 1 when a song is playing), so a block keeps
+working with a newer engine. Without `"PV"` after the picture the engine shows nothing.

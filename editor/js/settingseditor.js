@@ -1,4 +1,4 @@
-// settingseditor.js - the Settings view: player physics, enemy types, coins, sound effects, music.
+// settingseditor.js - the Settings view: player physics, enemy types, coins, sound effects, music, title picture.
 var SettingsEditor = (function () {
     'use strict';
     var $ = function (id) { return document.getElementById(id); };
@@ -60,6 +60,7 @@ var SettingsEditor = (function () {
             commit('Add enemy type', function () { SettingsOps.addEnemyType(p, p.enemyTypes.length - 1); }, 'sprites');
         };
         wireMusic();
+        wirePicture();
     }
 
     function load(project) { p = project; refresh(); }
@@ -417,6 +418,71 @@ var SettingsEditor = (function () {
         };
     }
 
+    // ---- the title picture --------------------------------------------------------
+    var picSource = null;           // the last picture converted {rgba, name}: dithering converts it again
+    function wirePicture() {
+        $('pic-load').onclick = function () { $('pic-file').click(); };
+        $('pic-file').onchange = function () {
+            var f = this.files[0];
+            this.value = '';
+            if (!f) return;
+            if (/\.(kla|koa)$/i.test(f.name)) {
+                var r = new FileReader();
+                r.onload = function () {
+                    var pic;
+                    try { pic = PictureOps.fromKoala(new Uint8Array(r.result)); } catch (e) { E.status(f.name + ': ' + e.message, 'error'); return; }
+                    picSource = null;
+                    setPicture('Load a title picture', pic);
+                    E.status('Loaded ' + f.name + '. ' + PictureOps.describe(pic), 'ok');
+                };
+                r.onerror = function () { E.status('Could not read ' + f.name + '.', 'error'); };
+                r.readAsArrayBuffer(f);
+                return;
+            }
+            var url = URL.createObjectURL(f), img = new Image();
+            img.onload = function () {
+                URL.revokeObjectURL(url);
+                picSource = { rgba: PictureOps.fit(img), name: f.name };
+                convert('Load a title picture');
+                E.status('Converted ' + f.name + ' (' + img.naturalWidth + ' x ' + img.naturalHeight + ') to the C64\'s multicolour bitmap. ' +
+                    'If it looks wrong, try Smooth shading, or draw it in a C64 paint program and load the .kla.', 'ok');
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); E.status(f.name + ' is not a picture the browser can read.', 'error'); };
+            img.src = url;
+        };
+        $('pic-dither').onchange = function () {
+            if (picSource) convert(this.checked ? 'Smooth shading on the title picture' : 'No smooth shading on the title picture');
+        };
+        $('pic-remove').onclick = function () {
+            picSource = null;
+            commit('Remove the title picture', function () { p.picture = null; }, 'settings');
+        };
+        $('pic-save').onclick = function () {
+            if (!p.picture) return;
+            E.download((p.name || 'title').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') + '-title.kla',
+                PictureOps.toKoala(LevelIO.unhex(p.picture)));
+        };
+    }
+    function convert(label) {
+        setPicture(label, PictureOps.fromRGBA(picSource.rgba, { dither: $('pic-dither').checked }));
+    }
+    function setPicture(label, pic) {
+        commit(label, function () { p.picture = LevelIO.hex(pic); }, 'settings');
+    }
+    function showPicture() {
+        var has = !!p.picture, cv = $('pic-view');
+        $('pic-save').disabled = $('pic-remove').disabled = !has;
+        $('pic-dither').disabled = !picSource;
+        if (has) {
+            var pic = LevelIO.unhex(p.picture);
+            PictureOps.draw(pic, cv);
+            $('pic-info').textContent = PictureOps.describe(pic);
+        } else {
+            cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+            $('pic-info').textContent = 'No title picture: the game starts on the title screen.';
+        }
+    }
+
     function songOptions(sel, value) {
         var n = p.music ? p.music.songs : 0;
         sel.innerHTML = '';
@@ -445,6 +511,7 @@ var SettingsEditor = (function () {
         showCoins();
         showSounds();
         showMusic();
+        showPicture();
     }
 
     return { init: init, load: load, refresh: refresh, key: function () { return false; } };

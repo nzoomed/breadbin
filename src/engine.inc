@@ -56,6 +56,9 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $7E00-$7E0F  game variables kept from level to level (game.inc; +10..+13 the
 ;              tune's init and play addresses, music.inc)
 GAME_VARS       = $7E00
+GV_INIT         = GAME_VARS + 10 ; the tune's init routine (music.inc: g_minit)
+GV_PLAY         = GAME_VARS + 12 ; the tune's play routine (music.inc: g_mplay)
+GV_PIC          = GAME_VARS + 14 ; a song started with the title picture (game.inc: g_pic; src/picview.s)
 COLSHIFT_LEFT   = $6700
 COLSHIFT_ASC    = $E000
 COLROW_TABS     = $C000 ; entry points of the generated rows (gen_colour_shifts)

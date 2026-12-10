@@ -204,6 +204,21 @@
             <canvas id="coin-cell" width="8" height="8" title="What each 8x8 cell of a coin turns into"></canvas>
           </div>
           <p class="hint">Each 8x8 cell of a coin turns into the top-left cell of this tile, usually the sky.</p>
+          <h2>Title picture</h2>
+          <div class="music-buttons">
+            <button id="pic-load" title="A Koala picture (.kla, .koa), or a PNG, JPEG or GIF to convert">Load a picture…</button>
+            <button id="pic-save" title="Save it as a Koala picture (.kla), to open in C64 paint programs">Save as .kla</button>
+            <button id="pic-remove" title="The game without a title picture">Remove</button>
+            <input type="file" id="pic-file" accept=".kla,.koa,.png,.jpg,.jpeg,.gif,.bmp,.webp" hidden>
+          </div>
+          <canvas id="pic-view" class="pic-view" width="320" height="200"></canvas>
+          <label class="pic-dither"><input type="checkbox" id="pic-dither"> Smooth shading (dithering), for photos</label>
+          <p id="pic-info" class="mu-info"></p>
+          <p class="hint">Shown when the game loads, while the title screen's song plays; fire goes on to the title
+            screen. A Koala picture is used as it is. Other pictures are fitted into 320 x 200 and converted to the C64's
+            multicolour bitmap: 160 x 200 pixels, each two wide, and at most 4 colours in each 4 x 8 block, one of them
+            the background shared by all. Pictures drawn for the C64 come out best. The picture adds 10 KB to the
+            game file (not to the levels loaded from the disk).</p>
         </section>
         <section class="set-col">
           <h2>Sound effects</h2>
@@ -247,6 +262,7 @@
 <script src="js/sounds.js"></script>
 <script src="js/cpu6502.js"></script>
 <script src="js/music.js"></script>
+<script src="js/picture.js"></script>
 <script src="js/project.js"></script>
 <script src="js/render.js"></script>
 <script src="js/help.js"></script>
@@ -263,6 +279,7 @@
 <script src="generated/example.js"></script>
 <script src="generated/unpack.js"></script>
 <script src="generated/efboot.js"></script>
+<script src="generated/picview.js"></script>
 <script src="js/app.js"></script>
 <script src="js/mapeditor.js"></script>
 <script src="js/tileeditor.js"></script>

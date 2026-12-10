@@ -21,6 +21,7 @@
 //   anims: [{firstChar, numChars, delay, frames: [hex, ...]}, ...]
 //   sounds: [{wave, attack, ...}, ...]       one per event (sounds.js)
 //   music: {name, songs, load, init, play, data, ...} or null; titleSong; levels[i].song  (music.js)
+//   picture: hex string of a Koala picture (10001 bytes), or null    (picture.js)
 var LevelIO = (function () {
     'use strict';
 
@@ -171,6 +172,9 @@ var LevelIO = (function () {
         p.levels[0].song = ver >= 4 ? b[LF.SONG] : 0;
         o = ver >= 4 && u16(b, LF.OFS_MUSIC) ? section(LF.OFS_MUSIC, LF.MS_DATA, 'music') : 0;
         if (o) p.music = MusicOps.fromBytes(b, o);
+        p.picture = null;
+        o = ver >= 6 && u16(b, LF.OFS_PICTURE) ? section(LF.OFS_PICTURE, LF.PICTURE_SIZE, 'title picture') : 0;
+        if (o) p.picture = hex(b.slice(o, o + LF.PICTURE_SIZE));
         return p;
     }
 
@@ -308,6 +312,8 @@ var LevelIO = (function () {
             err('A game has 1 to ' + LF.MAX_LEVELS + ' levels; this one has ' + p.levels.length + '.');
         SoundOps.check(p, err);
         MusicOps.check(p, err, function (m) { warnings.push(m); });
+        if (p.picture && (typeof p.picture !== 'string' || p.picture.length !== LF.PICTURE_SIZE * 2))
+            err('The title picture is damaged: it should be ' + LF.PICTURE_SIZE + ' bytes.');
         if (p.anims.length > LF.MAX_ANIMS) err('At most ' + LF.MAX_ANIMS + ' animations; the level has ' + p.anims.length + '.');
         p.anims.forEach(function (a, i) {
             var n = 'Animation ' + (i + 1);
@@ -415,6 +421,13 @@ var LevelIO = (function () {
         // the tune last: only the game file's level holds it (the engine copies
         // it into place at the start), so it may reach past $4000
         if (p.music && opts.music !== false) ofs(LF.OFS_MUSIC, put(MusicOps.toBytes(p.music)));
+        // and the title picture after it with its viewer, also only in the game file: the engine
+        // shows it when the game loads, before anything is moved, and never again
+        // (not with Play, which starts without the title)
+        if (p.picture && opts.picture !== false && !opts.play) {
+            ofs(LF.OFS_PICTURE, put(unhex(p.picture)));
+            put(PictureOps.viewer());
+        }
 
         return new Uint8Array(out);
     }
@@ -424,10 +437,11 @@ var LevelIO = (function () {
     function spaceFor(enginePrg) {
         return LF.END_LIMIT - (LF.LOAD_ADDR + enginePrg.length - 2);
     }
-    // A level block's length without its tune (which is copied out of the way at the start)
+    // A level block's length without its tune and title picture (copied out of the way at the start)
     function levelLength(levelBytes) {
         var m = levelBytes[LF.VER] >= 4 ? u16(levelBytes, LF.OFS_MUSIC) : 0;
-        return m || levelBytes.length;
+        var t = levelBytes[LF.VER] >= 6 ? u16(levelBytes, LF.OFS_PICTURE) : 0;
+        return m || t || levelBytes.length;
     }
     // How a level block fits next to the engine. Everything before its map must
     // end below $4000 (screen memory); the map comes after it and may reach past

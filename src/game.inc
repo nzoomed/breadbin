@@ -44,6 +44,7 @@ g_lives         = GAME_VARS + 4
 g_coins         = GAME_VARS + 5
 g_score         = GAME_VARS + 6 ; 3 bytes
 g_tries         = GAME_VARS + 9 ; load_level: tries left before the red border
+g_pic           = GV_PIC        ; the title picture started the song (m_on): it goes on
 
 ; From BASIC (SYS): note the drive, which level this is, and how to start.
 game_start:
@@ -70,6 +71,17 @@ game_start:
 :       lda #GS_TITLE
 .endif
         sta g_state
+        ldx #0
+        stx g_pic
+.ifndef AUTOPILOT
+        cmp #GS_TITLE           ; the title picture, if the game has one
+        bne :+
+        lda level_data + LF_OFS_PICTURE
+        ora level_data + LF_OFS_PICTURE + 1
+        beq :+
+        jsr show_picture
+:
+.endif
         jmp setup
 
 new_game_vars:
@@ -100,7 +112,13 @@ game_resume:
         lda gstate
         cmp #GS_TITLE
         bne :+
-        lda level_data + LF_TITLE_SONG
+        lda g_pic               ; the title picture started the song: it goes on
+        beq @song
+        sta m_on
+        lda #0
+        sta g_pic
+        jmp show_title
+@song:  lda level_data + LF_TITLE_SONG
         jsr music_start
         jmp show_title
 :       lda level_data + LF_SONG
@@ -171,6 +189,53 @@ show_title:
         ldy #>(level_data + LF_TITLE)
         ldx #7                  ; yellow
         jmp hud_message
+
+; ---------------------------------------------------------------------------
+; The title picture (LF_OFS_PICTURE: a Koala picture, then its viewer,
+; src/picview.s), shown when the game has loaded and before the first level is
+; set up. The viewer is copied to PIC_VIEWER and shows the picture; then the
+; map and the tune are moved into place (level_move, as setup would: the tune
+; may lie where the picture did, which the viewer has copied away by then) and
+; the title song starts, and the viewer waits for fire with the song playing.
+; The picture is not kept: later the title is level 1 running, as without one.
+show_picture:
+        LV_PTR LF_OFS_PICTURE, lv_src
+        lda lv_src              ; the viewer, after the picture
+        clc
+        adc #<PIC_SIZE
+        sta lv_dst
+        lda lv_src + 1
+        adc #>PIC_SIZE
+        sta lv_dst + 1
+        ldy #0
+        lda (lv_dst),y
+        cmp #'P'
+        bne @no
+        iny
+        lda (lv_dst),y
+        cmp #'V'
+        bne @no
+        lda #<PIC_VIEWER
+        sta p0
+        lda #>PIC_VIEWER
+        sta p0 + 1
+        ldx #>PIC_VIEWER_MAX
+        ldy #0
+:       lda (lv_dst),y
+        sta (p0),y
+        iny
+        bne :-
+        inc lv_dst + 1
+        inc p0 + 1
+        dex
+        bne :-
+        ldx lv_src
+        ldy lv_src + 1
+        jsr PIC_VIEWER + 2      ; show it
+        jsr level_move
+        lda level_data + LF_TITLE_SONG
+        jmp PIC_VIEWER + 5      ; start the song, wait for fire
+@no:    rts
 
 ; Fire on the title: a new game on the level shown.
 game_begin:

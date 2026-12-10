@@ -135,6 +135,14 @@ if (-not $Debug -and -not $Auto) {
     [IO.File]::WriteAllText("$gen\efboot.js",
         "// Made by build.ps1: bank 0 of an EasyFlash cartridge, ROML then ROMH (src\efboot.s)`nwindow.EFBOOT_B64 = '" +
         [Convert]::ToBase64String([IO.File]::ReadAllBytes("$out\efboot.bin")) + "';`n", $utf8)
+    # the title picture's viewer, which the editor puts after a title picture (src\picview.s)
+    & $ca65 -g -I (Join-Path $root 'src') -o "$out\picview.o" (Join-Path $root 'src\picview.s')
+    if ($LASTEXITCODE) { exit 1 }
+    & $ld65 -C (Join-Path $root 'src\picview.cfg') -Ln "$out\picview.lbl" -o "$out\picview.bin" "$out\picview.o"
+    if ($LASTEXITCODE) { exit 1 }
+    [IO.File]::WriteAllText("$gen\picview.js",
+        "// Made by build.ps1: the title picture's viewer, put after the picture (src\picview.s)`nwindow.PICVIEW_B64 = '" +
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes("$out\picview.bin")) + "';`n", $utf8)
     if ($Level -eq 'test' -and -not $LevelBin) {
         [IO.File]::WriteAllText("$gen\example.js",
             "// Made by build.ps1: the test level block (levels\test\level.s)`nwindow.EXAMPLE_LEVEL_B64 = '" + [Convert]::ToBase64String($lvl) + "';`n", $utf8)

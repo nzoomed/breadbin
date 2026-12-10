@@ -16,8 +16,8 @@
 ; played once a frame (not by a timer).
 ; ---------------------------------------------------------------------------
 
-g_minit         = GAME_VARS + 10 ; the tune's init and play routines;
-g_mplay         = GAME_VARS + 12 ; high byte of play 0: no tune
+g_minit         = GV_INIT       ; the tune's init and play routines;
+g_mplay         = GV_PLAY       ; high byte of play 0: no tune
 
 .pushseg
 .segment "BSS"

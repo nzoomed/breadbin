@@ -202,6 +202,8 @@ footer.ok { color: #8bd49b; }
 .music-row select { padding: 3px 4px; background: #1e1f22; border: 1px solid #45474e; border-radius: 4px; min-width: 0; }
 .music-row option { color: #000; }
 .mu-info { margin: 6px 0; color: #c9cbd1; font-size: 13px; line-height: 1.4; }
+.pic-view { display: block; width: 320px; height: 200px; margin: 6px 0; image-rendering: pixelated; border: 1px solid #45474e; background: #000; }
+.pic-dither { display: block; margin: 4px 0; font-size: 13px; }
 .sfx-card .slider .desc { grid-column: 2 / 3; }
 .et-field { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 8px; font-size: 13px; }
 .et-field select, .et-field input { width: 100%; min-width: 0; }

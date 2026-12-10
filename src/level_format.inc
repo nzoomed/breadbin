@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; level_format.inc - layout of a level block (format version 5)
+; level_format.inc - layout of a level block (format version 6)
 ;
 ; A level is one block of bytes. The game file is the engine followed directly
 ; by a level block, so a new level never needs the engine to be rebuilt:
@@ -8,7 +8,7 @@
 ; of the block; all 16-bit values are little-endian. See docs/level-format.md.
 ; ---------------------------------------------------------------------------
 
-LF_VERSION      = 5
+LF_VERSION      = 6
 
 ; header
 LF_MAGIC        = 0     ; 3 bytes "LVL"
@@ -59,7 +59,21 @@ LF_TITLE_SONG   = 71    ; the song on the title screen (when this level is shown
 ; version 5: maps of other sizes
 LF_MAP_WH       = 72    ; map width in tiles, high byte
 LF_START_XH     = 73    ; player start column, high byte
-LF_HEADER_SIZE  = 74
+; version 6: a title picture
+LF_OFS_PICTURE  = 74    ; -> the title picture (PIC_* below), 0 = none: shown when the game loads
+LF_HEADER_SIZE  = 76
+
+; the title picture: a Koala picture (multicolour bitmap) without its load
+; address, then the viewer that shows it. Only the game file's level holds
+; one, last in the block.
+PIC_BITMAP      = 0     ; 8000 bytes
+PIC_SCREEN      = 8000  ; 1000: colours of bit pairs 01 (high nibble) and 10 (low)
+PIC_COLOUR      = 9000  ; 1000: colour RAM, bit pair 11
+PIC_BG          = 10000 ; 1: background colour, bit pair 00
+PIC_SIZE        = 10001
+; after the picture: its viewer (src/picview.s), copied here and run when the game loads
+PIC_VIEWER      = $C400
+PIC_VIEWER_MAX  = $200
 
 ; the map (version 5): the distinct columns of tiles, each kept once, and for
 ; each column of the map which of them it is. All offsets from the map start.

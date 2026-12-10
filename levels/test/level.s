@@ -43,6 +43,7 @@ start:
         .word music - start
         .byte 1, 2              ; songs: 1 in the level, 2 on the title screen
         .byte >80, 0            ; the high bytes of the map width and of the player start column
+        .word 0                 ; no title picture
         .assert * - start = LF_HEADER_SIZE, error, "header size does not match the format"
 
 ; --- player physics (velocities in 1/256 pixel per frame) -----------------

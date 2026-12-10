@@ -69,31 +69,8 @@ level_init:
 :       dex
         bpl @magic
 
-        ; --- first, before anything is written above $4000: the packed map to
-        ; MAPDATA (stream.inc reads it there), then the tune (music.inc); both
-        ; may lie above $4000
-        LV_PTR LF_OFS_MAP, lv_src
-        lda #<MAPDATA
-        sta lv_dst
-        lda #>MAPDATA
-        sta lv_dst + 1
-        ldy #0                  ; MAP_DATA_MAX bytes: the map and whatever follows
-        ldx #>MAP_DATA_MAX
-@mpage: lda (lv_src),y
-        sta (lv_dst),y
-        iny
-        bne @mpage
-        inc lv_src + 1
-        inc lv_dst + 1
-        dex
-        bne @mpage
-@mrest: lda (lv_src),y
-        sta (lv_dst),y
-        iny
-        cpy #<MAP_DATA_MAX
-        bne @mrest
-        jsr music_load
-
+        ; --- first, before anything is written above $4000: the map and the tune
+        jsr level_move
         jmp @size
 @bad1:  jmp @bad
         ; --- the map size: MAP_MIN_W-MAP_MAX_W x MAP_MIN_H-MAP_MAX_H tiles
@@ -318,6 +295,35 @@ level_init:
         jmp @bad
 
 lv_magic: .byte "LVL", LF_VERSION
+
+; The packed map to MAPDATA (stream.inc reads it there), then the tune
+; (music.inc): both may lie above $4000 in the loaded file, so they are moved
+; before anything else is written there. A title picture (game.inc) moves
+; them before setup does; doing it twice is harmless: the map lies below
+; $4000 + MAP_DATA_MAX, under the tune's place, so it is still there, and the
+; tune is copied only once.
+level_move:
+        LV_PTR LF_OFS_MAP, lv_src
+        lda #<MAPDATA
+        sta lv_dst
+        lda #>MAPDATA
+        sta lv_dst + 1
+        ldy #0                  ; MAP_DATA_MAX bytes: the map and whatever follows
+        ldx #>MAP_DATA_MAX
+@mpage: lda (lv_src),y
+        sta (lv_dst),y
+        iny
+        bne @mpage
+        inc lv_src + 1
+        inc lv_dst + 1
+        dex
+        bne @mpage
+@mrest: lda (lv_src),y
+        sta (lv_dst),y
+        iny
+        cpy #<MAP_DATA_MAX
+        bne @mrest
+        jmp music_load
 
 
 ; ---------------------------------------------------------------------------

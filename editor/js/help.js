@@ -87,6 +87,10 @@ var Help = (function () {
         '(at most 3584 bytes, zero page $F0-$FF, played once a frame; leave the third voice free for the sound effects).',
         '<b>Load .sid</b> brings it in and shows how much time it takes each frame; <b>Listen</b> plays it in VICE.',
         'Then choose a song for the title screen and one for each level.</p>',
+        '<p><b>Title picture:</b> a full-screen picture shown when the game loads, with the title screen’s song; fire goes on',
+        'to the title screen. <b>Load a picture</b> takes a Koala picture (.kla) as it is, or converts a PNG, JPEG or GIF to the',
+        'C64’s multicolour bitmap: 160 x 200 pixels, at most 4 colours in each 4 x 8 block. Tick <b>Smooth shading</b> for',
+        'photos; pictures drawn for the C64 look best. It adds 10 KB to the game file.</p>',
 
         '<h2>Keys everywhere</h2>',
         '<table>',

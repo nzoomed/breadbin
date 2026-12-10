@@ -26,6 +26,9 @@ see [docs/editor.md](docs/editor.md)).
    columns in the level block, unpacked by the engine only around the camera as it scrolls; taken coins
    stay taken); up to 48 enemies a level, 16 of them moving at a time near the screen; measured on a
    300-tile level on PAL and NTSC
+8. **Title picture** - done: a full-screen multicolour picture shown when the game loads, with the
+   title song; a Koala picture used as it is, or a PNG, JPEG or GIF converted in the editor (optionally
+   dithered)
 
 ## Build and run
 
@@ -64,6 +67,7 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/music.inc` | music: copies the game's tune to `$5900`, starts and stops songs, plays it once a frame |
 | `src/game.inc` | the game around the levels: title screen, level complete, game over, loading the next level from disk or cartridge |
 | `src/efboot.s` | the start-up code of an EasyFlash cartridge (bank 0): copies the game to `$0801` and starts it |
+| `src/picview.s` | the title picture's viewer: stored after the picture, copied to `$C400` and run when the game loads (shows it, plays the title song, waits for fire) |
 | `src/mux.inc` | sprite multiplexer and the raster IRQ chain (flip, sprite reuse, status bar) |
 | `src/enemies.inc` | enemy behaviours, stomp and damage |
 | `src/anim.inc` | animated characters: timers, and copying frames into the character set |
@@ -234,4 +238,7 @@ NTSC apart at start-up (`ntsc` in `src/main.s`) and plays the same game at the s
   on NTSC (Measured). With 16 flyers there, a frame spends about 3,000 cycles on their moves, 2,300 on
   drawing them and 1,000-2,000 on sorting the sprites.
 * Placeholder art. The `?` blocks are solid but don't react yet.
+* The title picture is shown only when the game loads, not when the title comes back after a game
+  (it would need 10 KB of memory that the game uses), and it adds 10 KB to the game file. Pictures
+  converted in the editor keep at most 4 colours in each 4 x 8 block: ones drawn for the C64 look best.
 * A packed game takes 1.2 s to unpack (a fast loader would make that the longer part of starting it).

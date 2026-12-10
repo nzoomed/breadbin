@@ -15,6 +15,10 @@
 <pre id="longinfo"></pre>
 <pre id="measurelong"></pre>
 <pre id="measurecrowd"></pre>
+<pre id="picgame"></pre>
+<pre id="picpacked"></pre>
+<pre id="piccrt"></pre>
+<pre id="picture"></pre>
 <!-- the editor's own code -->
 <script src="../../editor/js/format.js"></script>
 <script src="../../editor/js/palette.js"></script>
@@ -23,6 +27,7 @@
 <script src="../../editor/js/sounds.js"></script>
 <script src="../../editor/js/cpu6502.js"></script>
 <script src="../../editor/js/music.js"></script>
+<script src="../../editor/js/picture.js"></script>
 <script src="../../editor/js/project.js"></script>
 <script src="../../editor/js/render.js"></script>
 <script src="../../editor/js/mapops.js"></script>
@@ -36,6 +41,7 @@
 <script src="../../editor/generated/example.js"></script>
 <script src="../../editor/generated/unpack.js"></script>
 <script src="../../editor/generated/efboot.js"></script>
+<script src="../../editor/generated/picview.js"></script>
 <!-- written by tests/editor_roundtrip.ps1: build\engine.prg from the assembler build -->
 <script src="../../build/test-game.js"></script>
 <script>
@@ -630,6 +636,66 @@
         for (var i = 0; i < ct.length; i++) cs += String.fromCharCode(ct[i]);
         document.getElementById('crt').textContent = btoa(cs);
         log(true, 'an edited game was made (' + g.length + ' bytes)');
+    });
+
+    // The title picture: Koala files, converting a picture, where it goes in the
+    // block; and a game with one to try in VICE (editor_roundtrip.ps1:
+    // <pre id="picgame">, "picpacked" and "piccrt", the picture in "picture")
+    attempt('title picture', function () {
+        var bad = [], pic = [], i;
+        // a test picture: a blue background in the top half of every block, then
+        // stripes of its three own colours
+        for (i = 0; i < 8000; i++) { var cell = i >> 3, row = i & 7; pic.push(row < 4 ? 0 : [0x55, 0xaa, 0xff, 0x1b][(cell + row) & 3]); }
+        for (i = 0; i < 1000; i++) pic.push(((1 + i % 5) << 4) | (7 + i % 5));
+        for (i = 0; i < 1000; i++) pic.push(12 + i % 4);
+        pic.push(6);
+        var kla = PictureOps.toKoala(pic);
+        if (kla.length !== 10003 || kla[0] !== 0 || kla[1] !== 0x60 || same(PictureOps.fromKoala(kla), pic)) bad.push('a .kla file does not read back');
+        if (same(PictureOps.fromKoala(new Uint8Array(pic)), pic)) bad.push('a Koala picture without a load address');
+        try { PictureOps.fromKoala(new Uint8Array(5000)); bad.push('a file of 5000 bytes is taken for a picture'); } catch (e) { /* refused */ }
+        // converting: a picture the C64 can show comes back pixel for pixel
+        var px = PictureOps.pixels(pic), rgba = new Uint8ClampedArray(320 * 200 * 4);
+        for (i = 0; i < px.length; i++)
+            for (var d = 0; d < 2; d++) { var c = C64.rgb[px[i]], o = (i * 2 + d) * 4; rgba[o] = c[0]; rgba[o + 1] = c[1]; rgba[o + 2] = c[2]; rgba[o + 3] = 255; }
+        var conv = PictureOps.fromRGBA(rgba);
+        if (conv.length !== LF.PICTURE_SIZE || same(PictureOps.pixels(conv), px) || conv[LF.PIC_BG] !== 6) bad.push('converting a C64 picture changes it: ' + same(PictureOps.pixels(conv), px));
+        var dith = PictureOps.fromRGBA(rgba, { dither: true });
+        if (dith.length !== LF.PICTURE_SIZE || dith.some(function (v) { return !(v >= 0 && v <= 255); })) bad.push('a dithered conversion is damaged');
+        // in the level block: last, after the tune, only in the game file
+        var q = Project.open(Project.save(p));
+        q.picture = LevelIO.hex(pic);
+        q = Project.open(Project.save(q));
+        if (q.picture !== LevelIO.hex(pic)) bad.push('a project file loses the picture');
+        var vw = PictureOps.viewer();
+        if (vw[0] !== 0x50 || vw[1] !== 0x56 || vw.length > 512) bad.push('the viewer does not start with "PV", or is too long');
+        var b = LevelIO.exportLevel(q), at = b[LF.OFS_PICTURE] + 256 * b[LF.OFS_PICTURE + 1], mu = b[LF.OFS_MUSIC] + 256 * b[LF.OFS_MUSIC + 1];
+        if (b[LF.VER] !== 6 || at !== b.length - LF.PICTURE_SIZE - vw.length || !mu || mu > at || LevelIO.levelLength(b) !== mu) bad.push('the picture is not last in the block');
+        if (same(b.slice(at, at + LF.PICTURE_SIZE), pic) || same(b.slice(at + LF.PICTURE_SIZE), vw)) bad.push('the picture and its viewer in the block are not right');
+        if (LevelIO.importLevel(b, 'x').picture !== q.picture) bad.push('reading the block back loses the picture');
+        var pl = LevelIO.exportLevel(q, { play: true });
+        if (pl[LF.OFS_PICTURE] || pl[LF.OFS_PICTURE + 1] || pl.length !== b.length - LF.PICTURE_SIZE - vw.length) bad.push('Play takes the picture along');
+        var all = Levels.exportAll(Levels.adopt(q));
+        if (all[0][LF.OFS_PICTURE] || all[0][LF.OFS_PICTURE + 1]) bad.push('a disk level file holds the picture');
+        var q2 = Project.open(Project.save(q)); q2.picture = 'abcd';
+        if (!LevelIO.check(q2).errors.some(function (x) { return /title picture/.test(x); })) bad.push('a damaged picture is not refused');
+        // the game for VICE: a drawn picture (a sunset), converted with dithering
+        var cv = document.createElement('canvas'); cv.width = 640; cv.height = 360;
+        var cx = cv.getContext('2d'), gr = cx.createLinearGradient(0, 0, 0, 360);
+        gr.addColorStop(0, '#1a2a8a'); gr.addColorStop(0.6, '#e08040'); gr.addColorStop(1, '#402010');
+        cx.fillStyle = gr; cx.fillRect(0, 0, 640, 360);
+        cx.fillStyle = '#ffe060'; cx.beginPath(); cx.arc(320, 230, 70, 0, 7); cx.fill();
+        cx.fillStyle = '#103010'; cx.fillRect(0, 280, 640, 80);
+        cx.fillStyle = '#fff'; cx.fillRect(160, 60, 320, 40);
+        pic = PictureOps.fromRGBA(PictureOps.fit(cv), { dither: true });
+        q.picture = LevelIO.hex(pic);
+        var g = LevelIO.buildGame(engine, LevelIO.exportLevel(q));
+        function put(id, data) { var s = ''; for (var k = 0; k < data.length; k++) s += String.fromCharCode(data[k]); document.getElementById(id).textContent = btoa(s); }
+        put('picgame', g);
+        put('picpacked', Pack.pack(g));
+        put('piccrt', CRT.make('Picture test', [g]));
+        put('picture', pic);
+        log(!bad.length, 'title picture: Koala files, converting, in the game file only, and a game with one',
+            bad.join('; ') || 'game ' + g.length + ' bytes, ending at $' + (0x0801 + g.length - 2).toString(16) + '; ' + PictureOps.describe(pic));
     });
 
     // Maps of other sizes: resizing, packing, and a small map for VICE (editor_roundtrip.ps1

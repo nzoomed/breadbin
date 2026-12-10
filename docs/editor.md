@@ -69,6 +69,7 @@ to edit it, **Add** one with an empty map, **Duplicate** it, **Delete** it, and 
 A level is finished when the player touches a tile with the **Goal** behaviour (the example's flag, at
 the right end of its map). Problems warns about a level with no goal on its map. The game:
 
+* shows its **title picture** first, if it has one (Settings), with the title screen's song; fire goes on.
 * starts on a **title screen**: level 1 runs without the player while the status bar shows the game's
   name and PRESS FIRE in turn; fire starts.
 * **LEVEL COMPLETE!** after a goal, then the next level, which the game loads from its disk (a moment
@@ -167,6 +168,15 @@ per enemy type, and the squashed enemy shared by all types.
   lines), whether it stays in its memory and whether it uses the third voice. **Listen** plays it in
   VICE's SID player (with the helper, like Play). Then pick the song for the title screen and the
   song for each level (or none). **Remove** takes the tune out of the game.
+* **Title picture:** a full-screen picture shown when the game loads, while the title screen's song
+  plays; fire goes on to the title screen. **Load a picture** takes a Koala picture (`.kla`, `.koa`:
+  the usual C64 format, from C64 paint programs and converters) as it is, or converts a PNG, JPEG or
+  GIF: it is fitted into 320 x 200 (on black, keeping its shape) and turned into the C64's multicolour
+  bitmap, 160 x 200 pixels each two wide, with at most 4 colours in every 4 x 8 block, one of them the
+  background shared by all (the colour most of the picture comes nearest to). **Smooth shading** dithers
+  it, which suits photos and gradients; pictures drawn for the C64 come out best. **Save as .kla**
+  saves it to touch up in a C64 paint program. It adds 10 KB to the game file only (not to the levels
+  on the disk), and it is shown only when the game loads: after a game the title is as before.
 * Problems lists settings that won't play well: running or falling faster than the camera scrolls
   (4 pixels a frame), enemies faster than 2 pixels a frame, a short jump stronger than the full one,
   and a tune that won't play (wrong address, too big, a song that isn't there) or costs too much.
@@ -207,6 +217,7 @@ The editor warns when a tune takes more than 15 lines on average or 30 in its sl
 | `editor/js/project.js` | saving and opening project files |
 | `editor/js/sounds.js` | sound effects: presets, the bytes in a level block, the preview (an imitation SID) |
 | `editor/js/music.js` | music: reading a .sid, the checks, the bytes in a level block, the cost report |
+| `editor/js/picture.js` | the title picture: Koala files, converting a picture, drawing it |
 | `editor/js/cpu6502.js` | a 6502 emulator, to run a tune and measure it |
 | `editor/js/levels.js` | games of several levels: switching, adding, moving, the checks of every level |
 | `editor/js/render.js` | drawing characters, tiles, the map and sprites in C64 colours |
@@ -227,6 +238,7 @@ The editor warns when a tune takes more than 15 lines on average or 30 in its sl
 | `src/efboot.s` | the cartridge's start-up code, bank 0 (built into `editor/generated/efboot.js`) |
 | `editor/js/pack.js` | packing games: the format, the packer (optimal parsing), an unpacker in JS for the tests |
 | `src/unpack.s` | the 6502 unpacker put in front of packed games (built into `editor/generated/unpack.js`) |
+| `src/picview.s` | the title picture's viewer, put after the picture (built into `editor/generated/picview.js`) |
 | `editor/helper.ps1` | the helper: serves the editor, starts VICE (`editor.bat` runs it) |
 
 The project format is described at the top of `levelio.js`. Plain scripts, no modules, so the page
@@ -262,6 +274,13 @@ Long levels: any width up to 1000 tiles, any height from 12 to 25 tiles.
 4. Tests, measurements on PAL and NTSC, docs and Help - **done** (and a fix: the player no longer
    locks the game up at character column 255, 511 or 767)
 
+## Title picture
+
+A full-screen picture when the game loads: Koala pictures, or PNG, JPEG and GIF converted in the editor
+(Settings). Level format version 6: the picture and its viewer (`src/picview.s`) last in the game
+file's level block; the engine copies the viewer to `$C400` and runs it before setting up the first
+level, so the picture costs the engine 127 bytes and the levels nothing - **done**
+
 ## Test
 
 ```powershell
@@ -287,7 +306,8 @@ on with the player in character column 255; the enemies near the screen must hav
 right end, where 20 start close together, all 16 slots must be in use and the rest wait) and sound effects (every preset is valid and makes a
 sound, a changed sound reads back, a sound turned off is silent) and music (the test tune's .sid
 imports, its cost is measured, wrong tunes are refused, the songs read back, level files on a disk
-hold no tune) and packing (packed
+hold no tune) and title pictures (a .kla reads back, a picture the C64 can show converts back pixel
+for pixel, the picture and its viewer go last in the game file's block and nowhere else) and packing (packed
 and unpacked again in JS; empty, tiny, repetitive, far-copy and random inputs; the unpacker's
 parameters). Last, it writes `build\editor-edited.prg`:
 the test level edited by the editor's code (a brick wall above the start, an extra walker, blinking
@@ -296,7 +316,10 @@ play in VICE, and the same game with a second level on a disk image, `build\edit
 must list it with `LEVEL 01` and `LEVEL 02`, read the game back byte for byte and find nothing to fix in
 its block map, and VICE must boot the game from it with the 1541 emulated. The same game goes on an
 EasyFlash cartridge, `build\editor-test.crt` (made and read back first, with files that cross banks),
-and VICE must start it. The
+and VICE must start it. A game with a title picture (a drawn sunset, converted with dithering;
+`build\editor-picture.prg`) must show it in VICE from the game file, packed and on a cartridge: the
+picture in VIC bank 3 byte for byte, the title song playing; fire must go on to the title with the
+song still on. The
 packed game (`build\editor-packed.prg`) runs in VICE until the 6502 unpacker finishes; the memory it
 unpacked to must equal the game byte for byte. Then both disks, packed and not, load in VICE with the
 1541 emulated and the packed one must start sooner (the times are printed). Finally
