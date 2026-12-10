@@ -506,7 +506,9 @@ enemies_update:
         beq @touch
         jsr enemies_half
 
-@touch: lda px                  ; touching the player: every frame. The cheap
+@touch: lda gstate              ; the title: no player, so nothing to touch
+        bne @out                ; (else an enemy at the start costs a life, with its sound)
+        lda px                  ; touching the player: every frame. The cheap
         clc                     ; test first: x overlap, px - ex + (PL_W - 1)
         adc #PL_W - 1           ; in 0 .. PL_W + E_W - 2 (etx: px + PL_W - 1)
         sta etx
