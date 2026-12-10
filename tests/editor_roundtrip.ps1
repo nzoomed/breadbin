@@ -147,6 +147,10 @@ foreach ($m in 'long', 'crowd', 'crowdshoot') {
     if ($ll.Success) { [IO.File]::WriteAllBytes("$root\build\measure-$m.bin", [Convert]::FromBase64String($ll.Groups[1].Value)) }
     else { "FAIL the test page made no measure-$m level"; exit 1 }
 }
+# a game with a block made in the editor, for tests\pickups.ps1
+$bg = [regex]::Match($dom, '<pre id="blocksgame">([A-Za-z0-9+/=]+)</pre>')
+if ($bg.Success) { [IO.File]::WriteAllBytes("$root\build\editor-blocks.bin", [Convert]::FromBase64String($bg.Groups[1].Value)) }
+else { 'FAIL the test page made no game with blocks'; exit 1 }
 $want = [Convert]::FromBase64String($lgm.Groups[1].Value)
 $info = $lgi.Groups[1].Value | ConvertFrom-Json
 function Test-Strips($vm, [string]$what, [bool]$coinTaken) {

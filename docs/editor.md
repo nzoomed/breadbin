@@ -331,7 +331,8 @@ list, so they cost no sprites and little memory.
    tile, each pickup's tile, shooting only after the power-up; problems (a block with
    no room above for its item); Help - **done** (also: deleting a tile renumbers the maps of the
    game's other levels, which it didn't before)
-4. Tests, measurements on PAL and NTSC, docs
+4. Tests, measurements on PAL and NTSC, docs: `tests\pickups.ps1` also on NTSC and with a game made
+   by the editor's code (a new block giving the power-up, shooting only after it) - **done**
 
 ## Test
 

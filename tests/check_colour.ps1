@@ -38,6 +38,11 @@ try {
         $w = New-Object System.IO.StreamWriter($c.GetStream()); $w.AutoFlush = $true
         $zp = Save-Mem $w $c.GetStream() 'zp.bin' 0 0xff
         $cx = $zp[$map['cx']]; $cxs = $zp[$map['cxs']]; $cy = $zp[$map['cy']]; $pend = $zp[$map['colour_pending']]
+        # a respawn redraws the whole screen over more than a frame (camera_reset): the camera
+        # is already in its new place while colour RAM is being written, so that counts as pending
+        $rs = Save-Mem $w $c.GetStream() 'reset.bin' $map['dbg_inreset'] $map['dbg_inreset']
+        $cr = Save-Mem $w $c.GetStream() 'camreset.bin' $map['cam_reset'] $map['cam_reset']
+        if ($rs[0] -or $cr[0]) { $pend = 'respawn' }
         $col = Save-Mem $w $c.GetStream() 'col.bin' 0xd800 0xdbe7
         $cmap = Save-Mem $w $c.GetStream() 'cmap.bin' 0x9500 0xa94f
         $w.WriteLine('x'); $c.Close()

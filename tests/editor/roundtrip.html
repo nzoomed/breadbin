@@ -16,6 +16,7 @@
 <pre id="measurelong"></pre>
 <pre id="measurecrowd"></pre>
 <pre id="measurecrowdshoot"></pre>
+<pre id="blocksgame"></pre>
 <pre id="picgame"></pre>
 <pre id="picpacked"></pre>
 <pre id="piccrt"></pre>
@@ -927,6 +928,31 @@
         q.enemyTypes.forEach(function (t) { t.hits = 1; });
         document.getElementById('measurecrowdshoot').textContent = block(crowd);
         log(coin >= 0 && decor.length > 2 && fly >= 0, 'a long level: 300 x 25 tiles, 48 flyers (20 crowded), ' + b.length + ' bytes, map ' + LevelIO.fit(engine, b).map + ' bytes packed');
+    });
+
+    // A game made with the editor's own code for tests\pickups.ps1 (VICE): a new
+    // block giving the power-up, drawn from the ? block, 3 tiles above the
+    // player's start with sky around it; shooting on, but only after the
+    // power-up; no enemies. It starts playing at once (build\editor-blocks.bin).
+    attempt('a game with blocks made in the editor', function () {
+        var q = Project.open(Project.save(p)), bad = [];
+        var t = TileOps.duplicateTile(q, 5);
+        for (var k = 0; k < 4; k++) TileOps.setCellAttr(q, t, k, LF.ATTR_SOLID | LF.ATTR_BLOCK | LF.GIVE_POWER);
+        TileOps.tidy(q);
+        var x = q.start.x, y = q.start.y - 3;
+        for (var r = y - 1; r < q.start.y; r++) q.map.rows[r][x] = 0;
+        q.map.rows[y][x] = t;
+        q.objects = [];
+        q.shooting = { on: true, speed: 64, range: 40, count: 2, colour: 7, art: [0x28, 0xaa, 0xaa, 0x28] };
+        q.blocks.powerShoot = true;
+        var res = LevelIO.check(q), w = res.warnings.concat(MapOps.placementWarnings(q));
+        if (res.errors.length || w.length) bad.push(res.errors.concat(w).join(' / '));
+        if (BlockOps.blockItem(q, t) !== 2) bad.push('the new block gives ' + BlockOps.blockItem(q, t));
+        var bb = LevelIO.exportLevel(q, { play: true }), s = '';
+        LevelIO.buildGame(engine, bb);
+        for (var j = 0; j < bb.length; j++) s += String.fromCharCode(bb[j]);
+        document.getElementById('blocksgame').textContent = btoa(s);
+        log(!bad.length, 'a game with blocks made in the editor (for pickups.ps1): tile ' + t + ' at column ' + x + ', row ' + y, bad.join('; '));
     });
 
     // 48 enemies a level, but only 16 near the screen at once: a crowded stretch is warned about

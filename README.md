@@ -37,14 +37,15 @@ see [docs/editor.md](docs/editor.md)).
    version 7 holds the shooting settings (speed, range, shots at once, colour, the shot's 4 x 4 pixels,
    hits for each enemy type) and a seventh sound, the least important; the editor sets them all in
    Settings, and `build.ps1 -Shoot` builds the test level with them. Step 4: `tests\shoot.ps1` also
-10. **Blocks and pickups** - in progress (plan: `docs/editor.md`). Step 1 done: blocks bumped from
+10. **Blocks and pickups** - done (plan: `docs/editor.md`). Step 1: blocks bumped from
    below (`src/blocks.inc`) turn into the level's used-block tile and give a coin, and stay used when
-   the map scrolls back; level format version 8; the test level's `?` blocks give coins. Step 2 done:
+   the map scrolls back; level format version 8; the test level's `?` blocks give coins. Step 2:
    pickups - an extra life (up to 9), the power-up (the player takes its colour; in a level that
    shoots only after it, fire shoots only while the player has it; lost with a life) and a bonus of
    1000 points - stand on top of the block that gave them, or are placed on the map; the test level
-   has a block of each and a heart above a platform. Step 3 done: the editor - block and pickup
-   behaviours in Tiles, a Blocks and pickups section in Settings, their problems, Help
+   has a block of each and a heart above a platform. Step 3: the editor - block and pickup
+   behaviours in Tiles, a Blocks and pickups section in Settings, their problems, Help. Step 4: tested on
+   NTSC and with a game made by the editor; measured (below)
 
 ## Build and run
 
@@ -64,7 +65,7 @@ see [docs/editor.md](docs/editor.md)).
 .\tests\music.ps1         # the music, recorded from VICE: the title's chords, the game's first notes
 .\tests\shoot.ps1         # the shots, frame by frame in VICE: firing, speed, walls, range, hits, NTSC, an editor-made level (after editor_roundtrip.ps1)
 .\tests\blocks.ps1        # blocks, frame by frame in VICE: a bump from below, the used tile, a coin, still used after scrolling away
-.\tests\pickups.ps1       # pickups, frame by frame in VICE: an item on top of its block, taken: a life (up to 9), the power-up (its colour, lost with a life), 1000 points; on the map; remembered
+.\tests\pickups.ps1       # pickups, frame by frame in VICE: an item on top of its block, taken: a life (up to 9), the power-up (its colour, lost with a life), 1000 points; on the map; remembered; on NTSC; a game with a block made by the editor (after editor_roundtrip.ps1)
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC; -Level build\measure-long.bin: a long level; -Shoot: shooting on)
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work (-Ntsc too)
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
@@ -260,6 +261,21 @@ there. The same level without enemies, and with 16 of the flyers on the right en
   and without the bump check. Two 9-byte sound tables changed alone bring it back. That level sits at
   the frame limit on NTSC, so a few cycles here or there tip many frames over. Ordinary levels don't
   change.
+* Blocks and pickups done (phase 10 step 4; the engine 13,730 bytes, 554 more than after phase 9),
+  60 s each:
+
+  | | PAL | NTSC |
+  |---|---|---|
+  | Test level, no shooting | **1** of 29,881 | **12** of 34,201 |
+  | Test level, shooting | **19** of 30,070 | **268** of 33,858 (0.8%) |
+  | 16 on one screen, no shooting | **2,596** of 26,606 (10%) | **4,349** of 29,092 (15%) |
+  | 16 on one screen, shooting | **2,444** of 26,929 (9%) | **3,620** of 30,344 (12%) |
+
+  The NTSC crowd is back at 15%, as after phase 9, with 250 bytes more code in front of it: the
+  layout effect above, not the blocks. The autopilot never bumps a block, so a bump was timed on its
+  own (a debug build, frame by frame): over the frames of a bump the game logic ends at most 138
+  raster lines after the flip on PAL and 137 on NTSC, and taking an item 188 and 205, against 215 and
+  179 for a plain jump (camera work). A frame has 312 lines on PAL, 263 on NTSC.
 
 **NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and
 less time in the bottom border before the beam reaches the top of the screen. The engine tells PAL and

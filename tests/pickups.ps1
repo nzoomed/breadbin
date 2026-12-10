@@ -176,5 +176,62 @@ try {
     Resume-Vice $vm
 } finally { Stop-ViceMon $vm }
 
+# NTSC: a block's heart appears and is taken the same way
+$vm = Start-ViceMon "-ntsc -autostartprgmode 1 -autostart `"$build\engine.prg`"" $Port
+try {
+    Check 'NTSC: the title shows' (Wait-Mem $vm $lbl['gstate'] 1 30)
+    Check ('NTSC: the machine is told apart (ntsc {0})' -f (Get-B $vm 'ntsc')) ((Get-B $vm 'ntsc') -ne 0)
+    Step $vm 16
+    Step $vm 16
+    Put $vm $lbl['e_state'] ([byte[]](,0 * 16))
+    for ($i = 0; $i -lt 60; $i++) { Step $vm 0 }
+    $lives = Get-B $vm 'lives'
+    $c, $r = Bump $vm 31
+    Check "NTSC: the life block shows the heart ($(Get-Tile $vm $c $r) / $(Get-Tile $vm $c ($r - 2)))" (
+        (Get-Tile $vm $c $r) -eq '4,4,4,4' -and (Get-Tile $vm $c ($r - 2)) -eq '19,20,21,22')
+    Stand $vm ($c * 8 + 2) ($r * 8 - 20)
+    Check "NTSC: standing on the block takes it: lives $lives -> $(Get-B $vm 'lives')" ((Get-B $vm 'lives') -eq $lives + 1)
+    Resume-Vice $vm
+} finally { Stop-ViceMon $vm }
+
+# A game made in the editor (tests\editor_roundtrip.ps1 writes it): a new block
+# giving the power-up above the start, shooting only after the power-up. It
+# starts playing at once.
+function Get-Shots($vm) { (Get-B $vm 'sh_st' 0) + (Get-B $vm 'sh_st' 1) + (Get-B $vm 'sh_st' 2) }
+$made = Join-Path $build 'editor-blocks.bin'
+if (-not (Test-Path $made)) {
+    "  FAIL  no $made (run tests\editor_roundtrip.ps1 first)"; $fail++
+} else {
+    & "$root\build.ps1" -LevelBin $made | Out-Null
+    if ($LASTEXITCODE) { 'the build with the editor''s game failed'; exit 1 }
+    $vm = Start-ViceMon "-autostartprgmode 1 -autostart `"$build\engine.prg`"" $Port
+    try {
+        Check 'editor game: set up, playing at once' ((Wait-Mem $vm $lbl['sh_on'] 1 30) -and (Get-B $vm 'gstate') -eq 0)
+        $used = (0..7 | ForEach-Object { Get-B $vm 'bk_t' $_ }) -join ','
+        Check "editor game: blocks on, shooting only after the power-up, the used tile ($used)" (
+            (Get-B $vm 'bk_on') -eq 1 -and (Get-B $vm 'bk_flags') -eq 1 -and $used -eq '4,4,4,4,14,14,14,14')
+        for ($i = 0; $i -lt 60; $i++) { Step $vm 0 }
+        Step $vm 16
+        Step $vm 16
+        for ($i = 0; $i -lt 3; $i++) { Step $vm 0 }
+        Check 'editor game: fire does nothing before the power-up' ((Get-Shots $vm) -eq 0)
+        $c = 2; $r = 32                                               # its block: tile 1, 16
+        $star = (16..19 | ForEach-Object { Get-B $vm 'bk_t' $_ }) -join ','
+        $hit = $false
+        for ($i = 0; $i -lt 40 -and -not $hit; $i++) { Step $vm 1; $hit = (Get-Cell $vm $c $r) -eq 4 }
+        Check "editor game: a jump bumps its block, the star on top ($(Get-Tile $vm $c $r) / $(Get-Tile $vm $c ($r - 2)))" (
+            $hit -and (Get-Tile $vm $c ($r - 2)) -eq $star)
+        for ($i = 0; $i -lt 40; $i++) { Step $vm 0 }
+        Stand $vm ($c * 8 + 2) ($r * 8 - 20)
+        Check 'editor game: standing on the block takes the power-up' ((Get-B $vm 'pw_on') -eq 1)
+        Stand $vm 16 ($r * 8 + 44)
+        Step $vm 16
+        Step $vm 0
+        Check 'editor game: now fire shoots' ((Get-Shots $vm) -eq 1)
+        Resume-Vice $vm
+    } finally { Stop-ViceMon $vm }
+    & "$root\build.ps1" | Out-Null
+}
+
 if ($fail) { "$fail check(s) failed"; exit 1 }
 'all pickup checks passed'
