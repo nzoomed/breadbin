@@ -74,6 +74,54 @@ et_speed: .byte 16,                          12,                   20,       22
 et_col:   .byte 5,                           7,                    4,        8
 et_score: .byte $50,                         $50,                  $50,      $00
 
+; 4 pixels (one character row) from position o of an 8-pixel string
+.macro CROW8 s, o
+        .assert .strlen(s) = 8, error, "row must be 8 pixels"
+        .local v0, v1, v2, v3
+        v0 = .strat(s, o)
+        v1 = .strat(s, o + 1)
+        v2 = .strat(s, o + 2)
+        v3 = .strat(s, o + 3)
+        .byte ((v0 = 'b') + (v0 = 'g') * 2 + (v0 = 'Y') * 3) << 6 | ((v1 = 'b') + (v1 = 'g') * 2 + (v1 = 'Y') * 3) << 4 | ((v2 = 'b') + (v2 = 'g') * 2 + (v2 = 'Y') * 3) << 2 | ((v3 = 'b') + (v3 = 'g') * 2 + (v3 = 'Y') * 3)
+.endmacro
+
+; One frame of a 2x2-character tile drawn as 16 rows of 8 pixels:
+; emits top-left, top-right, bottom-left, bottom-right (8 bytes each)
+.macro TILE16 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15
+        CROW8 r0, 0
+        CROW8 r1, 0
+        CROW8 r2, 0
+        CROW8 r3, 0
+        CROW8 r4, 0
+        CROW8 r5, 0
+        CROW8 r6, 0
+        CROW8 r7, 0
+        CROW8 r0, 4
+        CROW8 r1, 4
+        CROW8 r2, 4
+        CROW8 r3, 4
+        CROW8 r4, 4
+        CROW8 r5, 4
+        CROW8 r6, 4
+        CROW8 r7, 4
+        CROW8 r8, 0
+        CROW8 r9, 0
+        CROW8 r10, 0
+        CROW8 r11, 0
+        CROW8 r12, 0
+        CROW8 r13, 0
+        CROW8 r14, 0
+        CROW8 r15, 0
+        CROW8 r8, 4
+        CROW8 r9, 4
+        CROW8 r10, 4
+        CROW8 r11, 4
+        CROW8 r12, 4
+        CROW8 r13, 4
+        CROW8 r14, 4
+        CROW8 r15, 4
+.endmacro
+
 charset_data:
 ; 0  sky
         .byte 0,0,0,0,0,0,0,0
@@ -186,57 +234,23 @@ charset_data:
         CROW "bbb."
         CROW "bbb."
 
-        .res 8, 0
+        .res 8, 0               ; (18: the flag's bottom-right, empty)
+; 19-22 extra life: a heart (a pickup: a coin that gives a life)
+        TILE16 "........", "........", "..bb.bb.", ".bYYbYYb", ".bYgYYYb", ".bYYYYYb", ".bYYYYYb", "..bYYYb.", "..bYYYb.", "...bYb..", "...bYb..", "....b...", "........", "........", "........", "........"
+; 23-26 power-up: a star
+        TILE16 "........", "....b...", "...bYb..", "...bYb..", "bbbbYbbb", "bYYYgYYb", ".bYYYYb.", "..bYYb..", "..bYYb..", ".bYbbYb.", ".bb..bb.", "b......b", "........", "........", "........", "........"
+; 27-30 bonus: a diamond
+        TILE16 "........", "........", "...bb...", "..bYYb..", ".bYgYYb.", "bYgYYYYb", "bYYYYYYb", ".bYYYYb.", "..bYYb..", "...bb...", "........", "........", "........", "........", "........", "........"
+; 31-33 blocks that give an item (they look like 5)
+        .byte %10101010,%10111110,%10111110,%10110110
+        .byte %10111110,%10111110,%10111110,%10101010
+        .byte %10101010,%10111110,%10111110,%10110110
+        .byte %10111110,%10111110,%10111110,%10101010
+        .byte %10101010,%10111110,%10111110,%10110110
+        .byte %10111110,%10111110,%10111110,%10101010
 charset_end:
 
 ; --- animated characters ------------------------------------------------------
-; 4 pixels (one character row) from position o of an 8-pixel string
-.macro CROW8 s, o
-        .assert .strlen(s) = 8, error, "row must be 8 pixels"
-        .local v0, v1, v2, v3
-        v0 = .strat(s, o)
-        v1 = .strat(s, o + 1)
-        v2 = .strat(s, o + 2)
-        v3 = .strat(s, o + 3)
-        .byte ((v0 = 'b') + (v0 = 'g') * 2 + (v0 = 'Y') * 3) << 6 | ((v1 = 'b') + (v1 = 'g') * 2 + (v1 = 'Y') * 3) << 4 | ((v2 = 'b') + (v2 = 'g') * 2 + (v2 = 'Y') * 3) << 2 | ((v3 = 'b') + (v3 = 'g') * 2 + (v3 = 'Y') * 3)
-.endmacro
-
-; One frame of a 2x2-character tile drawn as 16 rows of 8 pixels:
-; emits top-left, top-right, bottom-left, bottom-right (8 bytes each)
-.macro TILE16 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15
-        CROW8 r0, 0
-        CROW8 r1, 0
-        CROW8 r2, 0
-        CROW8 r3, 0
-        CROW8 r4, 0
-        CROW8 r5, 0
-        CROW8 r6, 0
-        CROW8 r7, 0
-        CROW8 r0, 4
-        CROW8 r1, 4
-        CROW8 r2, 4
-        CROW8 r3, 4
-        CROW8 r4, 4
-        CROW8 r5, 4
-        CROW8 r6, 4
-        CROW8 r7, 4
-        CROW8 r8, 0
-        CROW8 r9, 0
-        CROW8 r10, 0
-        CROW8 r11, 0
-        CROW8 r12, 0
-        CROW8 r13, 0
-        CROW8 r14, 0
-        CROW8 r15, 0
-        CROW8 r8, 4
-        CROW8 r9, 4
-        CROW8 r10, 4
-        CROW8 r11, 4
-        CROW8 r12, 4
-        CROW8 r13, 4
-        CROW8 r14, 4
-        CROW8 r15, 4
-.endmacro
 
 anims:
         .byte 1                 ; one animation
@@ -260,19 +274,25 @@ char_attr:
         .byte ATTR_ONEWAY                               ; 10    platform
         .byte ATTR_COIN, ATTR_COIN, ATTR_COIN, ATTR_COIN ; 11-14 coin
         .byte ATTR_GOAL, ATTR_GOAL, ATTR_GOAL, ATTR_GOAL ; 15-18 goal flag
-        .res 256 - 19, 0
+        .byte ATTR_COIN | GIVE_LIFE, ATTR_COIN | GIVE_LIFE, ATTR_COIN | GIVE_LIFE, ATTR_COIN | GIVE_LIFE ; 19-22 heart: a life
+        .byte ATTR_COIN | GIVE_POWER, ATTR_COIN | GIVE_POWER, ATTR_COIN | GIVE_POWER, ATTR_COIN | GIVE_POWER ; 23-26 star: the power-up
+        .byte ATTR_COIN | GIVE_BONUS, ATTR_COIN | GIVE_BONUS, ATTR_COIN | GIVE_BONUS, ATTR_COIN | GIVE_BONUS ; 27-30 diamond: 1000 points
+        .byte ATTR_SOLID | ATTR_BLOCK | GIVE_LIFE       ; 31    block: a life
+        .byte ATTR_SOLID | ATTR_BLOCK | GIVE_POWER      ; 32    block: the power-up
+        .byte ATTR_SOLID | ATTR_BLOCK | GIVE_BONUS      ; 33    block: 1000 points
+        .res 256 - 34, 0
 
 
-; Meta-tiles: 2x2 characters each.   sky speck grass dirt brick block cloud platf coin flag used
-tile_tl:  .byte                         0,   1,    2,   3,    4,    5,    6,   10,  11,  15,  4
-tile_tr:  .byte                         0,   0,    2,   3,    4,    5,    7,   10,  12,  16,  4
-tile_bl:  .byte                         0,   0,    3,   3,    4,    5,    8,    0,  13,  17,  4
-tile_br:  .byte                         0,   0,    3,   3,    4,    5,    9,    0,  14,  18,  4
+; Meta-tiles: 2x2 characters each.   sky speck grass dirt brick block cloud platf coin flag used bLife bPow bBon heart star diam
+tile_tl:  .byte                         0,   1,    2,   3,    4,    5,    6,   10,  11,  15,  4, 31,  32,  33,  19,  23,  27
+tile_tr:  .byte                         0,   0,    2,   3,    4,    5,    7,   10,  12,  16,  4, 31,  32,  33,  20,  24,  28
+tile_bl:  .byte                         0,   0,    3,   3,    4,    5,    8,    0,  13,  17,  4, 31,  32,  33,  21,  25,  29
+tile_br:  .byte                         0,   0,    3,   3,    4,    5,    9,    0,  14,  18,  4, 31,  32,  33,  22,  26,  30
 ; Colour RAM per character of each tile (8 + colour 0-7)
-tile_ctl: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15,  10, 14
-tile_ctr: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15,  10, 14
-tile_cbl: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15,   9, 14
-tile_cbr: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15,   9, 14
+tile_ctl: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15,  10, 14, 15,  15,  15,  10,  15,  11
+tile_ctr: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15,  10, 14, 15,  15,  15,  10,  15,  11
+tile_cbl: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15,   9, 14, 15,  15,  15,  10,  15,  11
+tile_cbr: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15,   9, 14, 15,  15,  15,  10,  15,  11
 
 ; Multicolour sprite rows: 12 double-wide pixels per row (bit pairs:
 ; 01 = $D025, 10 = the sprite's own colour $D027+n, 11 = $D026).
@@ -564,10 +584,10 @@ shots:
         .assert * - shots = SHT_SIZE, error, "shooting section size"
 .endif
 
-; --- blocks and pickups: a bumped ? block turns into tile 10 (used); no items yet
+; --- blocks and pickups: a bumped block turns into tile 10 (used); its item: tile 14 (heart: a life), 15 (star: the power-up) or 16 (diamond: 1000 points)
 blocks:
         .byte 10                ; the used-block tile
-        .byte 0, 0, 0           ; item tiles: extra life, power-up, bonus
+        .byte 14, 15, 16           ; item tiles: extra life, power-up, bonus
         .byte 0                 ; flags
         .assert * - blocks = BK_SIZE, error, "blocks section size"
 

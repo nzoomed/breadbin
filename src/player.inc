@@ -25,6 +25,7 @@ player_init:
         sta jump_buf
         sta coyote
         sta facing
+        sta pw_on               ; the power-up is lost with a life (blocks.inc)
         rts
 
 ; ---------------------------------------------------------------------------
@@ -647,6 +648,12 @@ collect_coin:
         jsr set_cell
         dec sc_col
         jsr set_cell
+        lda cattr               ; a pickup (blocks.inc)?
+        and #ATTR_GIVES
+        beq add_coin
+        lda bk_on
+        beq add_coin            ; (a level without blocks: only a coin)
+        jmp take_item
 ; one more coin, its sound and score (also a block's coin: blocks.inc)
 add_coin:
         sed

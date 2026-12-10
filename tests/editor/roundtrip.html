@@ -765,7 +765,7 @@
     });
     attempt('blocks', function () {
         var bad = [], q = Project.open(Project.save(p));
-        if (!q.blocks || q.blocks.used !== 10 || q.blocks.items.join() !== '0,0,0' || q.blocks.powerShoot) bad.push('read: ' + JSON.stringify(q.blocks));
+        if (!q.blocks || q.blocks.used !== 10 || q.blocks.items.join() !== '14,15,16' || q.blocks.powerShoot) bad.push('read: ' + JSON.stringify(q.blocks));
         if (q.charAttr[5] !== (LF.ATTR_SOLID | LF.ATTR_BLOCK | LF.GIVE_COIN)) bad.push('the ? block character: ' + q.charAttr[5]);
         q.blocks = null;
         var b = LevelIO.exportLevel(q);

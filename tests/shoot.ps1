@@ -137,6 +137,19 @@ try {
     Step $vm 16
     for ($i = 0; $i -lt 12; $i++) { Step $vm 0 }
     Check 'a type that cannot be shot stops the shot and stays' ((Get-Shots $vm) -eq 0 -and (Get-B $vm 'e_state' 2) -eq 1 -and (Get-B $vm 'e_hits' 2) -eq 0)
+
+    # shooting only after the power-up (blocks.inc: the level's BKF_POWER_SHOOT)
+    Clear-Enemies $vm
+    for ($i = 0; $i -lt 40; $i++) { Step $vm 0 }
+    Set-B $vm 'bk_flags' 0 1
+    Set-B $vm 'pw_on' 0 0
+    Step $vm 16
+    for ($i = 0; $i -lt 3; $i++) { Step $vm 0 }
+    Check 'shooting after the power-up: without it fire does nothing' ((Get-Shots $vm) -eq 0)
+    Set-B $vm 'pw_on' 0 1
+    Step $vm 16
+    Step $vm 0
+    Check 'with it, fire shoots' ((Get-Shots $vm) -eq 1)
     Resume-Vice $vm
 } finally { Stop-ViceMon $vm }
 

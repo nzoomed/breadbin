@@ -37,9 +37,13 @@ see [docs/editor.md](docs/editor.md)).
    version 7 holds the shooting settings (speed, range, shots at once, colour, the shot's 4 x 4 pixels,
    hits for each enemy type) and a seventh sound, the least important; the editor sets them all in
    Settings, and `build.ps1 -Shoot` builds the test level with them. Step 4: `tests\shoot.ps1` also
-. **Blocks and pickups** - in progress (plan: `docs/editor.md`). Step 1 done: blocks bumped from
+10. **Blocks and pickups** - in progress (plan: `docs/editor.md`). Step 1 done: blocks bumped from
    below (`src/blocks.inc`) turn into the level's used-block tile and give a coin, and stay used when
-   the map scrolls back; level format version 8; the test level's `?` blocks give coins
+   the map scrolls back; level format version 8; the test level's `?` blocks give coins. Step 2 done:
+   pickups - an extra life (up to 9), the power-up (the player takes its colour; in a level that
+   shoots only after it, fire shoots only while the player has it; lost with a life) and a bonus of
+   1000 points - stand on top of the block that gave them, or are placed on the map; the test level
+   has a block of each and a heart above a platform
 
 ## Build and run
 
@@ -59,6 +63,7 @@ see [docs/editor.md](docs/editor.md)).
 .\tests\music.ps1         # the music, recorded from VICE: the title's chords, the game's first notes
 .\tests\shoot.ps1         # the shots, frame by frame in VICE: firing, speed, walls, range, hits, NTSC, an editor-made level (after editor_roundtrip.ps1)
 .\tests\blocks.ps1        # blocks, frame by frame in VICE: a bump from below, the used tile, a coin, still used after scrolling away
+.\tests\pickups.ps1       # pickups, frame by frame in VICE: an item on top of its block, taken: a life (up to 9), the power-up (its colour, lost with a life), 1000 points; on the map; remembered
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC; -Level build\measure-long.bin: a long level; -Shoot: shooting on)
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work (-Ntsc too)
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
@@ -85,7 +90,7 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/mux.inc` | sprite multiplexer and the raster IRQ chain (flip, sprite reuse, status bar) |
 | `src/enemies.inc` | enemy behaviours, stomp and damage |
 | `src/shots.inc` | the player's shots: firing, flying, walls, hits on enemies |
-| `src/blocks.inc` | blocks bumped from below: the used tile, what they give |
+| `src/blocks.inc` | blocks bumped from below: the used tile, what they give; pickups (a life, the power-up, a bonus) |
 | `src/anim.inc` | animated characters: timers, and copying frames into the character set |
 | `src/stream.inc` | the map around the camera: unpacks the packed map column by column into the map strips as the camera moves, remembers taken coins |
 | `src/level.inc` | reads the level block at start-up: colours, physics, enemy types, characters, sprites |

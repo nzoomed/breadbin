@@ -317,7 +317,8 @@ list, so they cost no sprites and little memory.
    pickup); the test level's `?` blocks give coins; `tests\blocks.ps1` - **done**
 2. Pickups in the engine: an extra life (up to 9), the power-up (shooting, in a level that shoots
    only after it; lost with a life; the player shows another colour while it has it), a bonus of
-   1000 points; from a block (the item appears on top of it) or placed on the map; remembered
+   1000 points; from a block (the item appears on top of it) or placed on the map; remembered;
+   the test level has a block of each and a heart on the map; `tests\pickups.ps1` - **done**
 3. Editor: Block and Gives in the Tiles view, the pickup kind of a coin; in Settings the used-block
    tile, each pickup's tile, shooting only after the power-up, the two sounds; problems (a block with
    no room above for its item); Help

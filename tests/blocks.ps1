@@ -46,7 +46,7 @@ $vm = Start-ViceMon "-autostartprgmode 1 -autostart `"$build\engine.prg`"" $Port
 try {
     Check 'the title shows' (Wait-Mem $vm $lbl['gstate'] 1 30)
     Check 'the level has blocks (bk_on)' ((Get-B $vm 'bk_on') -eq 1)
-    $used = 0..7 | ForEach-Object { Get-B $vm 'bk_c' $_ }
+    $used = 0..7 | ForEach-Object { Get-B $vm 'bk_t' $_ }
     Check "the used-block tile read from the level: tile 10 ($($used -join ','))" (($used -join ',') -eq '4,4,4,4,14,14,14,14')
     Step $vm 16
     Step $vm 16

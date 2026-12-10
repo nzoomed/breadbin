@@ -255,9 +255,20 @@ A block is a 2 x 2 tile on even cells (like a coin) whose characters are solid a
 bit (16). When the player's head hits one from below (under its middle, else under its left or right
 edge), it turns into the used-block tile, the block sound plays, and it gives what bits 5-6 of its
 behaviour say: 0 a coin (counted at once, with the coin sound and 10 points); 1 an extra life, 2 the
-power-up, 3 a bonus of 1000 points (these items: phase 10 step 2). The engine keeps it in its list of
-taken coins (the row's bit 6 marks a used block), so the block is still used when its column is
-filled again.
+power-up, 3 a bonus of 1000 points. An item appears on top of the block, as the level's tile for it,
+and stays there until the player takes it; a block in the top two rows has no room for it, so it is
+given at once. Items don't move.
+
+A **pickup** is a coin (behaviour bit 2) whose bits 5-6 say which item it is; the item tiles above
+must be made of such characters. Taken (like a coin: the cells become the taken-coin character), it
+plays the pickup sound and gives: 1 an extra life (no more than 9), 2 the power-up (the player shows
+the colour of the power-up tile's top-left cell while it has it; with flag 1 it can only shoot while
+it has it; it is lost with a life and at the end of the level), 3 a bonus of 1000 points. A level
+without a blocks section has no pickups: those characters are only coins.
+
+The engine keeps all this in its list of taken coins: the row's bit 6 marks a used block, bit 7 a
+used block with its item still on top (which item comes from the block's character in the map), so
+a block is still used, and its item still there or gone, when its column is filled again.
 
 **Title picture** (version 6): a full-screen picture shown when the game loads, held only by the game
 file's level (the level files on a disk have 0 at offset 74), after the tune and last in the block. It

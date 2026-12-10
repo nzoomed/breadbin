@@ -144,6 +144,12 @@ shots_update:
         bne @move               ; still held from before
         lda #1
         sta sh_fire
+        lda bk_flags            ; shooting only with the power-up (blocks.inc)?
+        and #BKF_POWER_SHOOT
+        beq :+
+        lda pw_on
+        beq @move
+:
         jsr sh_new
         jmp @move
 @up:    lda #0

@@ -1365,7 +1365,11 @@ draw_player:
         lda next_spr_ptr
         sta mv_ptr
         lda lv_player_col
-        sta mv_col
+        ldx pw_on               ; with the power-up: its colour (blocks.inc)
+        beq :+
+        lda a:bk_t + BT_POWER + 4
+        and #7
+:       sta mv_col
         jmp mux_add
 @hide:  rts
 

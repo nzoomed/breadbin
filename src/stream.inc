@@ -551,28 +551,7 @@ stream_unpack:
         sta SM_OBUF,y
         sta SM_OBUF + 1,y
         jmp @cn
-@used:  and #TK_ROW             ; a used block (blocks.inc): its left or right half
-        tay
-        lda sm_c
-        lsr a
-        bcs @ur
-        lda bk_c
-        sta SM_CBUF,y
-        lda bk_c + 2
-        sta SM_CBUF + 1,y
-        lda bk_o
-        sta SM_OBUF,y
-        lda bk_o + 2
-        sta SM_OBUF + 1,y
-        jmp @cn
-@ur:    lda bk_c + 1
-        sta SM_CBUF,y
-        lda bk_c + 3
-        sta SM_CBUF + 1,y
-        lda bk_o + 1
-        sta SM_OBUF,y
-        lda bk_o + 3
-        sta SM_OBUF + 1,y
+@used:  jsr bk_restore          ; a used block (blocks.inc): the tile, its item
 @cn:    txa
         bne @ck
 @done:  rts
