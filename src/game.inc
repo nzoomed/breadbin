@@ -130,6 +130,7 @@ game_logic:
         lda gstate
         bne @other
         jsr player_update
+        jsr shots_update        ; (shots.inc)
         jsr enemies_update
 .ifndef AUTOPILOT                       ; (the test run never finishes)
         lda goal_hit

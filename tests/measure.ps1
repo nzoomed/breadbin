@@ -1,12 +1,15 @@
 # Run the autopilot debug build in VICE (warp speed) and report the frame counters.
-#   .\tests\measure.ps1 [-Seconds 25] [-Ntsc] [-Level build\measure-long.bin]
-param([int]$Seconds = 25, [switch]$Ntsc, [string]$Level)
+#   .\tests\measure.ps1 [-Seconds 25] [-Ntsc] [-Level build\measure-long.bin] [-Shoot]
+param([int]$Seconds = 25, [switch]$Ntsc, [string]$Level, [switch]$Shoot)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 # -Level: a level block made by the editor instead of the test level (editor_roundtrip.ps1
 # writes build\measure-long.bin: 300 tiles, 48 flyers spread out; and measure-crowd.bin:
 # the same with 16 of them on the right end's screen, where the autopilot ends up)
-if ($Level) { & "$root\build.ps1" -Auto -Debug -LevelBin $Level } else { & "$root\build.ps1" -Auto -Debug }
+# -Shoot: shooting on (the autopilot fires 8 frames in 16, and jumps with up)
+$b = @{ Auto = $true; Debug = $true; Shoot = $Shoot }
+if ($Level) { $b.LevelBin = $Level }
+& "$root\build.ps1" @b
 if ($LASTEXITCODE) { exit 1 }
 
 $addr = (Select-String -Path "$root\build\engine.lbl" -Pattern '\.dbg_frames$').Line.Split(' ')[1]

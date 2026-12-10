@@ -289,10 +289,13 @@ shooting keep fire for jumping.
 1. Room: the code that only sets a level up (2.3 KB) runs under the KERNAL ROM (`$F6BB`-`$FFF9`),
    copied there when the game starts; every level has 2.3 KB more room. The title picture is shown in
    VIC bank 2 now, and a game with one must end below `$7E00` - **done**
-2. Shots in the engine: firing, flying, stopping at walls and at the screen's edge, hitting enemies
-   (a flash; gone after the set number of hits), the sound, sprites shared with the enemies
-3. Level format version 7 and the editor: shooting on or off, the shot's sprite, colour, speed, range
-   and how many at once; for each enemy type, whether it can be shot and how many hits it takes
+2. Shots in the engine (`src/shots.inc`): firing, flying, stopping at walls and at the screen's edge,
+   hitting enemies (white for a moment; squashed after the set number of hits; a type that can't be
+   shot stops the shot), up to 20 sprites a frame (the player, 16 enemies, 3 shots); on in a test
+   build (`build.ps1 -Shoot`); `tests\shoot.ps1`; measured - **done**
+3. Level format version 7 and the editor: shooting on or off, the shot's sprite, colour, speed (at
+   most 8 pixels a frame: the shots look for enemies every other frame), range and how many at once;
+   for each enemy type, whether it can be shot and how many hits it takes; the shoot sound
 4. Tests, measurements on PAL and NTSC, docs and Help
 
 ## Test

@@ -127,6 +127,7 @@ SFX_STOMP       = 2
 SFX_HURT        = 3
 SFX_GOAL        = 4
 SFX_OVER        = 5
+SFX_SHOOT       = 6     ; (the editor does not make it yet: played if the level has it)
 SFX_EVENTS      = 6
 
 ; animated characters: a count byte (0-MAX_ANIMS), then for each animation

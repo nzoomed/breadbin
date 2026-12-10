@@ -364,6 +364,11 @@ setup:
         inx
         bne @bss
         .assert __BSS_SIZE__ <= $500, error, "BSS is larger than its $500 bytes"
+        ldx #0                  ; and BSS3 ($7E10-$7FFE: shots, enemy hits)
+@bss3:  sta $7e10,x
+        sta $7eff,x
+        inx
+        bne @bss3
 .ifdef DEBUG
         ldx #160
 @hst:   sta DBG_HIST - 1,x
@@ -395,6 +400,7 @@ setup:
         jsr stream_init         ; the packed map (stream.inc)
         jsr init_sprites
         jsr gen_colour_shifts
+        jsr shots_init          ; (shots.inc)
 
         jsr player_init
         jsr enemies_load        ; the level's enemies, placed as the camera nears them
@@ -515,7 +521,8 @@ main_loop:
         cmp #GS_OVER
         beq :+
         jsr draw_player
-:       jsr draw_enemies
+:       jsr draw_shots          ; (shots.inc)
+        jsr draw_enemies
         jsr mux_finish
         lda hud_dirty
         beq :+
@@ -1085,7 +1092,25 @@ read_input:
         beq :+
         dec auto_left
 :       lda auto_joy
-        sta joy
+        ldx sh_on               ; shooting on: the script's jumps use up, and
+        beq @st                 ; fire is pressed 8 frames of game time in 16
+        tax
+        and #$10
+        bne :+
+        txa
+        and #$fe
+        tax
+:       txa
+        ora #$10
+        tax
+        lda anim_tick
+        and #$08
+        bne :+
+        txa
+        and #$ef
+        tax
+:       txa
+@st:    sta joy
         rts
 .endif
         lda #$ff
@@ -1961,6 +1986,7 @@ init_charset:
 .include "stream.inc"
 .include "player.inc"
 .include "enemies.inc"
+.include "shots.inc"
 .include "mux.inc"
 .include "hud.inc"
 .include "level.inc"

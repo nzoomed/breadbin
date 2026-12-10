@@ -35,10 +35,11 @@ player_update:
         beq :+
         dec invul
 :
-        ; --- jump button: up or fire (a new press is remembered for a few frames)
+        ; --- jump button: up or fire (a new press is remembered for a few frames);
+        ; with shooting on, up only (sh_jmask: shots.inc)
         lda joy
-        and #$11
-        cmp #$11
+        and sh_jmask
+        cmp sh_jmask
         lda #0
         bcs :+
         lda #1

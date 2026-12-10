@@ -55,6 +55,7 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $CF00-$CF3F  edge buffers ($CF40-$CFDF: debug histogram)
 ; $E000-$F6BA  generated colour shift routine (right / down), under KERNAL ROM
 ; $F6BB-$FFF9  HICODE: the code that only sets a level up (c64.cfg, main.s boot)
+; $7E10-$7FFE  BSS3: shots, enemy hits and some enemy tables (cleared at each level)
 ; $7E00-$7E0F  game variables kept from level to level (game.inc; +10..+13 the
 ;              tune's init and play addresses, music.inc)
 GAME_VARS       = $7E00
@@ -97,7 +98,7 @@ FLIP_LINE       = 250
 ; colour RAM work it also runs before the logic, until this raster line:
 PREP_EARLY_LINE = 40
 ; Sprite multiplexer
-MAXV            = 16    ; virtual sprites per frame (player + enemies)
+MAXV            = 20    ; virtual sprites per frame (the player, MAXE enemies, SH_MAX shots)
 STRIP_LINE      = 232   ; the playfield ends here: lines 232-246 are a black status strip
 HUD_IRQ_LINE    = STRIP_LINE - 2 ; IRQ waits for the line before the strip, blanks, then sets up the status bar
 SPR_Y_MIN       = 30    ; game sprites are shown with Y from here...
@@ -112,7 +113,9 @@ SPR_SQUASH      = $5800             ; squashed enemy (shared by all types)
 PTR_PLAYER      = (SPR_PLAYER & $3FFF) / 64
 PTR_HUD         = (SPR_HUD & $3FFF) / 64
 PTR_ENEMY       = (SPR_ENEMY & $3FFF) / 64
+SPR_SHOT        = $53C0             ; the player's shot (after the status-bar sprites)
 PTR_SQUASH      = (SPR_SQUASH & $3FFF) / 64
+PTR_SHOT        = (SPR_SHOT & $3FFF) / 64
 HUD_Y           = 238               ; raster line of the status bar digits (8 lines tall)
 HUD_X           = 100               ; sprite X of the first status sprite
 
@@ -135,6 +138,13 @@ E_CHASE_RANGE   = 128   ; chaser: follows the player when this close
 SQUASH_FRAMES   = 24
 STOMP_DEPTH     = 8     ; feet this far into an enemy's top still count as a stomp
 INVUL_FRAMES    = 100   ; blinking after losing a life
+
+; Shots (shots.inc)
+SH_MAX          = 3     ; shots in the air at once, at most
+SH_W            = 8     ; shot hitbox: the art is the top-left 8 x 4 pixels of its sprite
+SH_H            = 4
+SH_FLASH        = 6     ; frames an enemy that was hit (and not beaten) shows white
+.assert 1 + MAXE + SH_MAX <= MAXV, error, "MAXV has no room for the player, the enemies and the shots"
 ; Enemies are updated (and drawn) from ACTIVE_LEFT pixels left of the screen to
 ; ACTIVE_RIGHT right of its left edge, and only in columns ACT_FROM to
 ; ACT_TO - 1 of the map strips (stream_active): an enemy looks one column left

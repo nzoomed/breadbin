@@ -35,13 +35,22 @@ e_dir:   .res MAXE      ; 0 right, 1 left
 e_ground: .res MAXE
 e_timer: .res MAXE
 e_phase: .res MAXE
+e_vis:   .res MAXE      ; drawn last frame (only a visible enemy can touch the player)
+.popseg
+
+.pushseg
+.segment "BSS3"
 e_hxl:   .res MAXE      ; start position (flyers turn / bob around it)
 e_hxh:   .res MAXE
 e_hyl:   .res MAXE
 e_hyh:   .res MAXE
 e_ccol:  .res MAXE      ; last front cell that passed the wall/ledge checks
 e_crow:  .res MAXE
-e_vis:   .res MAXE      ; drawn last frame (only a visible enemy can touch the player)
+e_hits:  .res MAXE      ; shots taken (shots.inc)
+e_flash: .res MAXE      ; frames left showing white after a hit
+vis_e:   .res MAXE      ; the enemies drawn last frame alive (draw_enemies), and
+vis_n:   .res 1         ;   how many
+vis_i:   .res 1
 .popseg
 
 .pushseg
@@ -159,6 +168,13 @@ enemies_init:
         sta e_act,x
         dex
         bpl @clr
+        ldx #SH_MAX - 1         ; and no shots in the air (shots.inc), and the
+:       sta sh_st,x             ; next shot needs a new press (not the one
+        dex                     ; that started the game)
+        bpl :-
+        lda #1
+        sta sh_fire
+        lda #0
         ldx ob_n
         beq @none
 :       sta ob_st - 1,x
@@ -439,6 +455,8 @@ e_spawn:
         sta e_phase,x
         sta e_act,x             ; (active from its first move)
         sta e_vis,x
+        sta e_hits,x
+        sta e_flash,x
         lda #$ff
         sta e_ccol,x
         lda e_hop_t
@@ -520,9 +538,12 @@ enemies_update:
         lda px+1
         adc #0
         sta etx+1
-        ldx #0
-@tl:    lda e_vis,x             ; not on screen: can't be seen, so can't hurt
-        beq @tn
+        lda #0                  ; only those on the screen, alive when drawn:
+        sta vis_i               ; one not seen can't hurt (vis_e, draw_enemies)
+@tl:    ldy vis_i
+        cpy vis_n
+        bcs @out
+        ldx vis_e,y
         lda etx
         sec
         sbc e_xl,x
@@ -545,9 +566,8 @@ enemies_update:
         lda cam_reset           ; player lost a life: enemies were reset
         bne @out
         ldx ei
-@tn:    inx
-        cpx #MAXE
-        bne @tl
+@tn:    inc vis_i
+        jmp @tl
 @out:   rts
 
 ; Move every other enemy (odd or even, alternating)
@@ -1197,6 +1217,8 @@ enemy_touch:
 ; into its table: sprite X = ex - camx + 27, Y = ey - camy + 49, the art being
 ; centred in the sprite with 16 rows at the bottom).
 draw_enemies:
+        lda #0
+        sta vis_n
         lda anim_tick           ; 2 frames, 8 game frames each: which one now
         lsr a
         lsr a
@@ -1267,6 +1289,12 @@ draw_enemies:
         asl a
         sta et
         ldx ei
+        lda e_flash,x           ; hit by a shot: white for a moment
+        beq :+
+        dec e_flash,x
+        lda #1
+        sta v_col,y
+:
         lda e_state,x
         cmp #2
         beq @sq
@@ -1285,7 +1313,14 @@ draw_enemies:
         inc v_count
         lda #1
         sta e_vis,x
-        jmp @next
+        lda e_state,x           ; alive: on the list of those that touch the
+        cmp #1                  ; player or a shot (vis_e)
+        bne :+
+        ldy vis_n
+        txa
+        sta vis_e,y
+        inc vis_n
+:       jmp @next
 ; flyer bob: 10 * sin, 32 steps
 fly_sine:
         .byte 0, 2, 4, 6, 7, 8, 9, 10, 10, 10, 9, 8, 7, 6, 4, 2

@@ -4,10 +4,11 @@
 #   .\build.ps1 -Auto    camera follows a test path instead of the joystick
 #   .\build.ps1 -Run     build, then start it in VICE
 #   .\build.ps1 -Level x build with the level in levels\x\level.s (default: test)
+#   .\build.ps1 -Shoot  shooting on, with fixed test settings (until the level block holds them)
 #   .\build.ps1 -LevelBin f   build with a level block the editor made (file f) instead
 # The engine and the level are built separately; the level block is appended
 # to the engine (the engine reads it from its own end, label level_data).
-param([switch]$Debug, [switch]$Auto, [switch]$Run, [string]$Level = 'test', [string]$LevelBin)
+param([switch]$Debug, [switch]$Auto, [switch]$Shoot, [switch]$Run, [string]$Level = 'test', [string]$LevelBin)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 
@@ -27,6 +28,7 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $defs = @()
 if ($Debug) { $defs += @('-D', 'DEBUG') }
 if ($Auto)  { $defs += @('-D', 'AUTOPILOT') }
+if ($Shoot) { $defs += @('-D', 'SHOOT_TEST') }   # shooting on, with test settings (shots.inc)
 
 & $ca65 -g @defs -I (Join-Path $root 'src') -o "$out\main.o"  (Join-Path $root 'src\main.s')
 if ($LASTEXITCODE) { exit 1 }
