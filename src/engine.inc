@@ -33,7 +33,8 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; Camera limits: cx_max, cy_max, camx_max, camy_max (level.inc, from the map size)
 
 ; Memory map ---------------------------------------------------------------
-; $0801-$3FFF  engine, then the level block appended to it (level_data)
+; $0801-$3FFF  engine, then the level block (level_data: the game file holds the
+;              HICODE image there, then the block, moved down over it at the start)
 ; $4000-$43FF  screen A        (VIC bank 1)
 ; $4400-$47FF  screen B
 ; $4800-$4FFF  charset (256 chars)
@@ -53,6 +54,7 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ;              multiplexer lists + enemy tables
 ; $CF00-$CF3F  edge buffers ($CF40-$CFDF: debug histogram)
 ; $E000-$F6BA  generated colour shift routine (right / down), under KERNAL ROM
+; $F6BB-$FFF9  HICODE: the code that only sets a level up (c64.cfg, main.s boot)
 ; $7E00-$7E0F  game variables kept from level to level (game.inc; +10..+13 the
 ;              tune's init and play addresses, music.inc)
 GAME_VARS       = $7E00

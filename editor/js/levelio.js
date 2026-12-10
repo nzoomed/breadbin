@@ -434,8 +434,16 @@ var LevelIO = (function () {
 
     // ---- the game file ------------------------------------------------------
     // engine.prg (2-byte load address + engine) followed by the level block.
+    // The engine moves the block down when it starts, over the code it copies
+    // away first (src/main.s, boot), to the address in its word at $0810; the
+    // level files are loaded there too. (An engine without it: straight after.)
+    function levelAt(enginePrg) {
+        var o = 2 + LF.LEVEL_ADDR_AT - LF.LOAD_ADDR, a = enginePrg[o] + 256 * enginePrg[o + 1];
+        var end = LF.LOAD_ADDR + enginePrg.length - 2;
+        return enginePrg[o - 3] === 0x4c && a >= LF.LOAD_ADDR && a <= end ? a : end;
+    }
     function spaceFor(enginePrg) {
-        return LF.END_LIMIT - (LF.LOAD_ADDR + enginePrg.length - 2);
+        return LF.END_LIMIT - levelAt(enginePrg);
     }
     // A level block's length without its tune and title picture (copied out of the way at the start)
     function levelLength(levelBytes) {
@@ -454,6 +462,12 @@ var LevelIO = (function () {
             ' too many to fit after the engine (' + room + ' bytes free).');
         if (f.map > f.mapMax) f.errors.push('has a map that packs to ' + f.map + ' bytes: ' + (f.map - f.mapMax) +
             ' too many (at most ' + f.mapMax + '). Repeat some columns more often, or make the map narrower.');
+        // the game variables at $7E00 are written before the title picture is shown,
+        // so a block with one must end below them
+        f.end = levelAt(enginePrg) + levelBytes.length;
+        if (levelBytes[LF.VER] >= 6 && u16(levelBytes, LF.OFS_PICTURE) && f.end > LF.GAME_VARS)
+            f.errors.push('is ' + levelBytes.length + ' bytes with its tune and title picture: ' + (f.end - LF.GAME_VARS) +
+                ' too many (the game must end below $7E00). Use a smaller tune or a narrower map, or leave out the title picture.');
         return f;
     }
     function buildGame(enginePrg, levelBytes) {
@@ -468,7 +482,7 @@ var LevelIO = (function () {
     // A level as a file of its own for the disk ("LEVEL nn"): a .prg that loads
     // where the game file's level starts, straight after the engine.
     function levelFile(enginePrg, levelBytes) {
-        var f = fit(enginePrg, levelBytes), at = LF.LOAD_ADDR + enginePrg.length - 2;
+        var f = fit(enginePrg, levelBytes), at = levelAt(enginePrg);
         if (f.errors.length) throw new Error('A level ' + f.errors.join(' It '));
         var file = new Uint8Array(levelBytes.length + 2);
         file[0] = at & 255; file[1] = at >> 8;
@@ -480,7 +494,7 @@ var LevelIO = (function () {
 
     return {
         importLevel: importLevel, exportLevel: exportLevel, check: check, packMap: packMap, unpackMap: unpackMap,
-        buildGame: buildGame, spaceFor: spaceFor, levelLength: levelLength, fit: fit, levelFile: levelFile, levelFileName: levelFileName,
+        buildGame: buildGame, levelAt: levelAt, spaceFor: spaceFor, levelLength: levelLength, fit: fit, levelFile: levelFile, levelFileName: levelFileName,
         hex: hex, unhex: unhex
     };
 })();

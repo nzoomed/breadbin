@@ -48,6 +48,7 @@ taken_n:    .res 1              ; coins in the TAKEN_* list
 .popseg
 
 ; At the start of a level, after level_init (the map is at MAPDATA)
+.segment "HICODE"
 stream_init:
         ; tl_ptr: the 8 tile tables, NUM_TILES bytes apart (0 = 256)
         lda lv_tiles
@@ -189,6 +190,8 @@ stream_init:
         sta (gen),y
         rts
 .assert >SM_CBUF = >(SM_OBUF + MAP_H), error, "stream buffers must share a page"
+
+.segment "CODE"
 
 ; sm_t = clamp(cx - STREAM_BEHIND, 0, sm_max)
 stream_target:

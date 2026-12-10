@@ -59,6 +59,7 @@ ph_stomp    = phys + PH_STOMP_BOUNCE
 ph_coyote   = phys + PH_COYOTE
 ph_jumpbuf  = phys + PH_JUMPBUF
 
+.segment "HICODE"                       ; (setup only: under the KERNAL ROM)
 level_init:
         ; --- the block must start with "LVL" and our format version
         ldx #3
@@ -562,3 +563,4 @@ muldiv:
 :       dey
         bne @div
         rts
+.segment "CODE"

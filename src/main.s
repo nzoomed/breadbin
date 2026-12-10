@@ -26,6 +26,7 @@
 .include "macros.inc"
 
 .import __BSS_RUN__, __BSS_SIZE__
+.import __HICODE_LOAD__, __HICODE_RUN__, __HICODE_SIZE__, __HIRAM_START__
 
 ; ---------------------------------------------------------------------------
 .segment "LOADADDR"
@@ -238,7 +239,85 @@ zp_end:
 ; ---------------------------------------------------------------------------
 .segment "CODE"
 
-start:  jmp game_start          ; (SYS 2061 lands here) game.inc
+start:  jmp boot                ; (SYS 2061 lands here)
+        .word level_data        ; $0810: where the level blocks go (the editor reads it)
+
+; Once, when the game file has loaded: copy the code that only sets a level up
+; to HICODE (under the KERNAL ROM: the writes go to the RAM there), then move
+; the level block that follows the engine file down over that code's image,
+; to level_data, where the later levels are loaded too. Then game.inc.
+boot:   sei
+        lda #<__HICODE_LOAD__
+        ldx #>__HICODE_LOAD__
+        sta src
+        stx src + 1
+        lda #<__HICODE_RUN__
+        ldx #>__HICODE_RUN__
+        sta dst
+        stx dst + 1
+        ldx #>__HICODE_SIZE__
+        lda #<__HICODE_SIZE__
+        jsr boot_copy
+        ; how far the block goes (or a little further): to the end of its title
+        ; picture, else of its tune, else of its map
+        ldx #LF_OFS_PICTURE
+        ldy #>(PIC_SIZE + PIC_VIEWER_MAX) + 2
+        jsr boot_pages
+        bne @move
+        ldx #LF_OFS_MUSIC
+        ldy #>(MUSIC_MAX + $100) + 2
+        jsr boot_pages
+        bne @move
+        ldx #LF_OFS_MAP
+        ldy #>MAP_DATA_MAX + 2
+        jsr boot_pages
+@move:  lda #<level_file
+        ldy #>level_file
+        sta src
+        sty src + 1
+        lda #<level_data
+        ldy #>level_data
+        sta dst
+        sty dst + 1
+        lda #0
+        jsr boot_copy
+        jmp game_start          ; game.inc
+
+; X: a header offset in the block; Y: pages that may follow there. Returns
+; X = the pages from the block's start to there (Z clear), or Z set if the
+; offset is 0 (no such section).
+boot_pages:
+        lda level_file,x
+        ora level_file + 1,x
+        beq :+
+        tya
+        clc
+        adc level_file + 1,x
+        tax
+:       rts
+
+; Copy X pages and then A bytes from (src) to (dst), upwards (so a block can
+; be moved down over itself).
+boot_copy:
+        sta tmp
+        ldy #0
+        txa
+        beq @rest
+@page:  lda (src),y
+        sta (dst),y
+        iny
+        bne @page
+        inc src + 1
+        inc dst + 1
+        dex
+        bne @page
+@rest:  cpy tmp
+        beq :+
+        lda (src),y
+        sta (dst),y
+        iny
+        bne @rest
+:       rts
 
 ; Every level starts here: the whole machine is set up again from the level
 ; block at level_data. What must survive is kept at GAME_VARS (game.inc).
@@ -789,6 +868,7 @@ edge_prep:
 ;   COLSHIFT_LEFT row r, columns 39..1:   lda $d800+i-1 / sta $d800+i
 ;                 - then the row's two edge cells, rts
 ; ~8.5 cycles/cell.
+.segment "HICODE"                       ; (setup only: under the KERNAL ROM)
 gen_colour_shifts:
         lda #<COLSHIFT_ASC
         sta gen
@@ -819,7 +899,7 @@ gen_colour_shifts:
         lda trow
         cmp #SCR_ROWS
         bne @arow
-        .assert COLSHIFT_ASC + SCR_ROWS * 253 <= $fffa, error, "COLSHIFT_ASC runs into the vectors"
+        .assert COLSHIFT_ASC + SCR_ROWS * 253 <= __HIRAM_START__, error, "COLSHIFT_ASC runs into HICODE"
 
         lda #<COLSHIFT_LEFT
         sta gen
@@ -912,6 +992,8 @@ gen_edges:
         jsr gen_cell_addr
         lda #$8d
         jmp gen_op_src
+
+.segment "CODE"
 
 ; ---------------------------------------------------------------------------
 ; Prepare up to A rows of the back buffer for (prep_cx, prep_cy).
@@ -1263,6 +1345,7 @@ draw_player:
 
 ; ---------------------------------------------------------------------------
 ; Copy the player frames into sprite memory and make left-facing copies.
+.segment "HICODE"
 init_sprites:
         lda #0
         tax
@@ -1400,6 +1483,7 @@ mirror_byte:
         bne @l
         lda mout
         rts
+.segment "CODE"
 
 ; ---------------------------------------------------------------------------
 ; Move the camera by (cvx, cvy), flip screens when a prepared step is ready,
@@ -1835,6 +1919,7 @@ ceil_div:
         rts
 
 ; ---------------------------------------------------------------------------
+.segment "HICODE"
 init_charset:
         lda #0
         tax
@@ -1871,6 +1956,7 @@ init_charset:
 :       dex
         bne @ch
         rts
+.segment "CODE"
 
 .include "stream.inc"
 .include "player.inc"
@@ -1917,6 +2003,8 @@ maprow_hi:
 .endrepeat
 
 
-; The level block is appended to the engine file: it starts right here.
+; The level block is appended to the engine file: it starts right here, and
+; boot moves it down to level_data, the start of the HICODE image (c64.cfg).
 .segment "TAIL"
-level_data:
+level_file:
+level_data := __HICODE_LOAD__

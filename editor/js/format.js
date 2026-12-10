@@ -59,6 +59,8 @@ var LF = {
     // the game is loaded at $0801 and must end below $4000 (screen memory)
     LOAD_ADDR: 0x0801,
     END_LIMIT: 0x4000,
+    LEVEL_ADDR_AT: 0x0810,          // the engine keeps where the level blocks go here (src/main.s, start)
+    GAME_VARS: 0x7e00,              // a game with a title picture must end below this (src/engine.inc)
     MAP_DATA_MAX: 0xc000 - 0xa980,  // the packed map is copied to $A980-$BFFF at the start of a level
 
     // enemy type flags and behaviours

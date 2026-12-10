@@ -386,7 +386,7 @@
         want(r.level === 1 && r.levels[1].name === 'Level 3' && r.levels[2].name === 'Level 1 copy', 'move');
         Levels.remove(r);
         want(r.levels.length === 2 && r.level === 0 && JSON.stringify(r.map) === m0 && r.levels[1].map.rows[0][0] === 4, 'delete');
-        var lf = LevelIO.levelFile(engine, blocks[1]), at = 0x0801 + engine.length - 2;
+        var lf = LevelIO.levelFile(engine, blocks[1]), at = LevelIO.levelAt(engine);
         want(lf[0] + 256 * lf[1] === at && !same(lf.subarray(2), blocks[1]), 'a level file loads after the engine');
         log(!bad.length, 'levels: add, duplicate, switch, save, number, move, delete', bad.join('; ') || '$' + at.toString(16));
     });
@@ -676,6 +676,12 @@
         if (pl[LF.OFS_PICTURE] || pl[LF.OFS_PICTURE + 1] || pl.length !== b.length - LF.PICTURE_SIZE - vw.length) bad.push('Play takes the picture along');
         var all = Levels.exportAll(Levels.adopt(q));
         if (all[0][LF.OFS_PICTURE] || all[0][LF.OFS_PICTURE + 1]) bad.push('a disk level file holds the picture');
+        // the game variables at $7E00 are written before the picture is shown:
+        // a game file with one must end below them
+        var room = LF.GAME_VARS - LevelIO.levelAt(engine), big = new Uint8Array(room + 1);
+        big.set(b);
+        if (LevelIO.fit(engine, b).errors.length || LevelIO.fit(engine, big.slice(0, room)).errors.length) bad.push('a game with a picture that fits is refused');
+        if (!LevelIO.fit(engine, big).errors.some(function (x) { return /title picture: 1 too many/.test(x); })) bad.push('a game with a picture past $7E00 is not refused');
         var q2 = Project.open(Project.save(q)); q2.picture = 'abcd';
         if (!LevelIO.check(q2).errors.some(function (x) { return /title picture/.test(x); })) bad.push('a damaged picture is not refused');
         // the game for VICE: a drawn picture (a sunset), converted with dithering

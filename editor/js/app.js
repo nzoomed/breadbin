@@ -407,6 +407,12 @@ var Editor = (function () {
                     res.errors.push((several ? 'Level ' + (i + 1) + ' (' + p.levels[i].name + ')' : 'The level') + ' ' + m);
                 });
             });
+            // the game file's level 1 carries the tune and the title picture
+            if (p.picture) try {
+                LevelIO.fit(engine, LevelIO.exportLevel(Levels.view(p, 0))).errors.forEach(function (m) {
+                    if (/title picture/.test(m)) res.errors.push((several ? 'Level 1' : 'The level') + ' ' + m);
+                });
+            } catch (e) { /* (reported elsewhere) */ }
         } else {
             bar.style.width = '0';
             text.textContent = engine ? 'Fix the problems below to measure the level.'

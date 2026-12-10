@@ -194,9 +194,11 @@ show_title:
 ; The title picture (LF_OFS_PICTURE: a Koala picture, then its viewer,
 ; src/picview.s), shown when the game has loaded and before the first level is
 ; set up. The viewer is copied to PIC_VIEWER and shows the picture; then the
-; map and the tune are moved into place (level_move, as setup would: the tune
-; may lie where the picture did, which the viewer has copied away by then) and
-; the title song starts, and the viewer waits for fire with the song playing.
+; tune is moved into place (music_load, as setup would: it may lie where the
+; picture did, which the viewer has copied away by then; the map stays, as the
+; picture is shown where it goes) and the title song starts, and the viewer
+; waits for fire with the song playing. The editor makes sure the game file
+; ends below GAME_VARS, which game_start writes first.
 ; The picture is not kept: later the title is level 1 running, as without one.
 show_picture:
         LV_PTR LF_OFS_PICTURE, lv_src
@@ -232,7 +234,7 @@ show_picture:
         ldx lv_src
         ldy lv_src + 1
         jsr PIC_VIEWER + 2      ; show it
-        jsr level_move
+        jsr music_load
         lda level_data + LF_TITLE_SONG
         jmp PIC_VIEWER + 5      ; start the song, wait for fire
 @no:    rts

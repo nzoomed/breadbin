@@ -8,9 +8,9 @@
 ; editor/generated/picview.js.
 ;
 ;   PIC_VIEWER + 0  "PV" (the engine checks for it)
-;   PIC_VIEWER + 2  show: X/Y = the picture. Copies it into VIC bank 3 (bitmap
-;                   at PV_BITMAP, under the KERNAL; screen at PV_SCREEN; colour
-;                   RAM), background and border its background colour, and
+;   PIC_VIEWER + 2  show: X/Y = the picture. Copies it into VIC bank 2 (bitmap
+;                   at PV_BITMAP, where the map goes later; screen at PV_SCREEN,
+;                   where the map strips go; colour RAM), background and border its background colour, and
 ;                   shows it. Uses zero page $F0-$F3 (the tune's, not started yet).
 ;   PIC_VIEWER + 5  wait: A = the song to play (0: none). Starts it (if the
 ;                   game has a tune, GV_PLAY) and notes that in GV_PIC; then
@@ -20,8 +20,8 @@
 
 .include "engine.inc"
 
-PV_BITMAP       = $E000
-PV_SCREEN       = $C000
+PV_BITMAP       = $A000      ; (not $E000: the engine's HICODE is there)
+PV_SCREEN       = $8000
 PV_D018         = ((PV_SCREEN & $3FFF) / $0400) << 4 | ((PV_BITMAP & $3FFF) / $0400)
 
 SRC             = $f0
@@ -61,11 +61,12 @@ show:   stx SRC
         lda (SRC),y             ; the background, and the border the same
         sta $d020
         sta $d021
-        lda $dd02               ; VIC bank 3 ($C000-$FFFF)
+        lda $dd02               ; VIC bank 2 ($8000-$BFFF)
         ora #$03
         sta $dd02
         lda $dd00
         and #$fc
+        ora #$01
         sta $dd00
         lda #PV_D018
         sta $d018

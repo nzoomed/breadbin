@@ -237,7 +237,7 @@ if ($ok -and $script:longNotes.Count -eq 4) { "PASS a long map (300 tiles) is un
 else { "FAIL a long map (game running in column 255: $runs): $($script:longNotes -join '; '); enemies: $($script:enemyNotes -join ', '), $cn coins remembered"; exit 1 }
 
 # The title picture (made by the editor's code): the game file, packed and on a
-# cartridge, must show it when it loads (the bitmap and screen in VIC bank 3,
+# cartridge, must show it when it loads (the bitmap and screen in VIC bank 2,
 # the title song playing), and fire must go on to the title with the song still on.
 $pg = [regex]::Match($dom, '<pre id="picgame">([A-Za-z0-9+/=]+)</pre>')
 $pp = [regex]::Match($dom, '<pre id="picpacked">([A-Za-z0-9+/=]+)</pre>')
@@ -257,13 +257,13 @@ foreach ($run in @(@('the game file', "-autostartprgmode 1 -autostart `"$root\bu
     $vm = Start-ViceMon $run[1] 6513
     try {
         if (-not (Stop-At $vm $pv['pv_fire'] 60)) { "FAIL $($run[0]): the title picture never showed"; exit 1 }
-        $bm = Get-Mem $vm 0xe000 8000 -Hold; $sc = Get-Mem $vm 0xc000 1000 -Hold
+        $bm = Get-Mem $vm 0xa000 8000 -Hold; $sc = Get-Mem $vm 0x8000 1000 -Hold
         $cr = Get-Mem $vm 0xd800 1000 -Hold; $vic = Get-Mem $vm 0xd011 8 -Hold; $bank = (Get-Mem $vm 0xdd00 1 -Hold)[0] -band 3
         $on = (Get-Mem $vm 0x7e0e 1 -Hold)[0]; $bgc = (Get-Mem $vm 0xd021 1 -Hold)[0] -band 15
         $crOk = $true; for ($i = 0; $i -lt 1000; $i++) { if (($cr[$i] -band 15) -ne $pic[9000 + $i]) { $crOk = $false; break } }
         $shown = [Convert]::ToBase64String($bm) -eq [Convert]::ToBase64String([byte[]]$pic[0..7999]) -and
             [Convert]::ToBase64String($sc) -eq [Convert]::ToBase64String([byte[]]$pic[8000..8999]) -and $crOk -and
-            ($vic[0] -band 0x7f) -eq 0x3b -and ($vic[5] -band 0x10) -and ($vic[7] -band 0xfe) -eq 0x08 -and $bank -eq 0 -and $bgc -eq $pic[10000]
+            ($vic[0] -band 0x7f) -eq 0x3b -and ($vic[5] -band 0x10) -and ($vic[7] -band 0xfe) -eq 0x08 -and $bank -eq 1 -and $bgc -eq $pic[10000]
         if (-not $shown) { "FAIL $($run[0]): the title picture is not shown as it should be (d011 $($vic[0]), d016 $($vic[5]), d018 $($vic[7]), bank bits $bank)"; exit 1 }
         if (-not $on) { "FAIL $($run[0]): the title song does not play with the picture"; exit 1 }
         Resume-Vice $vm

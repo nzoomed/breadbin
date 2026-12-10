@@ -75,6 +75,7 @@ e_obj:   .res MAXE      ; the slot's enemy in the list
 ; it is frozen, as long as no other enemy needs its slot (then it starts again
 ; from its start the next time).
 ; A squashed enemy, or one that fell out, stays gone until a life is lost.
+.segment "HICODE"
 enemies_load:
         ldx #0
         ldy #0
@@ -105,7 +106,9 @@ enemies_load:
 @sort:  stx ob_n                ; insertion sort by x
         ldx #1
 @si:    cpx ob_n
-        bcs enemies_init
+        bcc :+
+        jmp enemies_init        ; (in CODE: a branch cannot reach it)
+:
         lda ob_t,x
         sta ob_key
         lda ob_xl,x
@@ -143,6 +146,8 @@ enemies_load:
         sta ob_ty,y
         inx
         jmp @si
+
+.segment "CODE"
 
 ; Place the level's enemies again (at the start, and after losing a life):
 ; every slot free, every enemy waiting; the next enemies_update places those

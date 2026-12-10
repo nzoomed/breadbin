@@ -29,6 +29,9 @@ see [docs/editor.md](docs/editor.md)).
 8. **Title picture** - done: a full-screen multicolour picture shown when the game loads, with the
    title song; a Koala picture used as it is, or a PNG, JPEG or GIF converted in the editor (optionally
    dithered)
+9. **Shooting** - in progress. Step 1 done: the code that only sets a level up (2.3 KB) now runs
+   under the KERNAL ROM at `$F6BB`, copied there when the game starts, so every level has 2.3 KB more
+   room (the test level: 4,366 bytes after the engine instead of 2,041)
 
 ## Build and run
 

@@ -15,7 +15,7 @@ foreach ($l in Get-Content (Join-Path $build 'engine.lbl')) {
 }
 # the effects, as the game file holds them
 $prg = [IO.File]::ReadAllBytes((Join-Path $build 'engine.prg'))
-$lv = 2 + $lbl['level_data'] - 0x801
+$lv = 2 + $lbl['level_file'] - 0x801
 $so = $lv + ($prg[$lv + 66] + 256 * $prg[$lv + 67])
 $count = $prg[$so]
 $names = 'jump', 'coin', 'stomp', 'hurt', 'goal', 'game over'

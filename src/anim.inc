@@ -30,6 +30,7 @@ an_dst_hi:  .res MAX_ANIMS
 .popseg
 
 ; Read the animation list from the level block (after level_init).
+.segment "HICODE"
 anims_init:
         lda #0
         sta an_count
@@ -103,6 +104,8 @@ anims_init:
         inx
         bne @each
 @done:  rts
+
+.segment "CODE"
 
 ; Every frame: count down, mark animations whose next frame is due.
 anims_tick:

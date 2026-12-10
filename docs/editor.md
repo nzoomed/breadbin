@@ -281,6 +281,20 @@ A full-screen picture when the game loads: Koala pictures, or PNG, JPEG and GIF 
 file's level block; the engine copies the viewer to `$C400` and runs it before setting up the first
 level, so the picture costs the engine 127 bytes and the levels nothing - **done**
 
+## Phase 9 plan: shooting
+
+The player shoots (fire or space) in the direction it faces, and jumps with up or W; games without
+shooting keep fire for jumping.
+
+1. Room: the code that only sets a level up (2.3 KB) runs under the KERNAL ROM (`$F6BB`-`$FFF9`),
+   copied there when the game starts; every level has 2.3 KB more room. The title picture is shown in
+   VIC bank 2 now, and a game with one must end below `$7E00` - **done**
+2. Shots in the engine: firing, flying, stopping at walls and at the screen's edge, hitting enemies
+   (a flash; gone after the set number of hits), the sound, sprites shared with the enemies
+3. Level format version 7 and the editor: shooting on or off, the shot's sprite, colour, speed, range
+   and how many at once; for each enemy type, whether it can be shot and how many hits it takes
+4. Tests, measurements on PAL and NTSC, docs and Help
+
 ## Test
 
 ```powershell
@@ -318,7 +332,7 @@ its block map, and VICE must boot the game from it with the 1541 emulated. The s
 EasyFlash cartridge, `build\editor-test.crt` (made and read back first, with files that cross banks),
 and VICE must start it. A game with a title picture (a drawn sunset, converted with dithering;
 `build\editor-picture.prg`) must show it in VICE from the game file, packed and on a cartridge: the
-picture in VIC bank 3 byte for byte, the title song playing; fire must go on to the title with the
+picture in VIC bank 2 byte for byte, the title song playing; fire must go on to the title with the
 song still on. The
 packed game (`build\editor-packed.prg`) runs in VICE until the 6502 unpacker finishes; the memory it
 unpacked to must equal the game byte for byte. Then both disks, packed and not, load in VICE with the

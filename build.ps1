@@ -91,13 +91,15 @@ if ($LevelBin) {                    # a level block made by the editor instead
     $lvl = [IO.File]::ReadAllBytes((Resolve-Path $LevelBin).Path)
     $Level = Split-Path $LevelBin -Leaf
 } else { $lvl = [IO.File]::ReadAllBytes("$out\level.bin") }
-$end = 0x0801 + $engine.Length - 2 + $lvl.Length
+# Where the level block goes (the engine moves it down there when it starts,
+# over the image of its HICODE): the word at $0810 (main.s, start)
+$lvAt = $engine[2 + 0x0810 - 0x0801] + 256 * $engine[3 + 0x0810 - 0x0801]
 # The map (header bytes 26-27: its offset) and a tune after it (bytes 68-69)
 # are copied away at start-up (to $A980 and $5900), so only what comes before
 # the map must end below $4000, and the map must fit its $1680 bytes.
 $mapOfs = $lvl[26] + 256 * $lvl[27]
 $musOfs = $lvl[68] + 256 * $lvl[69]
-$lvlEnd = 0x0801 + $engine.Length - 2 + $mapOfs
+$lvlEnd = $lvAt + $mapOfs
 $mapLen = $(if ($musOfs) { $musOfs } else { $lvl.Length }) - $mapOfs
 if ($lvlEnd -gt 0x4000) {
     Write-Host ("Engine + level up to the map end at `${0:X4}, past `$4000 (screen memory): {1} bytes too many" -f $lvlEnd, ($lvlEnd - 0x4000))
@@ -109,7 +111,7 @@ if ($mapLen -gt 0xC000 - 0xA980) {
 }
 [IO.File]::WriteAllBytes("$out\engine.prg", [byte[]]($engine + $lvl))
 $mus = if ($musOfs) { ", music {0}" -f ($lvl.Length - $musOfs) } else { '' }
-Write-Host ("Built build\engine.prg ({0} bytes: engine {1}, level '{2}' {3}{5}; up to its map it ends at `${4:X4})" -f ($engine.Length + $lvl.Length), $engine.Length, $Level, $lvl.Length, $lvlEnd, $mus)
+Write-Host ("Built build\engine.prg ({0} bytes: engine {1}, level '{2}' {3}{5}, at `${6:X4}; up to its map it ends at `${4:X4})" -f ($engine.Length + $lvl.Length), $engine.Length, $Level, $lvl.Length, $lvlEnd, $mus, $lvAt)
 
 # The editor (editor\index.html) appends its levels to this engine, and opens
 # the test level as its example. Only a normal build goes there.

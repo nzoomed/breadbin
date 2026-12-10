@@ -33,6 +33,7 @@ sfx_x:      .res 1
 sfx_count = sfx_data
 
 ; From level_init: take the effects, quiet the SID.
+.segment "HICODE"
 sfx_init:
         lda #0
         sta sfx_req
@@ -61,6 +62,8 @@ sfx_init:
         lda #SFX_MAX
         sta sfx_count
 @none:  rts
+
+.segment "CODE"
 
 ; Ask for the effect of event A (SFX_*). Keeps X and Y.
 sfx_play:

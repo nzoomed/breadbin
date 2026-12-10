@@ -6,12 +6,15 @@ A level is one block of bytes. The game file is the engine with the level block 
 engine.prg  =  engine (from build\engine-only.prg)  +  level block
 ```
 
-The engine finds the block at its own end (label `level_data`) and reads everything that belongs
-to the level from it. So an editor can make a playable game without an assembler: take the
-prebuilt engine and append its level block. The engine and the level up to its map must end below
-`$4000` (screen memory). The map and the music after it may reach past `$4000`: at the start of a level
-the engine copies the map to `$A980` (it may be at most 5760 bytes) and the music to `$5900` before it
-writes there. `build.ps1` and the editor check this.
+The engine finds the block at its own end (label `level_file`). When it starts, it first copies
+the code that only sets a level up (2.3 KB) to `$F6BB`-`$FFF9`, under the KERNAL ROM, and then moves
+the block down over that code's image to `level_data`, the address in the engine's word at `$0810`.
+It reads everything that belongs to the level from there. So an editor can make a playable game
+without an assembler: take the prebuilt engine and append its level block. The level up to its map
+must end below `$4000` (screen memory), counted from `level_data`. The map and the music after it
+may reach past `$4000`: at the start of a level the engine copies the map to `$A980` (it may be at
+most 5760 bytes) and the music to `$5900` before it writes there. `build.ps1` and the editor check
+this.
 
 All 16-bit values are little-endian. Offsets are counted from the start of the block.
 The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is a complete example.
@@ -75,7 +78,7 @@ first two its first sound presets, and writes version 6.
 
 The game file holds level 1 (its header says how many levels there are). Every level, the first
 included, is also on the disk as a file of its own named `LEVEL 01`, `LEVEL 02`, ...: a .prg of the
-level block that loads where the game file's block starts (`level_data`, straight after the engine).
+level block that loads where the game file's block starts (`level_data`, the word at `$0810` of the engine).
 When a level is finished the engine loads the next one with the KERNAL from the drive the game was
 loaded from (it tries 3 times; then the border turns red and fire tries again), and after the last
 one it loads level 1 for the title screen. A game of one level never touches the disk.
@@ -230,10 +233,12 @@ its viewer:
 
 When the game starts on its title screen and the block has a picture, the engine copies the viewer
 to `$C400` and calls it before the first level is set up, while that memory is still free: it copies
-the picture into VIC bank 3 (bitmap `$E000`, screen `$C000`, colour RAM) and shows it. The engine then
-moves the map and the tune into place, and the viewer starts the title song and plays it once a
+the picture into VIC bank 2 (bitmap `$A000`, screen `$8000`, colour RAM: where the map goes later) and
+shows it. The engine then moves the tune into place, and the viewer starts the title song and plays it once a
 frame until fire (or space) is pressed; the song goes on into the title screen. The picture is not
 kept: when the title comes back after a game, it is level 1 running, as without a picture. The
 viewer calls no engine code and uses only the game variables at `$7E00` (the tune's init and play
 addresses at `$7E0A`, and `$7E0E`, which it sets to 1 when a song is playing), so a block keeps
-working with a newer engine. Without `"PV"` after the picture the engine shows nothing.
+working with a newer engine. Without `"PV"` after the picture the engine shows nothing. The game variables at `$7E00` are
+written before the picture is shown, so a game file with a picture must end below `$7E00` (the
+editor checks this).

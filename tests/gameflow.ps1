@@ -50,7 +50,7 @@ function Start-OnGoal($vm) {
 }
 
 $prg = [IO.File]::ReadAllBytes((Join-Path $build 'engine.prg'))
-$lvAt = 2 + $lbl['level_data'] - 0x801                            # the level block in the file
+$lvAt = 2 + $lbl['level_file'] - 0x801                            # the level block in the file
 
 # --- 1. A game of one level: title, fire, goal -> THE END -> title; game over
 "one level:"
