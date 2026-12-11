@@ -90,7 +90,7 @@ the right end of its map). Problems warns about a level with no goal on its map.
 | Play from here | G | click a spot: the game starts with the player there (the level is not changed). Shift+F9 does the same from the mouse with any tool |
 
 * With the tile tools, right-click picks up the tile under the mouse.
-* Pick a tile from the **Tiles** panel; the letters show what it does: S solid, P platform, C coin, G goal.
+* Pick a tile from the **Tiles** panel; the letters show what it does: S solid, P platform, C coin or pickup, B block, G goal.
 * **Undo / Redo** (Ctrl+Z, Ctrl+Y) cover every change, 200 steps back.
 * **Screen size** shows a dashed frame of what fits on the C64 screen (38 x 22 characters) around
   the mouse.

@@ -4,6 +4,39 @@ A Commodore 64 engine for 2D side-scrolling games. The aim is that artists and d
 in a PC editor without writing code. This repository holds the 6502 engine and the editor (start it with `editor.bat`,
 see [docs/editor.md](docs/editor.md)).
 
+## Documentation
+
+| | |
+|---|---|
+| [docs/tutorial.md](docs/tutorial.md) | **Start here**: make your first game in the editor, step by step |
+| [docs/editor.md](docs/editor.md) | the editor, every tab and button; its tests |
+| [docs/level-format.md](docs/level-format.md) | the level block the editor writes and the engine reads |
+| [docs/roadmap.md](docs/roadmap.md) | known bugs and what to build next |
+| [docs/names.md](docs/names.md) | ideas for the engine's name |
+| this README | the engine: how it works, how to build and test it, what it was measured at |
+
+## Getting started
+
+You need Windows, and two free tools in `tools\` (they are not in git: about 200 MB):
+
+1. **cc65** (the 6502 assembler): download the Windows snapshot,
+   [cc65-snapshot-win64.zip](https://sourceforge.net/projects/cc65/files/cc65-snapshot-win64.zip/download),
+   and unzip it into `tools\cc65` (so that `tools\cc65\bin\ca65.exe` exists). Built and tested with
+   ca65 V2.19.
+2. **VICE 3.10** (the C64 emulator): download
+   [GTK3VICE-3.10-win64.zip](https://sourceforge.net/projects/vice-emu/files/releases/binaries/windows/GTK3VICE-3.10-win64.zip/download)
+   (or the "64bit GTK3" download on [VICE's Windows page](https://vice-emu.sourceforge.io/windows.html))
+   and unzip it into `tools\vice` (any folder depth: `x64sc.exe` is searched for). An installed VICE
+   works too.
+
+Then double-click **`editor.bat`** to make games (it builds the engine the first time), or
+**`build.bat`** to build the test level. The [tutorial](docs/tutorial.md) goes on from there.
+
+Windows stops PowerShell scripts typed as `.\build.ps1` unless you allow them ("running scripts is
+disabled on this system"). The `.bat` files get round that for one run without changing any setting:
+use `build.bat` with the same options as `build.ps1` (`build.bat -Run`), and `tests\run.bat` for a
+test (`tests\run.bat shoot`, `tests\run.bat measure -Ntsc`).
+
 ## Phases
 
 1. **Scrolling core** - done: 8-way smooth scrolling at 50 fps, test level, runs in VICE
@@ -48,6 +81,10 @@ see [docs/editor.md](docs/editor.md)).
    NTSC and with a game made by the editor; measured (below)
 
 ## Build and run
+
+From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` for
+`.\tests\<name>.ps1` (see Getting started), unless you have allowed scripts with
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 ```powershell
 .\build.ps1 -Run          # build and start in VICE
@@ -303,7 +340,8 @@ NTSC apart at start-up (`ntsc` in `src/main.s`) and plays the same game at the s
 * Enemies near the screen are the costliest part of a frame: 16 on one screen miss about 1 frame in 6
   on NTSC (Measured). With 16 flyers there, a frame spends about 3,000 cycles on their moves, 2,300 on
   drawing them and 1,000-2,000 on sorting the sprites.
-* Placeholder art. The `?` blocks are solid but don't react yet.
+* Placeholder art.
+* More bugs and plans: [docs/roadmap.md](docs/roadmap.md).
 * The title picture is shown only when the game loads, not when the title comes back after a game
   (it would need 10 KB of memory that the game uses), and it adds 10 KB to the game file. Pictures
   converted in the editor keep at most 4 colours in each 4 x 8 block: ones drawn for the C64 look best.

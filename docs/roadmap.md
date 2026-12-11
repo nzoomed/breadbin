@@ -1,0 +1,179 @@
+# Roadmap
+
+What to work on next: bugs first, then the things that make the project easier to pick up, then
+new features. Phases 1-10 are done (the README lists them). The sizes are rough: **S** is a day or
+less, **M** a few days, **L** a phase of its own (about four steps, like phases 9 and 10).
+
+Written 11 December 2026, after phase 10 (blocks and pickups). Every test passed at that point.
+
+## Bugs
+
+### B1. A sprite glitch when an interrupt lands inside a decimal sum (S, engine)
+
+The score, coins and lives are kept in decimal (BCD), so the code that changes them switches the
+6502 into decimal mode for a few instructions (`sed` ... `cld`). The places are `add_score` and
+`add_coin` and the lost life in `respawn` (`src/player.inc`), and the 1000-point bonus in
+`give_item` (`src/blocks.inc`). The raster interrupt at the flip (`flip_irq`, `src/mux.inc`) never
+switches decimal mode off, and it adds: `mux_end = mux_pos + m_count`. If the interrupt comes inside
+one of those few instructions, the sum is done in decimal. For example, 10 sprites (`$0A`) give 16
+instead of 10, and the interrupts then show 6 stale sprites for that frame (or worse, read past the
+list).
+
+* How likely: the window is about 10 cycles out of a frame's 19,656 (PAL), once per coin, stomp,
+  bonus or lost life, so about 1 in 2,000 of those events. Nobody has seen it yet, but it is real.
+* Fix: `cld` as the first instruction of `flip_irq` (and of `mux_irq` and `hud_irq`, in case they
+  ever add). Two cycles, no timing risk. Where the interrupt code lives there is no spare byte, so
+  something else has to move out, then run the tests and measurements again.
+* Test: in VICE, set the D flag at the flip and check `mux_end`.
+
+### B2. The score wraps from 999,999 to 0 (S, engine)
+
+`add_score` and the bonus add without checking the top digit, so a very long game rolls the score
+over. Stop at 999,999 instead (a carry out of the third byte sets all three bytes to `$99`).
+
+### B3. Colour RAM during a respawn redraw is not proven by the tests (S, tests)
+
+`tests\check_colour.ps1` now skips a sample taken during the full redraw after losing a life, which
+fixed a false failure. None of the samples taken since have landed on a respawn, so the redraw's
+colour RAM is checked only by eye. Add a check that stops just after a respawn redraw finishes and
+compares every cell.
+
+### B4. The NTSC "crowd" measurement swings with code layout (M, engine)
+
+With 16 enemies on one screen, NTSC misses 15%-19% of frames depending only on where code sits in
+memory (README, Measured). That level sits right at the frame limit, so a few cycles tip many
+frames. It isn't a bug in an ordinary level, but it makes the measurement noisy. Either find the
+page-crossing branches or table reads that move with the layout, or report the crowd over a longer
+run (110 s gives a steadier number).
+
+### Fixed while writing this
+
+* PowerShell refused to run `.\build.ps1` on a PC with default settings ("running scripts is
+  disabled"). There is now `build.bat` (double-click it, or `build.bat -Run`) and `tests\run.bat`
+  (`tests\run.bat shoot`).
+* The editor's tile legend didn't mention B (block).
+* The README's known limits still said the `?` blocks "don't react yet".
+
+## Getting started and sharing
+
+### G1. A fresh copy from GitHub can't build (M, tooling)
+
+`tools\` (cc65 and VICE, about 200 MB) and `editor\generated\` are not in git, so whoever clones the
+repository needs both tools before `editor.bat` works. The README now says where to get them.
+Better:
+
+* `setup.bat`: downloads the cc65 snapshot and VICE 3.10 into `tools\` and checks they run (with a
+  checksum for each zip).
+* Or commit `editor\generated\` (the prebuilt engine, about 60 KB), so the editor works without
+  cc65. Only people changing the engine would then need the assembler. The risk is a generated copy
+  that doesn't match the source; a test can check that.
+
+### G2. Put the project on GitHub (S)
+
+There is no remote yet. Create the repository (private or public is your call; the name follows
+[names.md](names.md)), add it as `origin`, and push `main`. Add a licence first if it will be
+public: without one, nobody may legally use the engine for their own games. MIT or zlib are the
+usual choices for a game engine, and say clearly that games made with it belong to their makers.
+
+### G3. A name (S)
+
+See [names.md](names.md). Renaming touches the README, the editor's title, `editor.bat` and the
+helper's state folder.
+
+### G4. Screenshots in the docs (S)
+
+The tutorial and README have no pictures. Add a few: the editor's Map tab, the Tiles tab, a game
+running in VICE.
+
+### G5. The editor on Mac and Linux (M)
+
+The editor is a web page and works anywhere, but its helper (Play starts VICE) is a PowerShell
+script for Windows. A small helper for macOS and Linux, or a Play that runs the game in the browser
+(see F10), would open it up.
+
+## Features
+
+Ordered by how much they add to the games people can make, against their cost.
+
+### F1. Hazards: spikes, lava, water (M)
+
+A cell behaviour "hurts", so the player loses a life on touching it, as with an enemy. Nearly every
+platform game needs one, and today a pit is the only hazard. Cheap in the engine (one more
+behaviour bit in the collision check).
+
+### F2. Checkpoints (M)
+
+A tile that, once touched, becomes where the player starts again after losing a life. Long levels
+(up to 1000 tiles) badly need it. The taken list already remembers cells, so a used checkpoint can
+stay used.
+
+### F3. Moving platforms (L)
+
+Platforms that move along a path (left-right, up-down), drawn as sprites, that the player stands on
+and is carried by. They cost sprites and frame time, so measure them with the crowd level.
+
+### F4. Springs and one-time breakable bricks (M)
+
+A spring cell throws the player up high; a brick bumped from below while powered up breaks (the
+block code already turns a tile into another and remembers it).
+
+### F5. Keys and doors (M)
+
+A key pickup opens a door tile somewhere else in the level. The pickup code and the taken list
+already do most of the work.
+
+### F6. A power-up that wears off, and more kinds (M)
+
+Today the power-up lasts until a life is lost. Options: a timer (the player blinks when it is about
+to run out), a speed boost, invincibility, a higher jump. Each is a pickup kind plus a few bytes.
+
+### F7. Enemy shots and a boss (L)
+
+Enemies that shoot back (a behaviour that fires every so often), and a boss: a big enemy made of
+several sprites with a hit count, at the end of a level. The shots code can be shared.
+
+### F8. A high-score table (M)
+
+The top 5 scores with three-letter names, shown on the title screen, kept while the C64 is on, and
+saved to the disk or cartridge if possible (EasyFlash can write its own flash, with care).
+
+### F9. The title picture after every game (M)
+
+The picture shows only when the game loads, because its 10 KB of memory is used by the game later.
+Keeping a packed copy and unpacking it at the title (1-2 s) would bring it back every time.
+
+### F10. Play in the browser (L)
+
+Run the game inside the editor with a C64 emulator compiled for the web, instead of starting VICE.
+No helper, no Windows-only part, and the editor could be put online. This is the biggest change on
+the list. Check the emulator's licence (VICE is GPL).
+
+### F11. More room for levels (L)
+
+A new game from the example leaves about 1,000 bytes free after the engine. Moving more of the
+engine's set-up code under the ROMs (as phase 9 did), or loading the music and title picture
+elsewhere, gives every level more tiles, enemies and characters.
+
+### F12. Two-sprite player (M)
+
+A hires outline sprite over the multicolour one (the trick noted in
+[study-sams-journey.md](study-sams-journey.md)), for a sharper player. It costs one hardware sprite
+from the 8, so the multiplexer has less to share.
+
+### F13. Faster screen preparation (L, engine)
+
+The camera holds still for a frame about 10% of the time on PAL and 19% on NTSC while the next screen
+is prepared. Generated copy code would cut that, but it needs memory rearranged (README, Known
+limits).
+
+## Smaller improvements
+
+* The editor could show how high and far the current settings jump right in the Map tab (a ghost
+  arc from the mouse), not only in Settings.
+* A "test this tile" button in Tiles that drops the player next to it in VICE.
+* Warn when two levels have identical maps (a Duplicate left unchanged).
+* Enemies far from the screen are frozen, not moving; a note in Help would avoid surprises.
+* A sprite partly above the status strip isn't shown; the editor could warn about enemies placed
+  in the bottom two rows.
+* At most 255 taken coins, blocks and pickups are remembered per level; the editor could count them
+  and warn.
