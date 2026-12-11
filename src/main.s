@@ -1,5 +1,5 @@
 ; ===========================================================================
-; C64 side-scroller engine
+; Breadbin: a C64 side-scroller engine
 ;   phase 1: 8-way smooth scrolling core
 ;   phase 2: player physics + tile collision, camera follow, coins, sprite HUD
 ;   phase 3: sprite multiplexer, enemies from a type table, stomp/damage,

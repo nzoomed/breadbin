@@ -1,4 +1,4 @@
-# Level editor
+# The Breadbin editor
 
 The editor is a set of web pages in `editor\`. Start it with **`editor.bat`** (double-click it): a
 small helper (`editor\helper.ps1`) opens the editor in your browser at `http://localhost:6464/` and

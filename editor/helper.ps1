@@ -1,4 +1,4 @@
-# helper.ps1 - runs the level editor so that its Play button can start VICE.
+# helper.ps1 - runs the Breadbin editor so that its Play button can start VICE.
 # Started by editor.bat (double-click it). It serves the editor\ folder at
 # http://localhost:6464/ to this PC only, opens it in the browser, and runs the
 # games the editor sends it in VICE. Close the window to stop it.
@@ -178,7 +178,7 @@ function Handle($ctx) {
     Send $res 200 $bytes $types[[IO.Path]::GetExtension($file).ToLower()]
 }
 
-Write-Host "C64 level editor: $base"
+Write-Host "Breadbin, the C64 game editor: $base"
 Write-Host 'Keep this window open while you use the editor; close it to stop.'
 Open-Editor ($base + '#key=' + $key)
 try {

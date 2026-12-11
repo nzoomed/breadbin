@@ -1,8 +1,9 @@
 # Names for the engine
 
-The project is still called "C64 side-scroller engine". These are candidates for a real name: one
-for the engine and editor together, used for the GitHub repository, the editor's title bar and the
-README.
+**Chosen on 11 December 2026: Breadbin.** The rest of this page is the list it was picked from,
+kept for the record. The project was called "C64 side-scroller engine" before; these were the
+candidates for a real name: one for the engine and editor together, used for the GitHub repository,
+the editor's title bar and the README.
 
 What a good name needs here:
 

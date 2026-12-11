@@ -1,6 +1,6 @@
-# C64 side-scroller engine
+# Breadbin
 
-A Commodore 64 engine for 2D side-scrolling games. The aim is that artists and designers build games
+Breadbin is a Commodore 64 engine for 2D side-scrolling games, named after the C64's nickname. The aim is that artists and designers build games
 in a PC editor without writing code. This repository holds the 6502 engine and the editor (start it with `editor.bat`,
 see [docs/editor.md](docs/editor.md)).
 

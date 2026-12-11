@@ -75,10 +75,11 @@ There is no remote yet. Create the repository (private or public is your call; t
 public: without one, nobody may legally use the engine for their own games. MIT or zlib are the
 usual choices for a game engine, and say clearly that games made with it belong to their makers.
 
-### G3. A name (S)
+### G3. A name - done
 
-See [names.md](names.md). Renaming touches the README, the editor's title, `editor.bat` and the
-helper's state folder.
+**Breadbin** ([names.md](names.md)): the README, the editor's title, `editor.bat` and the helper's
+messages use it. The browser storage keys and the helper's state folder keep their old
+names (`c64-level-editor`), so work saved in the browser isn't lost. The GitHub repository: `breadbin`.
 
 ### G4. Screenshots in the docs (S)
 

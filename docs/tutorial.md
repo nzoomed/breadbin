@@ -1,6 +1,6 @@
 # Tutorial: your first C64 game
 
-This walks you through making a small platform game in the editor and playing it in VICE, the C64
+This walks you through making a small platform game in Breadbin's editor and playing it in VICE, the C64
 emulator. You don't need to write any code. It takes about an hour, and at the end you'll have a
 game file you can share and a disk image for a real C64.
 

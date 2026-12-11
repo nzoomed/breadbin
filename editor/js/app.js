@@ -63,7 +63,7 @@ var Editor = (function () {
         scheduleAutosave();
     }
     function showTitle() {
-        document.title = (dirty ? '• ' : '') + (E.project && E.project.name || 'game') + ' - C64 Level Editor';
+        document.title = (dirty ? '• ' : '') + (E.project && E.project.name || 'game') + ' - Breadbin';
     }
 
     // ---- undo -----------------------------------------------------------------

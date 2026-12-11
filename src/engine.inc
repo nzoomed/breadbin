@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; engine.inc - shared constants for the C64 side-scroller engine
+; engine.inc - shared constants for the Breadbin engine (C64 side-scroller)
 ; ---------------------------------------------------------------------------
 
 .include "level_format.inc"
