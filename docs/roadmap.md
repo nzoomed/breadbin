@@ -210,6 +210,35 @@ code.
 Worth asking other developers once they've tried Breadbin: which limits they hit first (memory,
 CPU time, sprites), and whether they'd rather have room or features.
 
+### F15. More weapons: a sword and others (L, engine and editor)
+
+Today the only weapon is the shot (phase 9). Other weapons, each chosen in Settings (and perhaps
+picked up during a level, like the power-up):
+
+* **A sword** (or whip, axe, punch): a short swing in front of the player. It has its own sprite
+  frames, drawn in the Sprites tab (a swing of 2-3 frames, mirrored when facing left, as the
+  player is), shown as a second sprite next to the player for a few frames. Its hit area is
+  checked against the enemies on the screen with the code the shots already use. Settings: reach,
+  how long the swing lasts, the wait before the next swing, and hits to beat each enemy type (as
+  for shots).
+* **Thrown weapons** that are shots with a different path: an axe that flies in an arc and falls
+  (a shot with gravity), a boomerang that comes back, a spread of three shots.
+* **A bomb** that explodes after a moment: it beats the enemies near it and could break brick
+  tiles (with F4).
+
+What it costs:
+
+* **Sprites:** the swing is one more sprite next to the player. The frame already has room for
+  20 (the player, 16 enemies, 3 shots); a sword and shots in the same game should share the 3
+  shot places, so the limit stays.
+* **Memory:** a few hundred bytes of code per weapon, plus its sprite frames (64 bytes each). With
+  F14, a game carries only the weapons it uses.
+* **The level format:** a new version, with the weapon settings and the new sprite frames; older
+  levels keep the shot only.
+* **Controls:** the C64 joystick has one button. With a sword, fire swings and up jumps, as with
+  shooting. A game with two weapons needs a way to switch (pickups that swap the weapon, or down
+  plus fire).
+
 ## Smaller improvements
 
 * The editor could show how high and far the current settings jump right in the Map tab (a ghost
