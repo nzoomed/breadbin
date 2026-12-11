@@ -346,3 +346,11 @@ NTSC apart at start-up (`ntsc` in `src/main.s`) and plays the same game at the s
   (it would need 10 KB of memory that the game uses), and it adds 10 KB to the game file. Pictures
   converted in the editor keep at most 4 colours in each 4 x 8 block: ones drawn for the C64 look best.
 * A packed game takes 1.2 s to unpack (a fast loader would make that the longer part of starting it).
+
+## Licence
+
+Breadbin is under the zlib licence ([LICENSE](LICENSE)): use it, change it and share it freely.
+Keep the notice in copies of the source, and mark changed versions as changed. **Games you make
+with Breadbin are yours**: their levels, art, music and names belong to you, and you may sell them
+or give them away. A game file contains a copy of the engine, and the licence asks nothing for that:
+a mention of Breadbin in your game's notes is welcome but not required.

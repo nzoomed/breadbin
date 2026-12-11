@@ -70,10 +70,9 @@ Better:
 
 ### G2. Put the project on GitHub (S)
 
-There is no remote yet. Create the repository (private or public is your call; the name follows
-[names.md](names.md)), add it as `origin`, and push `main`. Add a licence first if it will be
-public: without one, nobody may legally use the engine for their own games. MIT or zlib are the
-usual choices for a game engine, and say clearly that games made with it belong to their makers.
+A public repository named `breadbin`. The licence is zlib (`LICENSE`): games made with Breadbin
+need no notice, and the README says they belong to their makers. Left: create the repository on
+GitHub, add it as `origin`, and push `main`.
 
 ### G3. A name - done
 
