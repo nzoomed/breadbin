@@ -152,7 +152,8 @@ the list. Check the emulator's licence (VICE is GPL).
 
 A new game from the example leaves about 1,000 bytes free after the engine. Moving more of the
 engine's set-up code under the ROMs (as phase 9 did), or loading the music and title picture
-elsewhere, gives every level more tiles, enemies and characters.
+elsewhere, gives every level more tiles, enemies and characters. F14 (a modular engine) is the
+other way to the same goal.
 
 ### F12. Two-sprite player (M)
 
@@ -165,6 +166,49 @@ from the 8, so the multiplexer has less to share.
 The camera holds still for a frame about 10% of the time on PAL and 19% on NTSC while the next screen
 is prepared. Generated copy code would cut that, but it needs memory rearranged (README, Known
 limits).
+
+### F14. A modular engine: leave out what a game doesn't use (L, engine and editor) - open for discussion
+
+Today every game carries the whole engine (13,730 bytes), whatever it uses: a game without shooting
+still holds the shooting code (about 830 bytes), one without blocks and pickups still holds theirs
+(about 550 bytes). A modular engine would build only the parts a game uses, and give the memory saved
+to its levels. Players would see no difference.
+
+Candidate modules, each switched on by what the game uses (the sizes to be measured first):
+
+* shooting (`src/shots.inc`);
+* blocks and pickups (`src/blocks.inc`);
+* music (`src/music.inc`), and the title picture's 127 bytes in the engine (its viewer already
+  comes only with a picture);
+* animated characters (`src/anim.inc`);
+* enemy behaviours one by one (walk, hop, fly, chase), and enemies altogether;
+* games of several levels: loading from disk or cartridge (`src/game.inc`);
+* NTSC support, for a game that will only ever be played on PAL (or the other way round): probably
+  not worth it, since the same file then fails on the other kind of machine.
+
+The engine source already suits this: ca65 can leave out code with `.ifdef`, as the debug and
+autopilot builds do. The harder question is how the editor gets the right build, since it can't
+assemble anything itself:
+
+1. **A few prebuilt variants** (for example: everything; no shooting; no blocks; neither), each
+   built by `build.ps1` into `editor\generated\`, and the editor picks the smallest that has
+   everything the game uses. Simple and safe, but the number of variants doubles with every
+   module, so only the biggest modules get one.
+2. **Modules laid out last, cut off by the editor.** Optional code goes at the end of the engine in
+   a fixed order, with its entry points called through a small table. The editor cuts off the
+   modules a game doesn't use and points their entries at a "do nothing" routine. One build covers
+   every combination, but only the modules at the end can be cut, and the layout must be planned
+   carefully.
+3. **The assembler in the browser** (cc65 compiled to WebAssembly): the editor assembles exactly
+   the engine each game needs. The most flexible way, and the most work. It also opens the door to
+   other engine options set per game.
+
+Whichever way, the tests must build and run every variant, and the level format needs a field
+saying which modules a level expects, so that a level is never loaded by an engine without its
+code.
+
+Worth asking other developers once they've tried Breadbin: which limits they hit first (memory,
+CPU time, sprites), and whether they'd rather have room or features.
 
 ## Smaller improvements
 
