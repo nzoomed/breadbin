@@ -59,8 +59,9 @@ run (110 s gives a steadier number).
 ### G1. A fresh copy from GitHub can't build (M, tooling)
 
 `tools\` (cc65 and VICE, about 200 MB) and `editor\generated\` are not in git, so whoever clones the
-repository needs both tools before `editor.bat` works. The README now says where to get them.
-Better:
+repository needs both tools before `editor.bat` works. The README says where to get them, and since
+0.1.0 the release zip has `editor\generated\` built in, so making games needs only VICE. For people
+who clone the repository, better:
 
 * `setup.bat`: downloads the cc65 snapshot and VICE 3.10 into `tools\` and checks they run (with a
   checksum for each zip).

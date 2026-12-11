@@ -19,7 +19,13 @@ see [docs/editor.md](docs/editor.md)).
 
 ## Getting started
 
-You need Windows, and two free tools in `tools\` (they are not in git: about 200 MB):
+**The easy way:** download `breadbin-0.1.0.zip` (or the latest) from
+[Releases](https://github.com/nzoomed/breadbin/releases), unzip it and double-click `editor.bat`. The
+zip has the engine already built, so only VICE is needed (step 2 below, to play). Releases also have
+demo games to try in any emulator.
+
+**From the repository** (to change the engine too), you need Windows, and two free tools in `tools\`
+(they are not in git: about 200 MB):
 
 1. **cc65** (the 6502 assembler): download the Windows snapshot,
    [cc65-snapshot-win64.zip](https://sourceforge.net/projects/cc65/files/cc65-snapshot-win64.zip/download),
