@@ -1,4 +1,4 @@
-# Level block format (version 8)
+# Level block format (version 9)
 
 A level is one block of bytes. The game file is the engine with the level block appended:
 
@@ -19,7 +19,7 @@ this.
 All 16-bit values are little-endian. Offsets are counted from the start of the block.
 The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is a complete example.
 
-## Header (80 bytes)
+## Header (82 bytes)
 
 | Offset | Size | Meaning |
 |---|---|---|
@@ -65,18 +65,21 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 74 | 2 | offset of the title picture, or 0 for none |
 | 76 | 2 | offset of the shooting settings, or 0 for none (version 7) |
 | 78 | 2 | offset of the blocks and pickups, or 0 for none (version 8) |
+| 80 | 2 | offset of the hearts and ammunition, or 0 for none (version 9) |
 
-If the block doesn't start with `"LVL"` and version 8, or its map is a size the engine can't play, the
+If the block doesn't start with `"LVL"` and version 9, or its map is a size the engine can't play, the
 engine stops with a red border. Version 1 was the same without bytes 42-79 (a game of one level, no
 title, no sounds), version 2 without bytes 66-79 (no sounds), version 3 without bytes 68-79 (no music),
 and version 4 without bytes 72-79, with every map 80 x 25 tiles stored row by row and objects of 3
 bytes, version 5 without bytes 74-79 (no title picture), version 6 without bytes 76-79 (no shooting), version
-7 without bytes 78-79 (no blocks). The editor still reads them all, giving the first two its first
+7 without bytes 78-81 (no blocks), version 8 without bytes 80-81 (no hearts) and with a blocks
+section of 5 bytes (3 item tiles). The editor still reads them all, giving the first two its first
 sound presets and the older ones the first presets of the sounds added since (shooting off, no
-blocks), and writes version 8.
+blocks, no hearts), and writes version 9.
 
 **Glyph codes** (the status bar's font, `src/font.inc`): 0-9 the digits, 10 a heart, 11 a coin,
-12 a space, 13-38 A-Z, 39 `!`, 40 `.`, 41 `-`. In assembler the `GTEXT` macro makes them from text.
+12 a space, 13-38 A-Z, 39 `!`, 40 `.`, 41 `-`, 42 an empty heart, 43 a little man (the lives,
+with hearts), 44 a bullet (the shots). In assembler the `GTEXT` macro makes them from text.
 
 ## Games of several levels
 
@@ -104,7 +107,8 @@ Bit pairs: 00 background, 01 multicolour 1, 10 multicolour 2, 11 the cell's colo
 
 **Character behaviour**: 256 bytes, one per character, of these bits:
 1 = solid, 2 = platform (solid from above only), 4 = coin, 8 = goal (touching it finishes the level),
-16 = block (version 8: bumped from below; see Blocks and pickups), and bits 5-6 ($60) what a block gives.
+16 = block (version 8: bumped from below; see Blocks and pickups), and bits 5-7 ($E0) what a block or
+pickup gives (bit 7: version 9).
 
 **Tiles**: 8 tables, each one byte per tile, one after the other:
 characters top-left, top-right, bottom-left, bottom-right, then the colour RAM values in the same
@@ -242,33 +246,51 @@ A shot is gone at a solid cell, off the screen, after its range, or at the first
 That enemy shows white for 6 frames, and its type's last hit squashes it as a stomp does (the stomp
 sound and its points). The shooting sound is the seventh sound effect.
 
-**Blocks and pickups** (version 8): 5 bytes (`BK_*` in `src/level_format.inc`; the engine:
+**Blocks and pickups** (version 8): 7 bytes, 5 in version 8 with only 3 item tiles (`BK_*` in `src/level_format.inc`; the engine:
 `src/blocks.inc`); 0 at offset 78 means none, and block characters are then only solid.
 
 | Offset | Size | Meaning |
 |---|---|---|
 | 0 | 1 | the tile a bumped block turns into (the used block) |
-| 1 | 3 | the tile of the item a block gives: an extra life, the power-up, a bonus |
-| 4 | 1 | flags: 1 = shooting only after the power-up (lost with a life) |
+| 1 | 5 | the tile of the item a block gives: an extra life, the power-up, a bonus, a heart, ammunition |
+| 6 | 1 | flags: 1 = shooting only after the power-up (lost with a life) |
 
 A block is a 2 x 2 tile on even cells (like a coin) whose characters are solid and have the block
 bit (16). When the player's head hits one from below (under its middle, else under its left or right
-edge), it turns into the used-block tile, the block sound plays, and it gives what bits 5-6 of its
+edge), it turns into the used-block tile, the block sound plays, and it gives what bits 5-7 of its
 behaviour say: 0 a coin (counted at once, with the coin sound and 10 points); 1 an extra life, 2 the
-power-up, 3 a bonus of 1000 points. An item appears on top of the block, as the level's tile for it,
+power-up, 3 a bonus of 1000 points, 4 a heart, 5 ammunition (see Hearts and ammunition). An item appears on top of the block, as the level's tile for it,
 and stays there until the player takes it; a block in the top two rows has no room for it, so it is
 given at once. Items don't move.
 
-A **pickup** is a coin (behaviour bit 2) whose bits 5-6 say which item it is; the item tiles above
+A **pickup** is a coin (behaviour bit 2) whose bits 5-7 say which item it is; the item tiles above
 must be made of such characters. Taken (like a coin: the cells become the taken-coin character), it
 plays the pickup sound and gives: 1 an extra life (no more than 9), 2 the power-up (the player shows
 the colour of the power-up tile's top-left cell while it has it; with flag 1 it can only shoot while
-it has it; it is lost with a life and at the end of the level), 3 a bonus of 1000 points. A level
-without a blocks section has no pickups: those characters are only coins.
+it has it; it is lost with a life and at the end of the level), 3 a bonus of 1000 points, 4 a heart
+(up to the level's hearts), 5 ammunition. A level without a blocks section has no pickups: those
+characters are only coins.
 
 The engine keeps all this in its list of taken coins: the row's bit 6 marks a used block, bit 7 a
 used block with its item still on top (which item comes from the block's character in the map), so
 a block is still used, and its item still there or gone, when its column is filled again.
+
+**Hearts and ammunition** (version 9): 4 bytes (`HL_*` in `src/level_format.inc`; the engine:
+`src/hearts.inc`); 0 at offset 80 means none: a hit by an enemy costs a life, and shots are unlimited.
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 1 | hearts in each life, 1-3 |
+| 1 | 1 | shots to start each life with (BCD, 00-99) |
+| 2 | 1 | the most shots the player carries (BCD); 0 = unlimited: shots aren't counted |
+| 3 | 1 | shots an ammunition pickup gives (BCD) |
+
+A hit by an enemy takes a heart: the hurt sound plays, the player bounces up and blinks for 2
+seconds, when nothing can hurt it. The last heart takes a life, and each life starts with every heart
+and the shots to start with. Falling off the map still costs a life at once. With shots counted, each
+shot takes one, and with none left fire does nothing. The status bar shows the hearts (full, then
+empty), a little man and the lives, a bullet and the shots (when counted), then the coins and the
+score. The numbers are BCD, as the status bar shows them.
 
 **Title picture** (version 6): a full-screen picture shown when the game loads, held only by the game
 file's level (the level files on a disk have 0 at offset 74), after the tune and last in the block. It

@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; level_format.inc - layout of a level block (format version 8)
+; level_format.inc - layout of a level block (format version 9)
 ;
 ; A level is one block of bytes. The game file is the engine followed directly
 ; by a level block, so a new level never needs the engine to be rebuilt:
@@ -8,7 +8,7 @@
 ; of the block; all 16-bit values are little-endian. See docs/level-format.md.
 ; ---------------------------------------------------------------------------
 
-LF_VERSION      = 8
+LF_VERSION      = 9
 
 ; header
 LF_MAGIC        = 0     ; 3 bytes "LVL"
@@ -65,7 +65,9 @@ LF_OFS_PICTURE  = 74    ; -> the title picture (PIC_* below), 0 = none: shown wh
 LF_OFS_SHOTS    = 76    ; -> the shooting settings (SHT_* below), 0 = no shooting
 ; version 8: blocks and pickups
 LF_OFS_BLOCKS   = 78    ; -> blocks and pickups (BK_* below), 0 = none: blocks are only solid
-LF_HEADER_SIZE  = 80
+; version 9: hearts and ammunition
+LF_OFS_HEALTH   = 80    ; -> hearts and ammunition (HL_* below), 0 = none: a hit costs a life, shots are unlimited
+LF_HEADER_SIZE  = 82
 
 ; the title picture: a Koala picture (multicolour bitmap) without its load
 ; address, then the viewer that shows it. Only the game file's level holds
@@ -175,18 +177,30 @@ ATTR_COIN       = 4
 ATTR_GOAL       = 8     ; touching it finishes the level
 ATTR_BLOCK      = 16    ; (version 8) with ATTR_SOLID: bumped from below, it turns into
                         ;   the used-block tile and gives what ATTR_GIVES says
-ATTR_GIVES      = $60   ; a block: what it gives; a coin (ATTR_COIN): what it is
+ATTR_GIVES      = $E0   ; a block: what it gives; a coin (ATTR_COIN): what it is (item = attr >> 5)
 GIVE_COIN       = $00   ;   a coin (a block: counted at once)
 GIVE_LIFE       = $20   ;   an extra life (a block: the item appears on top of it)
 GIVE_POWER      = $40   ;   the power-up: shooting, in a level that shoots after one
 GIVE_BONUS      = $60   ;   1000 points
+GIVE_HEART      = $80   ;   (version 9) a heart back
+GIVE_AMMO       = $A0   ;   (version 9) ammunition: HL_AMMO_PICK shots
 
 ; blocks and pickups (version 8): blocks are 2 x 2 tiles on even cells, like coins
 BK_USED         = 0     ; the tile a bumped block turns into
-BK_ITEMS        = 1     ; 3 bytes: the tile of the item a block gives: extra life, power-up, bonus
-BK_FLAGS        = 4     ; BKF_* bits
-BK_SIZE         = 5
+BK_ITEMS        = 1     ; 5 bytes: the tile of the item a block gives: extra life, power-up, bonus,
+                        ;   heart, ammunition (version 8: 3 bytes, then the flags)
+BK_FLAGS        = 6     ; BKF_* bits
+BK_SIZE         = 7
+BK_NITEMS       = 5
 BKF_POWER_SHOOT = 1     ; shooting only after the power-up (lost with a life)
+
+; hearts and ammunition (version 9, src/hearts.inc). The numbers of shots are BCD.
+HL_HEARTS       = 0     ; hearts in each life, 1-HL_MAX_HEARTS: a hit takes one, the last one a life
+HL_AMMO         = 1     ; shots at the start of each life and level (BCD)
+HL_AMMO_MAX     = 2     ; the most shots carried (BCD, 1-99); 0 = shots are unlimited
+HL_AMMO_PICK    = 3     ; shots an ammunition pickup gives (BCD)
+HL_SIZE         = 4
+HL_MAX_HEARTS   = 3
 
 ; ---------------------------------------------------------------------------
 ; The status-bar font's glyph codes (src/font.inc), used for the game's name

@@ -26,7 +26,8 @@
 //   music: {name, songs, load, init, play, data, ...} or null; titleSong; levels[i].song  (music.js)
 //   picture: hex string of a Koala picture (10001 bytes), or null    (picture.js)
 //   shooting: {on, speed, range, count, colour, art: [4 bytes]}; enemyTypes[i].hits  (settingsops.js)
-//   blocks: {used (tile), items: [tile x 3: extra life, power-up, bonus], powerShoot} or null
+//   blocks: {used (tile), items: [tile x 5: extra life, power-up, bonus, heart, ammunition], powerShoot} or null
+//   health: {hearts (1-3), ammo, ammoMax (0: unlimited), ammoPickup} (shots 0-99) or null
 var LevelIO = (function () {
     'use strict';
 
@@ -42,6 +43,8 @@ var LevelIO = (function () {
     }
     function u16(b, o) { return b[o] | (b[o + 1] << 8); }
     function s16(v) { return v >= 0x8000 ? v - 0x10000 : v; }
+    function toBcd(v) { return (Math.floor(v / 10) << 4) | (v % 10); }
+    function fromBcd(v) { return (v >> 4) * 10 + (v & 15); }
     function fromBCD(v) { return (v >> 4) * 10 + (v & 15); }
     function toBCD(n) { return (Math.floor(n / 10) << 4) | (n % 10); }
 
@@ -191,10 +194,20 @@ var LevelIO = (function () {
             p.enemyTypes.forEach(function (e, i) { e.hits = b[o + LF.SHT_HITS + i]; });
         }
         p.blocks = null;
-        o = ver >= 8 && u16(b, LF.OFS_BLOCKS) ? section(LF.OFS_BLOCKS, LF.BK_SIZE, 'blocks') : 0;
-        if (o) p.blocks = {
-            used: b[o + LF.BK_USED], items: Array.prototype.slice.call(b, o + LF.BK_ITEMS, o + LF.BK_ITEMS + 3),
-            powerShoot: !!(b[o + LF.BK_FLAGS] & LF.BKF_POWER_SHOOT)
+        var nItems = ver >= 9 ? LF.BK_NITEMS : 3;
+        o = ver >= 8 && u16(b, LF.OFS_BLOCKS) ? section(LF.OFS_BLOCKS, ver >= 9 ? LF.BK_SIZE : LF.BK_SIZE_V8, 'blocks') : 0;
+        if (o) {
+            p.blocks = {
+                used: b[o + LF.BK_USED], items: Array.prototype.slice.call(b, o + LF.BK_ITEMS, o + LF.BK_ITEMS + nItems),
+                powerShoot: !!(b[o + 1 + nItems] & LF.BKF_POWER_SHOOT)
+            };
+            while (p.blocks.items.length < LF.BK_NITEMS) p.blocks.items.push(p.blocks.items[0]);
+        }
+        p.health = null;
+        o = ver >= 9 && u16(b, LF.OFS_HEALTH) ? section(LF.OFS_HEALTH, LF.HL_SIZE, 'hearts') : 0;
+        if (o) p.health = {
+            hearts: b[o + LF.HL_HEARTS], ammo: fromBcd(b[o + LF.HL_AMMO]),
+            ammoMax: fromBcd(b[o + LF.HL_AMMO_MAX]), ammoPickup: fromBcd(b[o + LF.HL_AMMO_PICK])
         };
         return p;
     }
@@ -347,9 +360,17 @@ var LevelIO = (function () {
         var bk = p.blocks;
         if (bk) {
             if (!inRange(bk.used, 0, p.tiles.length - 1)) err('The used-block tile does not exist.');
-            if (!Array.isArray(bk.items) || bk.items.length !== 3 || !bk.items.every(function (t) { return inRange(t, 0, p.tiles.length - 1); }))
+            if (!Array.isArray(bk.items) || bk.items.length !== LF.BK_NITEMS || !bk.items.every(function (t) { return inRange(t, 0, p.tiles.length - 1); }))
                 err('An item tile does not exist.');
             BlockOps.check(p, function (m) { warnings.push(m); });
+        }
+        var hl = p.health;
+        if (hl) {
+            if (!inRange(hl.hearts, 1, LF.HL_MAX_HEARTS)) err('The player has 1 to ' + LF.HL_MAX_HEARTS + ' hearts.');
+            if (!inRange(hl.ammo, 0, 99) || !inRange(hl.ammoMax, 0, 99) || !inRange(hl.ammoPickup, 0, 99))
+                err('Shots to start with, at most and from a pickup must be 0-99.');
+            else if (hl.ammoMax && hl.ammo > hl.ammoMax)
+                warnings.push('The player starts with more shots (' + hl.ammo + ') than they can carry (' + hl.ammoMax + ').');
         }
         MusicOps.check(p, err, function (m) { warnings.push(m); });
         if (p.picture && (typeof p.picture !== 'string' || p.picture.length !== LF.PICTURE_SIZE * 2))
@@ -462,6 +483,8 @@ var LevelIO = (function () {
         }
         var bk = p.blocks;
         ofs(LF.OFS_BLOCKS, bk ? put([bk.used].concat(bk.items, [bk.powerShoot ? LF.BKF_POWER_SHOOT : 0])) : 0);
+        var hl = p.health;
+        ofs(LF.OFS_HEALTH, hl ? put([hl.hearts, toBcd(hl.ammo), toBcd(hl.ammoMax), toBcd(hl.ammoPickup)]) : 0);
 
 
         // the map, packed by columns, after the rest and before the tune

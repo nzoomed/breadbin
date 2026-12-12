@@ -63,6 +63,7 @@ var SettingsEditor = (function () {
         wirePicture();
         wireShooting();
         wireBlocks();
+        wireHealth();
     }
 
     // ---- shooting ------------------------------------------------------------------
@@ -332,7 +333,7 @@ var SettingsEditor = (function () {
                 p.blocks = on ? BlockOps.defaults(p) : null;
             }, 'settings');
         };
-        ['used', 'item0', 'item1', 'item2'].forEach(function (k, i) {
+        ['used', 'item0', 'item1', 'item2', 'item3', 'item4'].forEach(function (k, i) {
             $('bk-' + k).onchange = function () {
                 var v = +$('bk-' + k).value;
                 commit(i ? 'Change the ' + BlockOps.ITEMS[i - 1] + ' tile' : 'Change the used-block tile', function () {
@@ -368,6 +369,35 @@ var SettingsEditor = (function () {
         [bk.used].concat(bk.items).forEach(function (t, i) {
             if (p.tiles[t]) ctx.drawImage(Render.tileCanvasAt(p, t, 0), i * 16, 0);
         });
+    }
+
+    // ---- hearts and ammunition -----------------------------------------------------
+    function wireHealth() {
+        $('hl-on').onchange = function () {
+            var on = $('hl-on').checked;
+            commit(on ? 'Turn hearts on' : 'Turn hearts off', function () {
+                p.health = on ? SettingsOps.defaultHealth() : null;
+            }, 'settings');
+        };
+        [['hl-hearts', 'hearts', 1, LF.HL_MAX_HEARTS, 'Change the hearts'], ['hl-max', 'ammoMax', 0, 99, 'Change the most shots'],
+         ['hl-ammo', 'ammo', 0, 99, 'Change the shots to start with'], ['hl-pick', 'ammoPickup', 0, 99, 'Change the shots from a pickup']].forEach(function (f) {
+            $(f[0]).onchange = function () {
+                var v = Math.max(f[2], Math.min(f[3], Math.round(+$(f[0]).value) || 0));
+                commit(f[4], function () { p.health[f[1]] = v; }, 'settings');
+            };
+        });
+    }
+    function showHealth() {
+        var hl = p.health;
+        $('hl-on').checked = !!hl;
+        $('hl-box').hidden = !hl;
+        $('hl-off-hint').hidden = !!hl;
+        if (!hl) return;
+        $('hl-hearts').value = hl.hearts;
+        $('hl-max').value = hl.ammoMax;
+        $('hl-ammo').value = hl.ammo;
+        $('hl-pick').value = hl.ammoPickup;
+        $('hl-ammo-row').style.display = hl.ammoMax ? '' : 'none';   // (.sh-row's display beats hidden)
     }
 
     // ---- coins ---------------------------------------------------------------------
@@ -648,6 +678,7 @@ var SettingsEditor = (function () {
         showShooting();
         showCoins();
         showBlocks();
+        showHealth();
         showSounds();
         showMusic();
         showPicture();

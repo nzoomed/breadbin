@@ -25,7 +25,8 @@ SG.make = function () {
 
     // ---- characters and tiles --------------------------------------------------
     var PIX = { '.': 0, 'b': 1, 'k': 2, 'Y': 3 };
-    var GIVES = { coin: LF.GIVE_COIN, life: LF.GIVE_LIFE, power: LF.GIVE_POWER, bonus: LF.GIVE_BONUS };
+    var GIVES = { coin: LF.GIVE_COIN, life: LF.GIVE_LIFE, power: LF.GIVE_POWER, bonus: LF.GIVE_BONUS,
+                  heart: LF.GIVE_HEART, ammo: LF.GIVE_AMMO };
     // a behaviour in words: '', solid, oneway, coin, goal, block:<gives>, pickup:<gives>
     function attrOf(w) {
         if (!w) return 0;
@@ -195,6 +196,7 @@ SG.make = function () {
     };
     if (SG.physics) Object.keys(SG.physics).forEach(function (k) { p.physics[k] = SG.physics[k]; });
     p.shooting = JSON.parse(JSON.stringify(SG.shooting));
+    p.health = SG.health ? JSON.parse(JSON.stringify(SG.health)) : null;
     if (SG.sounds) Object.keys(SG.sounds).forEach(function (e) { p.sounds[+e] = SG.sounds[e]; });
     // the tune (tune.s: make.ps1 assembles it and hands it over as SG_TUNE_B64)
     p.music = null;

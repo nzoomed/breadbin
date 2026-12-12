@@ -1,11 +1,11 @@
 ; ---------------------------------------------------------------------------
-; blocks.inc - blocks the player bumps from below, and pickups (format 8)
+; blocks.inc - blocks the player bumps from below, and pickups (format 8; hearts and ammunition 9)
 ;
 ; A character with ATTR_BLOCK (and ATTR_SOLID) is part of a block: a 2 x 2
 ; tile on even cells, like a coin. When the player's head hits one from
 ; below, the tile turns into the level's used-block tile (BK_USED) and gives
 ; what its ATTR_GIVES bits say: a coin is counted at once, with its sound;
-; an item (extra life, power-up, bonus) appears on top of the block, as the
+; an item (extra life, power-up, bonus, heart, ammunition) appears on top of the block, as the
 ; level's tile for it (BK_ITEMS), to be taken like a coin. A block in the
 ; top two rows has no room for it: the item is given at once.
 ;
@@ -13,7 +13,8 @@
 ; collect_coin): an extra life (up to 9), the power-up (the player takes the
 ; power-up tile's colour; in a level with BKF_POWER_SHOOT it can shoot only
 ; while it has it; lost with a life and at the end of the level) or 1000
-; points, with the pickup sound. Items stand still.
+; points, or (hearts.inc) a heart or ammunition, with the pickup sound. Items
+; stand still.
 ;
 ; The changes are kept in the taken list (stream.inc, TAKEN_ROW bits 6-7), so
 ; they are still there when the column is filled again: TK_USED a used block,
@@ -35,11 +36,11 @@ BT_POWER    = 2 * BT_SIZE       ; the power-up tile (item 2)
 .pushseg
 .segment "BSS3"
 bk_on:      .res 1              ; the level has blocks and pickups
-bk_t:       .res 4 * BT_SIZE    ; tile 0 the used block, 1-3 the items
+bk_t:       .res (1 + BK_NITEMS) * BT_SIZE ; tile 0 the used block, 1-5 the items
 bk_flags:   .res 1
 pw_on:      .res 1              ; the player has the power-up (player_init clears it)
 bk_a:       .res 1              ; the bumped cell's behaviour
-bk_i:       .res 1              ; its item (0: a coin), 1-3
+bk_i:       .res 1              ; its item (0: a coin), 1-5
 bk_k:       .res 1              ; what the taken list holds for it
 bk_b:       .res 1              ; the tile being written: its place in bk_t
 bk_x:       .res 1              ; stream_unpack: the list entry
@@ -47,7 +48,7 @@ bk_r:       .res 1              ;   its TAKEN_ROW
 bk_h:       .res 1              ;   the half of the tile (0 left, 1 right)
 .popseg
 
-; At the start of a level (setup, after stream_init: tl_ptr): the 4 tiles'
+; At the start of a level (setup, after stream_init: tl_ptr): the 6 tiles'
 ; characters and colours, from the 8 tile tables, and the flags.
 blocks_init:
         lda #0
@@ -60,7 +61,7 @@ blocks_init:
         ldy #BK_FLAGS
         lda (lv_src),y
         sta bk_flags
-        ldx #4 * BT_SIZE - 1
+        ldx #(1 + BK_NITEMS) * BT_SIZE - 1
 @byte:  txa                     ; tile X / 8 (BK_USED, then BK_ITEMS)
         lsr a
         lsr a
@@ -84,7 +85,7 @@ blocks_init:
         lda #1
         sta bk_on
         rts
-.assert BK_USED = 0 .and BK_ITEMS = 1 .and BK_FLAGS = 4, error, "blocks_init reads BK_* in this order"
+.assert BK_USED = 0 .and BK_ITEMS = 1 .and BK_FLAGS = 1 + BK_NITEMS, error, "blocks_init reads BK_* in this order"
 
 ; The player's head hit something solid in row crow (collide_y). If a block
 ; is there - under the middle of the player, else under its left or right
@@ -126,7 +127,7 @@ block_bump:
         cmp #ATTR_BLOCK         ; (carry set: it is one)
         rts
 
-@hit:   lda bk_a                ; what it gives: 0 a coin, 1-3 an item
+@hit:   lda bk_a                ; what it gives: 0 a coin, 1-5 an item
         and #ATTR_GIVES
         lsr a
         lsr a
@@ -239,7 +240,8 @@ take_item:
         lsr a
         ; fall through
 
-; Give item A (1 extra life, 2 the power-up, 3 a bonus of 1000 points)
+; Give item A (1 extra life, 2 the power-up, 3 a bonus of 1000 points, 4 a
+; heart, 5 ammunition: hearts.inc)
 give_item:
         tax
         lda #SFX_POWER
@@ -248,6 +250,13 @@ give_item:
         beq @life
         dex
         beq @power
+        dex
+        dex
+        bmi @bonus
+        bne :+
+        jmp give_heart
+:       jmp give_ammo
+@bonus:
         sed                     ; 1000 points: score digits 3-4 are its
         lda score + 1           ; second byte
         clc
@@ -310,4 +319,4 @@ bk_restore:
         lda bk_t + 6,x
         sta SM_OBUF + 1,y
         rts
-.assert ATTR_GIVES = $60 .and TK_ITEM = $80, error, "bk_restore: item x 8 = GIVES >> 2; bit tests bit 7"
+.assert ATTR_GIVES = $E0 .and TK_ITEM = $80, error, "bk_restore: item x 8 = GIVES >> 2; bit tests bit 7"

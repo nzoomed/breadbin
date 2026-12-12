@@ -9,7 +9,7 @@ SG.tileSets = SG.tileSets || [];
 // 16 rows of 8 double-wide pixels:  .  sky   b  brown   k  black   Y  the tile's colour
 // colour: the tile's own colour (0-7), or one for each quarter [tl, tr, bl, br]
 // attr: what touching it does: '' (nothing), solid, oneway (a platform), coin, goal,
-//   block:<item> (bumped from below: coin, life, power, bonus), pickup:<item>;
+//   block:<item> (bumped from below: coin, life, power, bonus, heart, ammo), pickup:<item>;
 //   or one for each quarter
 var P = SG.parts, rep = P.rep;
 var RED = P.C.RED, WHITE = P.C.WHITE, YELLOW = P.C.YELLOW, CYAN = P.C.CYAN, PURPLE = P.C.PURPLE, GREEN = P.C.GREEN;

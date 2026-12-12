@@ -10,12 +10,14 @@ clear them out, and free the people they've locked up. Each level ends with an a
 3. **The Silver Mine**: go down into the mine, over its shafts, and free the miners.
 4. **The Hideout**: the gang's camp in the hills at sundown, where they hold the town's banker.
 
-**Work in progress.** All four levels can be played, with music, sounds and a title picture.
+**Work in progress.** All four levels can be played, with music, sounds and a title picture. The
+sheriff has 3 hearts a life and counts his shots: 12 to start each life, at most 30, 10 more from
+each box of cartridges. A heart lying about gives one back.
 Still to come:
 
 1. ~~Main Street, on today's engine~~
 2. ~~Levels 2-4, a western tune, sounds and a title picture~~
-3. Hearts and ammunition (the engine)
+3. ~~Hearts and ammunition (the engine)~~
 4. Enemies that shoot back
 5. The rescue opens only when the ambush is beaten, and checkpoints
 6. Power-ups, testing on NTSC, and a release
@@ -39,8 +41,8 @@ it: change the sources instead, or keep your edited copy under another name.
 
 | File | What it holds |
 |---|---|
-| `art.js` | the sprites (drawn as text) and their colours, enemy types, shooting, sounds, the title's song: shared by every level |
-| `common.js` | tile pictures every tile set uses (coins, strongboxes, pickups, cacti, the letters of signs) and helpers |
+| `art.js` | the sprites (drawn as text) and their colours, enemy types, shooting, hearts and shots, sounds, the title's song: shared by every level |
+| `common.js` | tile pictures every tile set uses (coins, strongboxes, pickups: a canteen, a star, a money bag, a heart, cartridges; cacti, the letters of signs) and helpers |
 | `town.js`, `canyon.js`, `mine.js`, `hideout.js` | the tile sets, one for each level: tiles (drawn as text), their colours, and the symbols for the maps |
 | `level1.js` ... `level4.js` | each level's map, drawn as text, with its enemies and the player's start, its tile set and its song |
 | `tune.s` | the music: three songs (the title, a gallop, a tense theme) for the player in `music\player.inc` |
@@ -54,6 +56,6 @@ tiles: `make.bat` says how much of it each level uses.
 `sheet.png` (the tiles and sprites) and `title.png` (the title picture). Look at them after
 changing the art. `tune.sid` is the music, to listen to in a SID player (VICE's VSID).
 
-`tests\sundown.ps1` plays the game in VICE: the title picture and its song, a jump in each
+`tests\sundown.ps1` plays the game in VICE: the title picture and its song, the hearts and shots, a jump in each
 level onto what it is built around (an awning, a cliff, a beam, a roof), a chasm, and the goal
 of each level; it saves screenshots in `build\sundown-gulch`.

@@ -46,7 +46,7 @@ var MapOps = (function () {
     }
     function tileWords(p, tile) {
         var a = tileAttr(p, tile), w = [];
-        var it = (a & LF.ATTR_GIVES) >> 5, item = ['', 'extra life', 'power-up', '1000 points'][it];
+        var it = (a & LF.ATTR_GIVES) >> 5, item = ['', 'extra life', 'power-up', '1000 points', 'heart', 'ammunition'][it];
         if (a & LF.ATTR_BLOCK) w.push('block' + (it ? ' (' + item + ')' : ''));
         else if (a & LF.ATTR_SOLID) w.push('solid');
         if (a & LF.ATTR_ONEWAY) w.push('platform');

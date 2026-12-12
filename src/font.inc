@@ -10,6 +10,9 @@
 
 GLYPH_HEART     = 10
 GLYPH_COIN      = 11
+GLYPH_HEART0    = 42    ; an empty heart
+GLYPH_MAN       = 43
+GLYPH_BULLET    = 44
 
 font:
 ; 0
@@ -392,3 +395,30 @@ font:
         GROW "........"
         GROW "........"
 
+; 42 an empty heart (a heart lost: hearts.inc)
+        GROW ".XX..XX."
+        GROW "X..XX..X"
+        GROW "X......X"
+        GROW "X......X"
+        GROW ".X....X."
+        GROW "..X..X.."
+        GROW "...XX..."
+        GROW "........"
+; 43 a little man: the lives, when the hearts take the heart's place
+        GROW "...XX..."
+        GROW "..XXXX.."
+        GROW "...XX..."
+        GROW ".XXXXXX."
+        GROW "X.XXXX.X"
+        GROW "..XXXX.."
+        GROW "..X..X.."
+        GROW ".XX..XX."
+; 44 a bullet: the ammunition
+        GROW "........"
+        GROW "..XX...."
+        GROW ".XXXXXX."
+        GROW "XXXXXXXX"
+        GROW ".XXXXXX."
+        GROW "..XX...."
+        GROW "........"
+        GROW "........"

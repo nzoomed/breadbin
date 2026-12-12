@@ -1209,7 +1209,7 @@ enemy_touch:
 .endif
         lda invul
         bne @no
-        jmp respawn
+        jmp player_hit          ; a heart, or a life (hearts.inc)
 @no:    rts
 
 ; ---------------------------------------------------------------------------

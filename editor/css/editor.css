@@ -237,4 +237,4 @@ footer.ok { color: #8bd49b; }
 .sh-row .hint { margin: 0; flex: 1; }
 .sh-art { width: 128px; height: 64px; flex: none; cursor: pointer; image-rendering: pixelated; border: 1px solid #45474e; }
 #bk-box .et-field { margin-top: 6px; }
-.bk-tiles { width: 256px; height: 64px; margin-top: 8px; image-rendering: pixelated; border: 1px solid #45474e; }
+.bk-tiles { width: 288px; height: 48px; margin-top: 8px; image-rendering: pixelated; border: 1px solid #45474e; }

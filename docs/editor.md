@@ -173,11 +173,16 @@ per enemy type, and the squashed enemy shared by all types.
   A hit enemy flashes white; the last hit squashes it, with the stomp sound and its points.
 * **Coins:** what a collected coin turns into (the top-left cell of a tile, usually the sky).
 * **Blocks and pickups:** tick it to use them. **A used block** is the tile a bumped block turns into;
-  **Extra life**, **Power-up** and **1000 points** are the tiles that appear on top of a block giving
-  them (make each of matching pickup cells). **Shoot only after taking the power-up** (with shooting
+  **Extra life**, **Power-up**, **1000 points**, **Heart** and **Ammunition** are the tiles that appear on
+  top of a block giving them (make each of matching pickup cells). **Shoot only after taking the power-up** (with shooting
   on): the player can shoot only while it has the power-up, which is lost with a life. Problems point
   out a block whose item has no empty tile above it, an item tile of the wrong cells, a used block
   that is itself a block, and blocks on the map while this is off.
+* **Hearts and ammunition:** **Hearts** (1-3) a life: a hit by an enemy takes one and the player blinks
+  for 2 seconds, safe; the last one costs a life. **Shots at most** (0-99; 0: unlimited, not counted),
+  **Shots to start with** each life, and what an ammunition pickup gives. The status bar then shows the
+  hearts, the lives, the shots and the coins. Heart and ammunition pickups and blocks are cell behaviours
+  (Tiles); Problems point out ones that give nothing (hearts off, or shots unlimited).
 * **Sound effects:** one for each moment of the game: jump, coin, stomp, losing a life, level complete,
   game over, shooting. Pick one of three ready-made sounds for each (or none), press the play button to hear it,
   and open **Adjust** to change it: waveform, pitch and how it slides, how long the note is held, the

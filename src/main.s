@@ -27,6 +27,7 @@
 
 .import __BSS_RUN__, __BSS_SIZE__
 .import __HICODE_LOAD__, __HICODE_RUN__, __HICODE_SIZE__, __HIRAM_START__
+.import __HUDCODE_LOAD__, __HUDCODE_RUN__, __HUDCODE_SIZE__, __HLCODE_LOAD__, __HLCODE_RUN__, __HLCODE_SIZE__
 
 ; ---------------------------------------------------------------------------
 .segment "LOADADDR"
@@ -242,8 +243,25 @@ zp_end:
 start:  jmp boot                ; (SYS 2061 lands here)
         .word level_data        ; $0810: where the level blocks go (the editor reads it)
 
+; boot: copy segment seg (under 256 bytes) from its image to where it runs
+.macro BOOT_COPY seg
+        .assert .ident(.concat("__", .string(seg), "_SIZE__")) < 256, error, "BOOT_COPY: one page at most"
+        lda #<.ident(.concat("__", .string(seg), "_LOAD__"))
+        ldx #>.ident(.concat("__", .string(seg), "_LOAD__"))
+        sta src
+        stx src + 1
+        lda #<.ident(.concat("__", .string(seg), "_RUN__"))
+        ldx #>.ident(.concat("__", .string(seg), "_RUN__"))
+        sta dst
+        stx dst + 1
+        ldx #0
+        lda #<.ident(.concat("__", .string(seg), "_SIZE__"))
+        jsr boot_copy
+.endmacro
+
 ; Once, when the game file has loaded: copy the code that only sets a level up
-; to HICODE (under the KERNAL ROM: the writes go to the RAM there), then move
+; to HICODE (under the KERNAL ROM: the writes go to the RAM there), and the
+; status bar's and the hearts' code to theirs (c64.cfg), then move
 ; the level block that follows the engine file down over that code's image,
 ; to level_data, where the later levels are loaded too. Then game.inc.
 boot:   sei
@@ -258,6 +276,8 @@ boot:   sei
         ldx #>__HICODE_SIZE__
         lda #<__HICODE_SIZE__
         jsr boot_copy
+        BOOT_COPY HUDCODE
+        BOOT_COPY HLCODE
         ; how far the block goes (or a little further): to the end of its title
         ; picture, else of its tune, else of its map
         ldx #LF_OFS_PICTURE
@@ -402,6 +422,7 @@ setup:
         jsr gen_colour_shifts
         jsr shots_init          ; (shots.inc)
         jsr blocks_init         ; (blocks.inc)
+        jsr health_init         ; (hearts.inc)
 
         jsr player_init
         jsr enemies_load        ; the level's enemies, placed as the camera nears them
@@ -2000,6 +2021,7 @@ init_charset:
 .include "sfx.inc"
 .include "music.inc"
 .include "blocks.inc"
+.include "hearts.inc"
 
 ; ---------------------------------------------------------------------------
 .segment "RODATA"

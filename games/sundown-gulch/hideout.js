@@ -92,7 +92,7 @@ var TILES = [
     { name: 'cloud left', colour: PURPLE, rows: rep('........', 4).concat(['......YY', '...YYYYY', '.YYYYYYY', '....YYYY'], rep('........', 8)) },
     { name: 'cloud', colour: PURPLE, rows: rep('........', 4).concat(['YYYYYYYY', 'YYYYYYYY', 'YYYYYYYY', 'YYYYYYYY'], rep('........', 8)) },
     { name: 'cloud right', colour: PURPLE, rows: rep('........', 4).concat(['YY......', 'YYYYY...', 'YYYYYY..', 'YYY.....'], rep('........', 8)) }
-].concat(SIGN, P.basics({ coin: YELLOW, box: YELLOW, canteen: CYAN, star: YELLOW, bag: YELLOW }));
+].concat(SIGN, P.basics({ coin: YELLOW, box: YELLOW, canteen: CYAN, star: YELLOW, bag: YELLOW, heart: WHITE }));   // (a red heart would vanish in the red sky)
 
 SG.tileSets.push({
     name: 'Hideout',

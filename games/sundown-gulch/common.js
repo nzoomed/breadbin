@@ -29,11 +29,16 @@ SG.parts = (function () {
                 '...YY...', '...YY...', '........', '........', '........', '........', '........', '........'];
     var MONEY_BAG = ['........', '..kkkk..', '...bb...', '..kbbk..', '.kbbbbk.', 'kbbYYbbk', 'kbYbbbbk', 'kbbYYbbk',
                      'kbbbbYbk', 'kbbYYbbk', 'kbbbbbbk', '.kkkkkk.', '........', '........', '........', '........'];
+    // a heart (one back), and a box of cartridges (shots)
+    var HEART = ['........', '.kk..kk.', 'kYYkkYYk', 'kYYYYYYk', 'kYYYYYYk', 'kYYYYYYk', '.kYYYYk.', '..kYYk..',
+                 '...kk...', '........', '........', '........', '........', '........', '........', '........'];
+    var AMMO = ['........', '........', '.b.b.b.b', '.Y.Y.Y.Y', '.Y.Y.Y.Y', '.Y.Y.Y.Y', 'kkkkkkkk', 'kbbbbbbk',
+                'kbbbbbbk', 'kkkkkkkk', '........', '........', '........', '........', '........', '........'];
     var CACTUS = ['...kk...', '..kYYk..', '..kYYk..', '.kkYYk..', 'kYkYYk..', 'kYkYYkk.', 'kYkYYkYk', 'kYYYYkYk',
                   '.kkYYYYk', '..kYYkk.', '..kYYk..', '..kYYk..', '..kYYk..', '..kYYk..', '..kYYk..', '..kYYk..'];
 
     // The tiles every set has: coin, the boxes, the pickups. Colours: the coin's,
-    // the boxes', and the canteen's, star's and money bag's.
+    // the boxes', and the canteen's, star's and money bag's (the heart red, the cartridges yellow).
     function basics(c) {
         return [
             { name: 'coin', colour: c.coin, attr: 'coin', delay: 6, frames: [COIN[0], COIN[1], COIN[2], COIN[1]] },
@@ -41,19 +46,24 @@ SG.parts = (function () {
             { name: 'box life', colour: c.box, attr: 'block:life', rows: BOX },
             { name: 'box power', colour: c.box, attr: 'block:power', rows: BOX },
             { name: 'box bonus', colour: c.box, attr: 'block:bonus', rows: BOX },
+            { name: 'box heart', colour: c.box, attr: 'block:heart', rows: BOX },
+            { name: 'box ammo', colour: c.box, attr: 'block:ammo', rows: BOX },
             { name: 'box used', colour: c.box, attr: 'solid', rows: BOX_USED },
-            // an extra life, the power-up, 1000 points
+            // an extra life, the power-up, 1000 points, a heart, shots
             { name: 'canteen', colour: c.canteen, attr: 'pickup:life', rows: CANTEEN },
             { name: 'star', colour: c.star, attr: 'pickup:power', rows: STAR },
-            { name: 'money bag', colour: c.bag, attr: 'pickup:bonus', rows: MONEY_BAG }
+            { name: 'money bag', colour: c.bag, attr: 'pickup:bonus', rows: MONEY_BAG },
+            { name: 'heart', colour: c.heart === undefined ? C.RED : c.heart, attr: 'pickup:heart', rows: HEART },
+            { name: 'cartridges', colour: c.ammo === undefined ? C.YELLOW : c.ammo, attr: 'pickup:ammo', rows: AMMO }
         ];
     }
     // the symbols of those tiles in every set's maps
     var BASIC_SYMBOLS = {
         '$': 'coin', '?': 'box', '+': 'box life', '^': 'box power', '%': 'box bonus',
-        'c': 'canteen', '*': 'star', 'm': 'money bag'
+        'c': 'canteen', '*': 'star', 'm': 'money bag',
+        '!': 'box heart', '&': 'box ammo', 'h': 'heart', 'a': 'cartridges'
     };
-    var BLOCKS = { used: 'box used', items: ['canteen', 'star', 'money bag'], powerShoot: false };
+    var BLOCKS = { used: 'box used', items: ['canteen', 'star', 'money bag', 'heart', 'cartridges'], powerShoot: false };
 
     // sign letters, 3 x 5 (k ink on Y)
     var FONT = {

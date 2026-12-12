@@ -43,10 +43,12 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $5400-$57FF  enemy sprites (8 frames + mirrored), $5800 squashed enemy
 ; $5900-$66FF  music: the game's tune (music.inc); it may also use zero page $F0-$FF
 ; $8000-$944F  character map strip (RING_STRIDE x MAP_H)
+; $9450-$94FF  HUDCODE: the status bar's setup (c64.cfg, main.s boot)
 ; $9500-$A94F  colour map strip      (under BASIC ROM, which is banked out)
 ; $A980-$BFFF  the level's packed map, copied here at the start (MAPDATA)
 ; $6700-$7D30  generated colour shift routine (camera moving left)
 ; $C000-$C07F  entry points of the generated colour shift rows
+; $C080-$C0FF  HLCODE: hearts and ammunition (hearts.inc)
 ; $C100-$C3FF  coins taken in this level (TAKEN_*, stream.inc)
 ; $C400-$C6FF  stream.inc: a column being filled, the code that copies it
 ; $C700-$C9FF  BSS2: the streamer's variables, the level's enemy list (enemies.inc)
@@ -83,7 +85,7 @@ SCREEN_B        = $4400
 CHARSET         = $4800
 CHARMAP         = $8000
 COLMAP          = $9500
-.assert CHARMAP + RING_STRIDE * MAP_H <= COLMAP, error, "the character map strip runs into the colour map"
+.assert CHARMAP + RING_STRIDE * MAP_H <= $9450, error, "the character map strip runs into HUDCODE (c64.cfg)"
 .assert COLMAP + RING_STRIDE * MAP_H <= MAPDATA, error, "the colour map strip runs into the packed map"
 
 ; D018 values: screen offset in the high nibble, charset ($0800 in bank) in bits 1-3

@@ -5,10 +5,11 @@
 #   .\build.ps1 -Run     build, then start it in VICE
 #   .\build.ps1 -Level x build with the level in levels\x\level.s (default: test)
 #   .\build.ps1 -Shoot  the test level with shooting on (levels\test\level.s: SHOOT)
+#   .\build.ps1 -Health the test level with hearts and ammunition (HEALTH; with -Shoot)
 #   .\build.ps1 -LevelBin f   build with a level block the editor made (file f) instead
 # The engine and the level are built separately; the level block is appended
 # to the engine (the engine reads it from its own end, label level_data).
-param([switch]$Debug, [switch]$Auto, [switch]$Shoot, [switch]$Run, [string]$Level = 'test', [string]$LevelBin)
+param([switch]$Debug, [switch]$Auto, [switch]$Shoot, [switch]$Health, [switch]$Run, [string]$Level = 'test', [string]$LevelBin)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 
@@ -30,6 +31,7 @@ if ($Debug) { $defs += @('-D', 'DEBUG') }
 if ($Auto)  { $defs += @('-D', 'AUTOPILOT') }
 $ldefs = @()
 if ($Shoot) { $ldefs += @('-D', 'SHOOT') }   # the test level with its shooting settings
+if ($Health) { $ldefs += @('-D', 'HEALTH') }  # ... with hearts and ammunition
 
 & $ca65 -g @defs -I (Join-Path $root 'src') -o "$out\main.o"  (Join-Path $root 'src\main.s')
 if ($LASTEXITCODE) { exit 1 }
@@ -148,7 +150,7 @@ if (-not $Debug -and -not $Auto) {
     [IO.File]::WriteAllText("$gen\picview.js",
         "// Made by build.ps1: the title picture's viewer, put after the picture (src\picview.s)`nwindow.PICVIEW_B64 = '" +
         [Convert]::ToBase64String([IO.File]::ReadAllBytes("$out\picview.bin")) + "';`n", $utf8)
-    if ($Level -eq 'test' -and -not $LevelBin -and -not $Shoot) {
+    if ($Level -eq 'test' -and -not $LevelBin -and -not $Shoot -and -not $Health) {
         [IO.File]::WriteAllText("$gen\example.js",
             "// Made by build.ps1: the test level block (levels\test\level.s)`nwindow.EXAMPLE_LEVEL_B64 = '" + [Convert]::ToBase64String($lvl) + "';`n", $utf8)
     }

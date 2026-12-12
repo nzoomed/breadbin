@@ -100,6 +100,9 @@ try {
 $vm = Start-Game (New-GameAt 1 35 9 'saloon')
 try {
     Check 'the game starts' ((Get-Mem $vm $lbl['gstate'] 1)[0] -eq 0)
+    $h = Get-Mem $vm $lbl['hl_on'] 7
+    Check ("hearts and shots: 3 hearts, 12 shots, at most 30, 10 from a box ($(($h | % { '{0:x2}' -f $_ }) -join ' '))") (
+        $h[0] -eq 1 -and $h[1] -eq 3 -and $h[2] -eq 0x12 -and $h[3] -eq 0x30 -and $h[4] -eq 0x10 -and $h[5] -eq 3 -and $h[6] -eq 0x12)
     Hold $vm 0 20
     $r = Jump $vm
     Check "Main Street: a jump from the street lands on the saloon's awning (row $r)" ($r -eq 6)

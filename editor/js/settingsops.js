@@ -116,6 +116,9 @@ var SettingsOps = (function () {
     // ---- shooting (format version 7) --------------------------------------------
     // p.shooting: {on, speed (pixels a frame x 16), range (frames), count, colour,
     // art: 4 rows of 4 multicolour pixels, a byte each}; p.enemyTypes[i].hits
+    // Hearts and ammunition for a game that turns them on: 3 hearts, unlimited shots
+    function defaultHealth() { return { hearts: 3, ammo: 10, ammoMax: 0, ammoPickup: 10 }; }
+
     function defaultShooting() {
         return { on: false, speed: 64, range: 40, count: 2, colour: 7, art: [0x28, 0xaa, 0xaa, 0x28] };
     }
@@ -140,6 +143,6 @@ var SettingsOps = (function () {
         applyPreset: applyPreset, simulateJump: simulateJump, describe: describe, physicsWarnings: physicsWarnings,
         enemyCount: enemyCount, addEnemyType: addEnemyType, removeEnemyType: removeEnemyType,
         setCoinLeftover: setCoinLeftover, coinLeftoverTile: coinLeftoverTile,
-        defaultShooting: defaultShooting, describeShot: describeShot, shotPixel: shotPixel, setShotPixel: setShotPixel
+        defaultHealth: defaultHealth, defaultShooting: defaultShooting, describeShot: describeShot, shotPixel: shotPixel, setShotPixel: setShotPixel
     };
 })();

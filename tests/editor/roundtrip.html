@@ -821,7 +821,7 @@
     });
     attempt('blocks', function () {
         var bad = [], q = Project.open(Project.save(p));
-        if (!q.blocks || q.blocks.used !== 10 || q.blocks.items.join() !== '14,15,16' || q.blocks.powerShoot) bad.push('read: ' + JSON.stringify(q.blocks));
+        if (!q.blocks || q.blocks.used !== 10 || q.blocks.items.join() !== '14,15,16,14,16' || q.blocks.powerShoot) bad.push('read: ' + JSON.stringify(q.blocks));
         if (q.charAttr[5] !== (LF.ATTR_SOLID | LF.ATTR_BLOCK | LF.GIVE_COIN)) bad.push('the ? block character: ' + q.charAttr[5]);
         q.blocks = null;
         var b = LevelIO.exportLevel(q);
@@ -835,6 +835,11 @@
         var old = JSON.parse(Project.save(p));
         delete old.project.tileSets[0].blocks;             // (a tile set's part)
         if (Project.open(JSON.stringify(old)).blocks !== null) bad.push('a project from before blocks');
+        old = JSON.parse(Project.save(p));
+        old.project.tileSets[0].blocks.items = [14, 15, 16];   // (from before hearts)
+        delete old.project.health;
+        var o2 = Project.open(JSON.stringify(old));
+        if (o2.blocks.items.join() !== '14,15,16,14,14' || o2.health !== null) bad.push('a project from before hearts: ' + JSON.stringify([o2.blocks, o2.health]));
         log(!bad.length, 'blocks: the used tile and items read back, a level without blocks, checks, older projects', bad.join('; '));
     });
     attempt('blocks in the editor', function () {
@@ -848,7 +853,7 @@
             bad.push('tile words: ' + [12, 14, 8].map(function (t) { return MapOps.tileWords(q, t); }).join(', '));
         if (BlockOps.BEHAVIOURS.some(function (b) { return BlockOps.word(b[0]) !== b[2]; })) bad.push('words');
         var d = BlockOps.defaults(q);
-        if (d.used !== 2 || d.items.join() !== '14,15,16' || d.powerShoot) bad.push('defaults: ' + JSON.stringify(d));
+        if (d.used !== 2 || d.items.join() !== '14,15,16,0,0' || d.powerShoot) bad.push('defaults: ' + JSON.stringify(d));
         // problems
         var r = Project.open(Project.save(p)); r.blocks = null;
         if (!has(warns(r), /off in Settings/)) bad.push('blocks off with blocks on the map');
@@ -869,10 +874,39 @@
         Levels.duplicate(r);
         var other = r.levels[0].map;
         TileOps.deleteTile(r, 13, 0);
-        if (r.blocks.used !== 10 || r.blocks.items.join() !== '13,14,15') bad.push('delete a tile: ' + JSON.stringify(r.blocks));
+        if (r.blocks.used !== 10 || r.blocks.items.join() !== '13,14,15,13,15') bad.push('delete a tile: ' + JSON.stringify(r.blocks));
         if (other.rows[10][34] !== 0 || other.rows[11][15] !== 13 || r.map.rows[11][15] !== 13) bad.push('delete a tile: the other level');
         if (LevelIO.check(r).errors.length) bad.push('delete a tile: ' + LevelIO.check(r).errors.join(', '));
         log(!bad.length, 'blocks in the editor: behaviours, defaults, problems, deleting a tile', bad.join('; '));
+    });
+    attempt('hearts and ammunition', function () {
+        var bad = [], q = Project.open(Project.save(p));
+        function has(list, re) { return list.some(function (m) { return re.test(m); }); }
+        function warns(r) { return LevelIO.check(r).warnings.concat(MapOps.placementWarnings(r)); }
+        if (q.health !== null) bad.push('the test level has none: ' + JSON.stringify(q.health));
+        var b0 = LevelIO.exportLevel(q);
+        if (b0[LF.OFS_HEALTH] || b0[LF.OFS_HEALTH + 1]) bad.push('without hearts: no section');
+        q.health = { hearts: 2, ammo: 12, ammoMax: 30, ammoPickup: 7 };
+        var b = LevelIO.exportLevel(q), o = b[LF.OFS_HEALTH] + 256 * b[LF.OFS_HEALTH + 1];
+        if (b.length !== b0.length + LF.HL_SIZE || [].slice.call(b, o, o + 4).join() !== '2,18,48,7') bad.push('the section (BCD): ' + [].slice.call(b, o, o + 4).join());
+        var r = LevelIO.importLevel(b, 'Test level');
+        if (JSON.stringify(r.health) !== JSON.stringify(q.health)) bad.push('read back: ' + JSON.stringify(r.health));
+        var s = Project.open(Project.save(q));
+        if (JSON.stringify(s.health) !== JSON.stringify(q.health)) bad.push('saved: ' + JSON.stringify(s.health));
+        s.health.hearts = 4;
+        if (!LevelIO.check(s).errors.length) bad.push('4 hearts are not refused');
+        s.health.hearts = 3; s.health.ammo = 40;
+        if (!has(warns(s), /more shots/)) bad.push('more shots than at most');
+        // a heart and an ammunition pickup: the gem (cells 27-30) made into each
+        s = Project.open(Project.save(p));
+        [27, 28, 29, 30].forEach(function (c) { s.charAttr[c] = LF.ATTR_COIN | LF.GIVE_AMMO; });
+        if (MapOps.tileWords(s, 16) !== 'ammunition pickup' || BlockOps.word(LF.ATTR_COIN | LF.GIVE_HEART) !== 'heart') bad.push('words: ' + MapOps.tileWords(s, 16));
+        if (!has(warns(s), /hearts are off/)) bad.push('ammunition with hearts off');
+        s.health = SettingsOps.defaultHealth();
+        if (!has(warns(s), /shots are unlimited/)) bad.push('ammunition with unlimited shots');
+        s.health.ammoMax = 20;
+        if (has(warns(s), /hearts are off|unlimited/)) bad.push('with shots counted: ' + warns(s).join(' / '));
+        log(!bad.length, 'hearts and ammunition: the section reads back (BCD), saved, checks, pickups', bad.join('; '));
     });
     attempt('shooting', function () {
         var bad = [], sl = bytes(window.SHOOT_LEVEL_B64);

@@ -27,6 +27,10 @@ var Levels = (function () {
     var MAX_SETS = 99;
 
     function copy(v) { return JSON.parse(JSON.stringify(v)); }
+    // blocks settings from before hearts and ammunition: 3 item tiles, now 5
+    function fillItems(bk) {
+        if (bk && Array.isArray(bk.items)) while (bk.items.length < LF.BK_NITEMS) bk.items.push(bk.items[0]);
+    }
 
     // The tile set in use, out of the project (its parts, not copies)
     function takeSet(p) {
@@ -68,6 +72,7 @@ var Levels = (function () {
         p.tileSets.forEach(function (S, i) {
             if (!S.name) S.name = 'Tile set ' + (i + 1);
             if (S.chars && S.blocks === undefined) S.blocks = null;
+            fillItems(S.blocks);
         });
         var k = p.levels[p.level].tileSet;
         if (p.tileSets[k].chars) putSet(p, k);          // from a file: take the current level's set out
@@ -77,6 +82,8 @@ var Levels = (function () {
         while (p.sounds.length < ds.length) p.sounds.push(ds[p.sounds.length]);   // (... and before shooting)
         if (!p.shooting) p.shooting = SettingsOps.defaultShooting();
         if (p.blocks === undefined) p.blocks = null;         // (projects from before blocks)
+        fillItems(p.blocks);                                // (... and before hearts: 3 items)
+        if (p.health === undefined) p.health = null;        // (projects from before hearts)
         (p.enemyTypes || []).forEach(function (e) { if (!(e.hits >= 0)) e.hits = 1; });
         if (p.music === undefined) p.music = null;          // (projects from before music)
         if (p.picture === undefined) p.picture = null;      // (projects from before title pictures)

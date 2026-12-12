@@ -1,4 +1,4 @@
-// blockops.js - blocks and pickups (level format version 8): the cell
+// blockops.js - blocks and pickups (level format version 8; hearts and ammunition 9): the cell
 // behaviours that make them, their settings and their problems.
 //
 // A block is a tile of solid cells with the block bit: bumped from below it
@@ -8,8 +8,9 @@
 var BlockOps = (function () {
     'use strict';
 
-    var ITEMS = ['extra life', 'power-up', '1000-point bonus'];
-    var GIVES = [LF.GIVE_LIFE, LF.GIVE_POWER, LF.GIVE_BONUS];
+    var ITEMS = ['extra life', 'power-up', '1000-point bonus', 'heart', 'ammunition'];
+    var GIVES = [LF.GIVE_LIFE, LF.GIVE_POWER, LF.GIVE_BONUS, LF.GIVE_HEART, LF.GIVE_AMMO];
+    var N = ITEMS.length;
     var BLOCK = LF.ATTR_SOLID | LF.ATTR_BLOCK;
 
     // Every cell behaviour, as the Tiles view offers them: [value, name, short word]
@@ -21,10 +22,14 @@ var BlockOps = (function () {
         [LF.ATTR_COIN | LF.GIVE_LIFE, 'Pickup: extra life', 'extra life'],
         [LF.ATTR_COIN | LF.GIVE_POWER, 'Pickup: power-up', 'power-up'],
         [LF.ATTR_COIN | LF.GIVE_BONUS, 'Pickup: 1000 points', '1000 points'],
+        [LF.ATTR_COIN | LF.GIVE_HEART, 'Pickup: a heart', 'heart'],
+        [LF.ATTR_COIN | LF.GIVE_AMMO, 'Pickup: ammunition', 'ammunition'],
         [BLOCK | LF.GIVE_COIN, 'Block: gives a coin (bump it from below)', 'block (a coin)'],
         [BLOCK | LF.GIVE_LIFE, 'Block: gives an extra life', 'block (extra life)'],
         [BLOCK | LF.GIVE_POWER, 'Block: gives the power-up', 'block (power-up)'],
         [BLOCK | LF.GIVE_BONUS, 'Block: gives 1000 points', 'block (1000 points)'],
+        [BLOCK | LF.GIVE_HEART, 'Block: gives a heart', 'block (heart)'],
+        [BLOCK | LF.GIVE_AMMO, 'Block: gives ammunition', 'block (ammunition)'],
         [LF.ATTR_GOAL, 'Goal (touching it finishes the level)', 'goal']
     ];
 
@@ -33,19 +38,23 @@ var BlockOps = (function () {
         return 'behaviour ' + a;
     }
 
+    function word2(a) {
+        for (var i = 0; i < BEHAVIOURS.length; i++) if (BEHAVIOURS[i][0] === a) return BEHAVIOURS[i][1];
+        return 'behaviour ' + a;
+    }
     function isBlock(a) { return (a & BLOCK) === BLOCK; }
     function isPickup(a) { return (a & LF.ATTR_COIN) !== 0 && (a & LF.ATTR_GIVES) !== 0; }
-    // the item (1-3) a block or pickup cell gives; 0 none (a coin)
+    // the item (1-5) a block or pickup cell gives; 0 none (a coin)
     function itemOf(a) { return (a & LF.ATTR_GIVES) >> 5; }
 
     function attrs(p, t) { return p.tiles[t] ? p.tiles[t].chars.map(function (c) { return p.charAttr[c]; }) : []; }
-    // the item (1-3) a tile gives if it is a block, 0 a coin; -1 not a block
+    // the item (1-5) a tile gives if it is a block, 0 a coin; -1 not a block
     function blockItem(p, t) {
         var a = attrs(p, t);
         for (var k = 0; k < a.length; k++) if (isBlock(a[k])) return itemOf(a[k]);
         return -1;
     }
-    // a tile of four pickup cells of item i (1-3)
+    // a tile of four pickup cells of item i (1-5)
     function isItemTile(p, t, i) {
         var a = attrs(p, t);
         return a.length === 4 && a.every(function (v) { return v === (LF.ATTR_COIN | GIVES[i - 1]); });
@@ -57,12 +66,17 @@ var BlockOps = (function () {
     // Settings for a game that starts using blocks: the first tile of solid
     // cells (not blocks) as the used block, the first tile of each pickup as its item.
     function defaults(p) {
-        var used = 0, items = [0, 0, 0], k;
+        var used = 0, items = [0, 0, 0, 0, 0], k;
         for (k = p.tiles.length - 1; k >= 0; k--)
             if (attrs(p, k).every(function (a) { return a === LF.ATTR_SOLID; })) used = k;
-        for (var i = 1; i <= 3; i++)
+        for (var i = 1; i <= N; i++)
             for (k = p.tiles.length - 1; k >= 0; k--) if (isItemTile(p, k, i)) items[i - 1] = k;
         return { used: used, items: items, powerShoot: false };
+    }
+
+    // is there a pickup cell of item i?
+    function anyPickup(p, i) {
+        return p.tiles.some(function (tl, t) { return attrs(p, t).some(function (a) { return isPickup(a) && !isBlock(a) && itemOf(a) === i; }); });
     }
 
     // Problems of the settings (all levels share them), for LevelIO.check
@@ -71,15 +85,21 @@ var BlockOps = (function () {
         if (!bk) return;
         if (blockItem(p, bk.used) >= 0)
             warn('The used-block tile (tile ' + bk.used + ') is itself a block: the player could bump it again and again. Give it Solid cells (Tiles).');
-        var gives = [false, false, false, false];
+        var gives = [];
         for (t = 0; t < p.tiles.length; t++) {
             var b = blockItem(p, t);
             if (b > 0) gives[b] = true;
         }
-        for (i = 1; i <= 3; i++)
+        for (i = 1; i <= N; i++)
             if (gives[i] && !isItemTile(p, bk.items[i - 1], i))
                 warn('A block gives the ' + ITEMS[i - 1] + ', but its tile (tile ' + bk.items[i - 1] + ', Settings) isn\'t made of "' +
-                    BEHAVIOURS[3 + i][1] + '" cells, so the player can\'t take it as one.');
+                    word2(LF.ATTR_COIN | GIVES[i - 1]) + '" cells, so the player can\'t take it as one.');
+        var hl = p.health;
+        if (gives[4] || gives[5] || anyPickup(p, 4) || anyPickup(p, 5)) {
+            if (!hl) warn('A block or pickup gives a heart or ammunition, but hearts are off (Settings, Hearts and ammunition): it gives nothing.');
+            else if ((gives[5] || anyPickup(p, 5)) && !hl.ammoMax)
+                warn('A block or pickup gives ammunition, but shots are unlimited (Shots at most 0): it gives nothing.');
+        }
         if (bk.powerShoot) {
             var power = false;
             for (t = 0; t < p.tiles.length; t++)

@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; levels/test/level.s - the hand-made test level as a level block (format 5)
+; levels/test/level.s - the hand-made test level as a level block (format 9)
 ;
 ; Until the editor exists this file is how a level is written by hand.
 ; Build: assembled and linked on its own (levels/level.cfg) into
@@ -50,6 +50,11 @@ start:
         .word 0                 ; no shooting
 .endif
         .word blocks - start    ; blocks and pickups
+.ifdef HEALTH
+        .word health - start    ; hearts and ammunition (build.ps1 -Health)
+.else
+        .word 0                 ; no hearts: a hit costs a life; shots are unlimited
+.endif
         .assert * - start = LF_HEADER_SIZE, error, "header size does not match the format"
 
 ; --- player physics (velocities in 1/256 pixel per frame) -----------------
@@ -587,9 +592,17 @@ shots:
 ; --- blocks and pickups: a bumped block turns into tile 10 (used); its item: tile 14 (heart: a life), 15 (star: the power-up) or 16 (diamond: 1000 points)
 blocks:
         .byte 10                ; the used-block tile
-        .byte 14, 15, 16           ; item tiles: extra life, power-up, bonus
+        .byte 14, 15, 16, 14, 16   ; item tiles: extra life, power-up, bonus, heart, ammunition
         .byte 0                 ; flags
         .assert * - blocks = BK_SIZE, error, "blocks section size"
+
+.ifdef HEALTH
+; --- hearts and ammunition (build.ps1 -Health): 3 hearts, 5 shots to start
+; with, at most 12, 4 from a pickup (BCD)
+health:
+        .byte 3, $05, $12, $04
+        .assert * - health = HL_SIZE, error, "hearts section size"
+.endif
 
 ; --- the map, packed by columns (build.ps1 makes it from map.s)
 level_map:

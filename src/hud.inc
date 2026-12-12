@@ -5,6 +5,9 @@
 ; (game sprites use them above that line).
 ; 21 glyph slots (3 per sprite, 8x8 each):
 ;   0 heart  1 lives  4 coin icon  5-6 coins  15-20 score
+; With hearts (hearts.inc), one group in each sprite, each in its own colour:
+;   0-2 hearts  3 a little man  4 lives  6 bullet  7-8 shots (unlimited: none)
+;   9 coin icon  10-11 coins (that sprite 8 pixels further right)  15-20 score
 ; ---------------------------------------------------------------------------
 
 HUD_SLOT_LIVES  = 1
@@ -16,12 +19,22 @@ HUD_SLOT_SCORE  = 15
 hud_cols:   .res 7              ; each sprite's colour (read by hud_irq)
 .popseg
 
+.pushseg
+.segment "HUDCODE"            ; (copied to $9450 at the start: main.s, boot)
 ; (the sprite registers are set each frame by hud_irq in mux.inc)
 ; The normal status bar: lives, coins, score.
 hud_init:
+        ldy #6                  ; the colours: without hearts or with them
+        lda #HUD_X + 72         ; (and the coins' place)
+        ldx hl_on
+        beq :+
+        ldy #13
+        lda #HUD_X + 80
+:       sta hud_x + 3
         ldx #6
-:       lda hud_colour,x
+:       lda hud_colour,y
         sta hud_cols,x
+        dey
         dex
         bpl :-
         ldx #TITLE_LEN - 1      ; empty slots
@@ -31,11 +44,23 @@ hud_init:
         ldx msg_i
         dex
         bpl :-
+        lda hl_on
+        bne @hl
         ldx #0
         lda #GLYPH_HEART
         jsr draw_glyph
         ldx #4
-        lda #GLYPH_COIN
+        bne @coin              ; (always)
+@hl:    ldx #3
+        lda #GLYPH_MAN
+        jsr draw_glyph
+        lda hl_amax
+        beq :+
+        ldx #6
+        lda #GLYPH_BULLET
+        jsr draw_glyph
+:       ldx #9
+@coin:  lda #GLYPH_COIN
         jsr draw_glyph
         lda #1
         sta hud_dirty
@@ -69,6 +94,8 @@ hud_message:
         bne @ch
         rts
 
+.popseg
+
 hud_update:
         lda gstate              ; a message is showing: the numbers wait
         beq :+
@@ -76,10 +103,33 @@ hud_update:
 :       lda #0
         sta hud_dirty
         ldx #HUD_SLOT_LIVES
+        ldy #HUD_SLOT_COINS
+        lda hl_on
+        beq @lives
+        ldx #0                  ; the hearts: full, lost, or none
+@heart: lda #GLYPH_SPACE
+        cpx hl_hearts
+        bcs :+
+        lda #GLYPH_HEART0
+        cpx hearts
+        bcs :+
+        lda #GLYPH_HEART
+:       jsr draw_glyph          ; (keeps X)
+        inx
+        cpx #HL_MAX_HEARTS
+        bne @heart
+        lda hl_amax             ; the shots
+        beq :+
+        ldx #7
+        lda ammo
+        jsr draw_bcd
+:       ldx #4
+        ldy #10
+@lives: sty msg_i
         lda lives
         and #$0f
         jsr draw_glyph
-        ldx #HUD_SLOT_COINS
+        ldx msg_i
         lda coins
         jsr draw_bcd
         ldx #HUD_SLOT_SCORE
@@ -137,6 +187,7 @@ draw_glyph:
 
 hud_x:      .byte HUD_X, HUD_X + 24, HUD_X + 48, HUD_X + 72, HUD_X + 96, HUD_X + 120, HUD_X + 144
 hud_colour: .byte 10, 7, 7, 1, 1, 1, 1      ; light red, yellow, yellow, white...
+            .byte 10, 1, 15, 7, 1, 1, 1     ; with hearts: light red, white, light grey, yellow, white...
 
 slot_lo:
 .repeat 21, k

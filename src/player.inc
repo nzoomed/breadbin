@@ -26,7 +26,7 @@ player_init:
         sta coyote
         sta facing
         sta pw_on               ; the power-up is lost with a life (blocks.inc)
-        rts
+        jmp hearts_fill         ; every heart, the shots to start with (hearts.inc)
 
 ; ---------------------------------------------------------------------------
 player_update:

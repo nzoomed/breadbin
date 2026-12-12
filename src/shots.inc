@@ -177,7 +177,9 @@ sh_new:
         inx
         bne @find
 @none:  rts
-@slot:  lda #1
+@slot:  jsr ammo_take         ; a shot to spare (hearts.inc)?
+        bcs @none
+        lda #1
         sta sh_st,x
         lda #0
         sta sh_xf,x
