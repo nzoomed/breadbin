@@ -61,10 +61,18 @@ when they are missing. Rebuild after changing the engine so the editor uses the 
 
 ## Levels
 
-A game is a list of levels played in order. They share everything (tiles, sprites, colours,
-settings); each has its own name, map, enemies and player start. In the **Levels** panel: pick a level
+A game is a list of levels played in order. They share the sprites, the sprite colours and the
+settings; each has its own name, map, enemies and player start. In the **Levels** panel: pick a level
 to edit it, **Add** one with an empty map, **Duplicate** it, **Delete** it, and move it earlier or later
 (the arrows). Undo covers all of these.
+
+Each level uses a **tile set**: the characters, tiles, animations, blocks and pickups, and the colours
+they are drawn in (background, border, shared colours 1 and 2). A new game has one, and new levels use
+the set of the level they were made from. **Own copy** gives the level being edited a copy of its set,
+to change without changing the other levels (a town, then a canyon, then a mine); the **Tile set** list
+puts a level back on another set (if its map uses no tile that set lacks), and **Set name** names it.
+A set no level uses any more is dropped. A set of its own costs a level nothing: every level file holds
+the whole of its set anyway, so each level has the full room after the engine for its own tiles.
 
 A level is finished when the player touches a tile with the **Goal** behaviour (the example's flag, at
 the right end of its map). Problems warns about a level with no goal on its map. The game:
@@ -233,7 +241,7 @@ The editor warns when a tune takes more than 15 lines on average or 30 in its sl
 | `editor/js/music.js` | music: reading a .sid, the checks, the bytes in a level block, the cost report |
 | `editor/js/picture.js` | the title picture: Koala files, converting a picture, drawing it |
 | `editor/js/cpu6502.js` | a 6502 emulator, to run a tune and measure it |
-| `editor/js/levels.js` | games of several levels: switching, adding, moving, the checks of every level |
+| `editor/js/levels.js` | games of several levels: switching, adding, moving, the checks of every level; tile sets |
 | `editor/js/render.js` | drawing characters, tiles, the map and sprites in C64 colours |
 | `editor/js/palette.js` | the 16 C64 colours (Colodore palette) |
 | `editor/js/mapops.js` | map changes: paint, fill, rectangle, resizing, enemies, player start, placement warnings |

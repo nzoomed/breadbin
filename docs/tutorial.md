@@ -156,8 +156,10 @@ Open **Settings**.
 ## 9. More levels
 
 In the **Levels** panel on the left, **Add** makes a new level after the current one and
-**Duplicate** copies it. All levels share the tiles, sprites and settings; each has its own map,
-enemies and start. Every level needs a goal. Finishing the last level shows WELL DONE - THE END!
+**Duplicate** copies it. Each has its own map, enemies and start; all levels share the sprites
+and settings. They share the tiles too, until you press **Own copy** under **Tile set**: then the
+level being edited has a tile set of its own, with its own tiles and colours (a desert, then a
+cave). Every level needs a goal. Finishing the last level shows WELL DONE - THE END!
 
 With more than one level, Play gives VICE a disk with all of them, so reaching the goal loads the
 next level.

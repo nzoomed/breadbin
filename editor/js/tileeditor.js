@@ -70,10 +70,14 @@ var TileEditor = (function () {
         }
     }
 
+    // where a tile's uses are counted
+    function where() {
+        return p.levels && Levels.setUsers(p, p.tileSet || 0).length > 1 ? 'on the maps of the levels with this tile set' : 'on the map';
+    }
     function deleteTile() {
         if (p.tiles.length <= 1) { E.status('A level needs at least one tile.', 'error'); return; }
         var uses = TileOps.tileUses(p, tile), repl = tile === 0 ? 1 : 0;
-        if (uses && !confirm('Tile ' + tile + ' is used ' + uses + ' times on the map. Delete it and put tile ' + repl +
+        if (uses && !confirm('Tile ' + tile + ' is used ' + uses + ' times ' + where() + '. Delete it and put tile ' + repl +
             ' there instead?')) return;
         var t = tile;
         act('Delete tile', function () {
@@ -233,7 +237,7 @@ var TileEditor = (function () {
             box.appendChild(b);
         });
         $('tl-chars').textContent = p.tiles.length + ' tiles, ' + p.chars.length + ' of 256 characters. ' +
-            'Tile ' + tile + ' is used ' + TileOps.tileUses(p, tile) + ' times on the map.';
+            'Tile ' + tile + ' is used ' + TileOps.tileUses(p, tile) + ' times ' + where() + '.';
         $('tl-del').disabled = p.tiles.length <= 1;
         $('tile-title').textContent = 'Tile ' + tile;
     }

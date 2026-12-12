@@ -1,10 +1,10 @@
 // project.js - saving and opening project files (.c64proj, JSON).
-// Version 2 holds a game of several levels (levels.js); version 1 files (one
-// level) still open.
+// Version 3 holds tile sets, version 2 a game of several levels (levels.js);
+// files of versions 1 and 2 still open.
 var Project = (function () {
     'use strict';
     var KIND = 'c64-engine project';
-    var VERSION = 2;
+    var VERSION = 3;
 
     // JSON with arrays of numbers kept on one line (a map row per line),
     // so project files stay readable and diff well.

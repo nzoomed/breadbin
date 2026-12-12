@@ -31,7 +31,8 @@ it: change the sources instead, or keep your edited copy under another name.
 
 | File | What it holds |
 |---|---|
-| `art.js` | the colours, every tile and sprite (drawn as text), enemy types, shooting, sounds |
+| `art.js` | the sprites (drawn as text) and their colours, enemy types, shooting, sounds: shared by every level |
+| `town.js` | the Town tile set: its tiles (drawn as text), their colours, and the symbols for its maps |
 | `level1.js` | Main Street's map, drawn as text, with its enemies and the player's start |
 | `make.js`, `make.html`, `make.ps1` | turn the sources into the project and the game, with the editor's own code (in Microsoft Edge, without a window) |
 

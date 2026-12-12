@@ -3,8 +3,11 @@
 //
 // A project is plain data, saved as JSON:
 //   name (the game's), title (21 characters for the title screen),
-//   levels: [{name, map, objects, start}, ...], level (which one is edited:
+//   levels: [{name, map, objects, start, song, tileSet}, ...], level (which one is edited:
 //     its map, objects and start are those below; see levels.js),
+//   tileSets: [{name, chars, charAttr, tiles, anims, blocks, coin, colours}, ...], tileSet (the one
+//     the edited level uses: its parts are those below, and its colours border, background,
+//     mc1 and mc2; see levels.js),
 //   colours {border, background, mc1, mc2, spriteMc1, spriteMc2, player},
 //   start {x, y}, coin {char, colour},
 //   chars: [hex string of 8 bytes, ...]       the character set

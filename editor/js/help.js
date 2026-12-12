@@ -27,7 +27,9 @@ var Help = (function () {
 
         '<h2>Levels</h2>',
         '<p>A game is a list of levels, played in order (the <b>Levels</b> panel on the left: pick one to edit it, add, duplicate,',
-        'delete, move). They share the tiles, sprites, colours and settings; each has its own map, enemies and start.',
+        'delete, move). Each has its own map, enemies and start, and they share the sprites and settings. Each uses a',
+        '<b>tile set</b> (the tiles, their animations, the background, border and shared colours): levels share one until',
+        '<b>Own copy</b> gives the level being edited a set of its own, to change without changing the others.',
         'A level is finished when the player touches a tile with the <b>Goal</b> behaviour (the example’s flag). The game shows',
         'a title screen (PRESS FIRE), LEVEL COMPLETE! between levels, and GAME OVER or THE END before going back to the title.',
         'It loads each next level from its disk, so share a game of several levels as a disk (<b>Export disk</b>) or a',

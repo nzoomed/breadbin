@@ -156,6 +156,9 @@ engine's set-up code under the ROMs (as phase 9 did), or loading the music and t
 elsewhere, gives every level more tiles, enemies and characters. F14 (a modular engine) is the
 other way to the same goal.
 
+Already done: each level can have a tile set of its own (the editor's **Own copy**), so a game
+of several levels no longer has to fit all its tiles into one level's room.
+
 ### F12. Two-sprite player (M)
 
 A hires outline sprite over the multicolour one (the trick noted in

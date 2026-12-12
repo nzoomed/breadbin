@@ -396,6 +396,60 @@
         log(!bad.length, 'levels: add, duplicate, switch, save, number, move, delete', bad.join('; ') || '$' + at.toString(16));
     });
 
+    // Tile sets: a level with a set of its own changes no other level's
+    attempt('tile sets', function () {
+        var q = Project.open(Project.save(p)), bad = [];
+        function want(ok, what) { if (!ok) bad.push(what); }
+        function ex(r) { return Levels.exportAll(r).map(function (b) { return Array.prototype.join.call(b); }); }
+        Levels.duplicate(q);
+        var before = ex(q);
+        want(q.tileSets.length === 1 && q.levels[0].tileSet === 0 && q.levels[1].tileSet === 0, 'one set, shared');
+        var name = Levels.ownTileSet(q);
+        want(q.tileSets.length === 2 && q.tileSet === 1 && q.levels[1].tileSet === 1 && name === 'Level 1 copy tiles', 'own copy ' + name);
+        want(ex(q).join('|') === before.join('|'), 'a copy exports as before');
+        // change level 2's set: a character, a tile's colour, the background; delete a tile
+        q.chars[1] = 'ff00ff00ff00ff00';
+        q.tiles[2].colours[0] = 10;
+        q.colours.background = 2;
+        var t0 = JSON.stringify(q.levels[0].map);
+        TileOps.deleteTile(q, q.tiles.length - 1, 0);
+        var after = ex(q);
+        want(after[0] === before[0], 'level 1 is unchanged');
+        want(after[1] !== before[1] && Levels.exportAll(q)[1][LF.BG] === 2 && Levels.exportAll(q)[0][LF.BG] !== 2, 'level 2 has its own');
+        want(JSON.stringify(q.levels[0].map) === t0, 'deleting a tile leaves the other set\'s maps alone');
+        want(TileOps.tileUses(q, 0) > 0, 'uses counted');
+        // switching levels switches sets; saved and opened, the same
+        Levels.select(q, 0);
+        want(q.tileSet === 0 && q.colours.background !== 2 && q.tiles.length === q.tileSets[1].tiles.length + 1, 'select swaps the set');
+        var f = JSON.parse(Project.save(q));
+        want(f.version === 3 && f.project.tileSets.length === 2 && f.project.tileSets[1].chars && !f.project.chars && !f.project.tiles &&
+            f.project.colours.background === undefined && f.project.tileSets[1].colours.background === 2, 'the file holds both sets');
+        var r = Project.open(Project.save(q));
+        want(ex(r).join('|') === after.join('|'), 'saved and opened, the same levels');
+        // a level can use another set; a set no level uses goes
+        Levels.select(r, 1);
+        var gone = Levels.useTileSet(r, 0);
+        want(gone.length === 1 && r.tileSets.length === 1 && r.levels[1].tileSet === 0 && ex(r)[1] !== after[1], 'back to the shared set: ' + gone);
+        // refused when the map uses more tiles than the set has
+        var s = Project.open(Project.save(q));            // (level 1, with set 1 of its own)
+        while (s.tiles.length > 2) TileOps.deleteTile(s, s.tiles.length - 1, 0);
+        Levels.select(s, 1);
+        var refused = false;
+        try { Levels.useTileSet(s, 0); } catch (e) { refused = /has only 2 tiles/.test(e.message); }
+        want(refused && s.levels[1].tileSet === 1, 'too few tiles: refused');
+        // deleting the only level of a set drops the set
+        Levels.select(s, 0); Levels.remove(s);
+        want(s.levels.length === 1 && s.tileSets.length === 1 && s.levels[0].tileSet === 0 && s.tileSet === 0, 'delete a level: its set goes');
+        // a project file from before tile sets (version 2) opens with one set
+        var old = JSON.parse(Project.save(p)), S = old.project.tileSets[0];
+        ['chars', 'charAttr', 'tiles', 'anims', 'blocks', 'coin'].forEach(function (k) { old.project[k] = S[k]; });
+        Object.keys(S.colours).forEach(function (k) { old.project.colours[k] = S.colours[k]; });
+        delete old.project.tileSets; delete old.project.levels[0].tileSet; old.version = 2;
+        var o = Project.open(JSON.stringify(old));
+        want(o.tileSets.length === 1 && o.tileSet === 0 && same(LevelIO.exportLevel(o), LevelIO.exportLevel(p)) === '', 'a version 2 file');
+        log(!bad.length, 'tile sets: own copy, changes stay in it, switch, save, use another, refuse, delete, version 2 files', bad.join('; '));
+    });
+
     // Sound effects: every preset is valid and makes a sound; a change reads back
     attempt('sounds', function () {
         var q = Project.open(Project.save(p)), bad = [];
@@ -779,7 +833,7 @@
         r.blocks.items[1] = 300;
         if (!LevelIO.check(r).errors.length) bad.push('an item tile that does not exist is not refused');
         var old = JSON.parse(Project.save(p));
-        delete old.project.blocks;
+        delete old.project.tileSets[0].blocks;             // (a tile set's part)
         if (Project.open(JSON.stringify(old)).blocks !== null) bad.push('a project from before blocks');
         log(!bad.length, 'blocks: the used tile and items read back, a level without blocks, checks, older projects', bad.join('; '));
     });

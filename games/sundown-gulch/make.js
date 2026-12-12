@@ -3,8 +3,10 @@
 // it in a browser and make.ps1 saves what it makes.
 //
 // What the sources hold (see art.js):
-//   SG.colours        the game's colours (shared by every level)
-//   SG.tiles          tiles drawn as 16 rows of 8 double-wide pixels:
+//   SG.colours        the sprite colours (shared by every level)
+//   SG.tileSets       the tile sets: each with its name, colours (border, background,
+//                     shared colours 1 and 2), symbols for the maps, blocks, and
+//                     tiles drawn as 16 rows of 8 double-wide pixels:
 //                       .  background   b  shared colour 1   k  shared colour 2
 //                       Y  the tile's own colour (colour RAM)
 //                     The characters are made from them: the same 8 x 8 picture
@@ -12,8 +14,9 @@
 //   SG.player, SG.enemies, SG.squash   sprites drawn as 21 rows of 12 pixels:
 //                       .  transparent   K  sprite colour 1   R  own colour
 //                       S  sprite colour 2
-//   SG.levels         each level's map as text, one symbol per tile (SG.symbols),
-//                     with the enemies and the player's start drawn in it too
+//   SG.levels         each level's tile set (by name), and its map as text, one symbol
+//                     per tile (its set's symbols), with the enemies and the player's
+//                     start drawn in it too
 var SG = window.SG || (window.SG = {});
 
 SG.make = function () {
@@ -56,51 +59,66 @@ SG.make = function () {
         return out;
     }
 
-    var chars = [], attrs = [], seen = {}, tiles = [], tileIndex = {}, anims = [];
-    function addChar(bytes, attr, own) {
-        var key = hex(bytes) + '/' + attr;
-        if (!own && key in seen) return seen[key];
-        chars.push(hex(bytes)); attrs.push(attr);
-        if (!own) seen[key] = chars.length - 1;
-        return chars.length - 1;
+    // A tile set (see art.js): its characters, tiles, animations and blocks, as the editor keeps them
+    function makeSet(def) {
+        var chars = [], attrs = [], seen = {}, tiles = [], tileIndex = {}, anims = [];
+        function addChar(bytes, attr, own) {
+            var key = hex(bytes) + '/' + attr;
+            if (!own && key in seen) return seen[key];
+            chars.push(hex(bytes)); attrs.push(attr);
+            if (!own) seen[key] = chars.length - 1;
+            return chars.length - 1;
+        }
+        // the empty background first: character 0, left behind by a taken coin
+        addChar([0, 0, 0, 0, 0, 0, 0, 0], 0);
+        // animated tiles first, so each one's characters are in a row of their own
+        var order = def.tiles.filter(function (t) { return t.frames; }).concat(def.tiles.filter(function (t) { return !t.frames; }));
+        order.forEach(function (t) {
+            var what = def.name + ', tile "' + t.name + '"';
+            var a = Array.isArray(t.attr) ? t.attr : [t.attr, t.attr, t.attr, t.attr];
+            var cols = Array.isArray(t.colour) ? t.colour : [t.colour, t.colour, t.colour, t.colour];
+            var rows = t.frames ? t.frames[0] : t.rows;
+            var tile = { chars: [], colours: [] };
+            for (var k = 0; k < 4; k++) {
+                if (!(cols[k] >= 0 && cols[k] <= 7)) throw new Error(what + ': colour ' + cols[k] + ' (a multicolour tile has colours 0-7)');
+                tile.chars.push(addChar(quarter(rows, k, what), attrOf(a[k] || ''), !!t.frames));
+                tile.colours.push(8 + cols[k]);
+            }
+            if (t.frames) {
+                anims.push({
+                    firstChar: tile.chars[0], numChars: 4, delay: t.delay || 6,
+                    frames: t.frames.map(function (f, i) {
+                        var b = [];
+                        for (var k = 0; k < 4; k++) b = b.concat(quarter(f, k, what + ', frame ' + (i + 1)));
+                        return hex(b);
+                    })
+                });
+            }
+            if (t.name in tileIndex) throw new Error(def.name + ': two tiles are called "' + t.name + '"');
+            tileIndex[t.name] = def.tiles.indexOf(t);
+            tiles[def.tiles.indexOf(t)] = tile;
+        });
+        if (chars.length > 256) throw new Error(def.name + ': ' + chars.length + ' characters, at most 256');
+        var charAttr = attrs.slice();
+        while (charAttr.length < 256) charAttr.push(0);
+        function tileNamed(n) {
+            if (!(n in tileIndex)) throw new Error(def.name + ': no tile called "' + n + '"');
+            return tileIndex[n];
+        }
+        notes.push('Tile set ' + def.name + ': ' + chars.length + ' characters, ' + tiles.length + ' tiles, ' + anims.length + ' animation(s)');
+        return {
+            stored: {
+                name: def.name, chars: chars, charAttr: charAttr, tiles: tiles, anims: anims,
+                blocks: def.blocks ? { used: tileNamed(def.blocks.used), items: def.blocks.items.map(tileNamed), powerShoot: !!def.blocks.powerShoot } : null,
+                coin: { char: 0, colour: 8 },
+                colours: JSON.parse(JSON.stringify(def.colours))
+            },
+            tileNamed: tileNamed, symbols: def.symbols
+        };
     }
-    // the empty sky first: character 0, left behind by a taken coin
-    addChar([0, 0, 0, 0, 0, 0, 0, 0], 0);
-    // animated tiles first, so each one's characters are in a row of their own
-    var order = SG.tiles.filter(function (t) { return t.frames; }).concat(SG.tiles.filter(function (t) { return !t.frames; }));
-    order.forEach(function (t) {
-        var what = 'Tile "' + t.name + '"';
-        var a = Array.isArray(t.attr) ? t.attr : [t.attr, t.attr, t.attr, t.attr];
-        var cols = Array.isArray(t.colour) ? t.colour : [t.colour, t.colour, t.colour, t.colour];
-        var rows = t.frames ? t.frames[0] : t.rows;
-        var tile = { chars: [], colours: [] };
-        for (var k = 0; k < 4; k++) {
-            if (!(cols[k] >= 0 && cols[k] <= 7)) throw new Error(what + ': colour ' + cols[k] + ' (a multicolour tile has colours 0-7)');
-            tile.chars.push(addChar(quarter(rows, k, what), attrOf(a[k] || ''), !!t.frames));
-            tile.colours.push(8 + cols[k]);
-        }
-        if (t.frames) {
-            anims.push({
-                firstChar: tile.chars[0], numChars: 4, delay: t.delay || 6,
-                frames: t.frames.map(function (f, i) {
-                    var b = [];
-                    for (var k = 0; k < 4; k++) b = b.concat(quarter(f, k, what + ', frame ' + (i + 1)));
-                    return hex(b);
-                })
-            });
-        }
-        if (t.name in tileIndex) throw new Error('Two tiles are called "' + t.name + '"');
-        tileIndex[t.name] = SG.tiles.indexOf(t);
-        tiles[SG.tiles.indexOf(t)] = tile;
-    });
-    if (chars.length > 256) throw new Error(chars.length + ' characters: at most 256');
-    var charAttr = attrs.slice();
-    while (charAttr.length < 256) charAttr.push(0);
+    var sets = SG.tileSets.map(makeSet), setIndex = {};
+    SG.tileSets.forEach(function (d, i) { setIndex[d.name] = i; });
 
-    function tileNamed(n) {
-        if (!(n in tileIndex)) throw new Error('No tile called "' + n + '"');
-        return tileIndex[n];
-    }
 
     // ---- sprites ------------------------------------------------------------------
     var SPIX = { '.': 0, 'K': 1, 'R': 2, 'S': 3 };
@@ -126,6 +144,8 @@ SG.make = function () {
     var ENEMY = {};
     SG.enemies.forEach(function (e, i) { ENEMY[e.symbol] = i; });
     function level(L) {
+        if (!(L.tileSet in setIndex)) throw new Error(L.name + ': no tile set called "' + L.tileSet + '"');
+        var set = sets[setIndex[L.tileSet]];
         var text = L.map.replace(/^\n+|\s+$/g, '').split('\n').map(function (r) { return r.replace(/\s+$/, ''); });
         var w = Math.max.apply(null, text.map(function (r) { return r.length; })), h = text.length;
         if (h < 12 || h > 25) throw new Error(L.name + ': the map is ' + h + ' rows high (12-25)');
@@ -141,28 +161,27 @@ SG.make = function () {
                     objects.push({ type: ENEMY[c], x: x, y: y }); c = null;
                 }
                 // under an enemy or the start: the tile on its left (or L.under)
-                if (c === null) { row.push(x ? row[x - 1] : tileNamed(L.under || 'sky')); continue; }
-                if (!(c in SG.symbols)) throw new Error(L.name + ', row ' + (y + 1) + ', column ' + (x + 1) + ': "' + c + '" is not a tile symbol');
-                row.push(tileNamed(SG.symbols[c]));
+                if (c === null) { row.push(x ? row[x - 1] : set.tileNamed(L.under || 'sky')); continue; }
+                if (!(c in set.symbols)) throw new Error(L.name + ', row ' + (y + 1) + ', column ' + (x + 1) + ': "' + c + '" is not a tile symbol of ' + L.tileSet);
+                row.push(set.tileNamed(set.symbols[c]));
             }
             rows.push(row);
         });
         if (!start) throw new Error(L.name + ': no player start (@)');
-        notes.push(L.name + ': ' + w + ' x ' + h + ' tiles, ' + objects.length + ' enemies');
-        return { name: L.name, map: { width: w, height: h, rows: rows }, objects: objects, start: start, song: L.song || 0 };
+        notes.push(L.name + ' (' + L.tileSet + '): ' + w + ' x ' + h + ' tiles, ' + objects.length + ' enemies');
+        return { name: L.name, map: { width: w, height: h, rows: rows }, objects: objects, start: start, song: L.song || 0,
+                 tileSet: setIndex[L.tileSet] };
     }
 
     // ---- the project -------------------------------------------------------------------
-    // Start from the editor's example (so every setting has a value), then replace it all.
+    // Start from the editor's example (so every setting has a value), then replace it all:
+    // made in the shape of a project file (every level and tile set in its list).
     var p = LevelIO.importLevel(Uint8Array.from(atob(window.EXAMPLE_LEVEL_B64), function (c) { return c.charCodeAt(0); }), SG.name);
     p.name = SG.name;
     p.title = LF.titleText(SG.name);
     p.colours = JSON.parse(JSON.stringify(SG.colours));
-    p.coin = { char: 0, colour: 8 };
-    p.chars = chars;
-    p.charAttr = charAttr;
-    p.tiles = tiles;
-    p.anims = anims;
+    ['chars', 'charAttr', 'tiles', 'anims', 'blocks', 'coin'].forEach(function (k) { delete p[k]; });
+    p.tileSets = sets.map(function (s) { return s.stored; });
     p.enemyTypes = SG.enemies.map(function (e) {
         var beh = LF.BEHAVIOURS.indexOf(e.behaviour);
         return { behaviour: beh < 0 ? undefined : beh, gravity: !!e.gravity, ledge: !!e.ledge, stomp: !!e.stomp,
@@ -176,11 +195,6 @@ SG.make = function () {
     };
     if (SG.physics) Object.keys(SG.physics).forEach(function (k) { p.physics[k] = SG.physics[k]; });
     p.shooting = JSON.parse(JSON.stringify(SG.shooting));
-    p.blocks = {
-        used: tileNamed(SG.blocks.used),
-        items: SG.blocks.items.map(tileNamed),
-        powerShoot: !!SG.blocks.powerShoot
-    };
     if (SG.sounds) Object.keys(SG.sounds).forEach(function (e) { p.sounds[+e] = SG.sounds[e]; });
     p.music = null;
     p.picture = null;
@@ -189,10 +203,12 @@ SG.make = function () {
     p.levels = SG.levels.map(level);
     p.level = 0;
     p = Levels.adopt(p);
+    p.tileSets.forEach(function (S, k) {
+        if (!Levels.setUsers(p, k).length) throw new Error('No level uses the tile set ' + S.name);
+    });
 
     var res = Levels.check(p);
     if (res.errors.length) throw new Error(res.errors.join('\n'));
     notes = notes.concat(res.warnings.map(function (m) { return 'warning: ' + m; }));
-    notes.push(chars.length + ' characters, ' + tiles.length + ' tiles, ' + anims.length + ' animation(s)');
     return { project: p, notes: notes };
 };

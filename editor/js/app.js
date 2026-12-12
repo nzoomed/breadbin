@@ -264,6 +264,18 @@ var Editor = (function () {
         $('lv-up').disabled = p.level === 0;
         $('lv-down').disabled = p.level === p.levels.length - 1;
         $('lv-add').disabled = $('lv-dup').disabled = p.levels.length >= LF.MAX_LEVELS;
+        // the tile sets, with the levels that use each
+        var ts = $('tile-set');
+        ts.innerHTML = '';
+        p.tileSets.forEach(function (S, k) {
+            var o = document.createElement('option'), u = Levels.setUsers(p, k).map(function (i) { return i + 1; });
+            o.value = k;
+            o.textContent = S.name + ' (level' + (u.length > 1 ? 's ' : ' ') + u.join(', ') + ')';
+            ts.appendChild(o);
+        });
+        ts.value = p.tileSet;
+        $('ts-own').disabled = Levels.setUsers(p, p.tileSet).length < 2 || p.tileSets.length >= Levels.MAX_SETS;
+        if (document.activeElement !== $('tile-set-name')) $('tile-set-name').value = p.tileSets[p.tileSet].name;
     }
     // Shows level i (or the current one again, after a change to the list)
     function switchLevel(i) {
@@ -271,6 +283,8 @@ var Editor = (function () {
         version++;
         showLevels();
         MapEditor.load(E.project, false);
+        TileEditor.load(E.project);          // (another level may use another tile set)
+        SettingsEditor.load(E.project);
         refreshOverview();
         scheduleAutosave();
     }
@@ -303,6 +317,34 @@ var Editor = (function () {
             renaming = false;
             if (!this.value.trim()) { this.value = E.project.levels[E.project.level].name = 'Level ' + (E.project.level + 1); showLevels(); }
             refreshOverview();
+        };
+        // tile sets
+        $('tile-set').onchange = function () {
+            var k = +this.value, gone = [];
+            E.before('Change the level\'s tile set');
+            try { gone = Levels.useTileSet(E.project, k); } catch (e) {
+                E.nothingChanged(); E.status(e.message, 'error'); showLevels(); return;
+            }
+            markDirty();
+            switchLevel();
+            E.status('This level now uses "' + E.project.tileSets[E.project.tileSet].name + '".' + (gone.length ?
+                ' No level used "' + gone.join('", "') + '" any more, so it is gone (Undo brings it back).' : ''), 'ok');
+        };
+        $('ts-own').onclick = function () {
+            var name;
+            levelAction('Give the level its own tile set', function (p) { name = Levels.ownTileSet(p); });
+            if (name) E.status('This level has its own tile set now, "' + name + '": changing its tiles changes no other level.', 'ok');
+        };
+        var renamingSet = false;
+        $('tile-set-name').oninput = function () {
+            if (!renamingSet) { E.before('Rename a tile set'); renamingSet = true; }
+            Levels.renameTileSet(E.project, this.value);
+            markDirty();
+            showLevels();
+        };
+        $('tile-set-name').onchange = function () {
+            renamingSet = false;
+            if (!this.value.trim()) { Levels.renameTileSet(E.project, this.value = 'Tile set ' + (E.project.tileSet + 1)); showLevels(); }
         };
     }
 

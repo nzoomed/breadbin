@@ -43,7 +43,7 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #
 aside .row-buttons { gap: 4px; margin-top: 6px; }
 aside .row-buttons button { padding: 3px 8px; }
 .level-name { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: #c8cad0; }
-.level-name input {
+.level-name input, .level-name select {
     flex: 1; min-width: 0; padding: 3px 8px; background: #1e1f22; border: 1px solid #45474e; border-radius: 4px;
 }
 

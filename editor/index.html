@@ -40,14 +40,21 @@
         <button id="lv-down" title="Play this level later">&#9660;</button>
       </div>
       <label class="level-name">Name <input id="level-name" type="text" spellcheck="false" title="The level's name (only the editor shows it)"></label>
-      <p class="hint">All levels share the tiles, sprites, colours and settings; each has its own map and enemies.
-        A level ends when the player touches a Goal tile.</p>
+      <label class="level-name">Tile set <select id="tile-set" title="The tiles this level uses. Levels can share a tile set, or each have their own."></select></label>
+      <div class="row-buttons">
+        <button id="ts-own" title="Give this level a copy of its tile set, to change without changing the other levels">Own copy</button>
+      </div>
+      <label class="level-name">Set name <input id="tile-set-name" type="text" spellcheck="false" title="The tile set's name (only the editor shows it)"></label>
+      <p class="hint">Each level has its own map and enemies, and uses a tile set: the tiles, their animations, and
+        the background, border and shared colours. Levels can share a set, or have their own (<b>Own copy</b>).
+        All levels share the sprites and settings. A level ends when the player touches a Goal tile.</p>
     </section>
     <section>
       <h2>Colours</h2>
       <div id="colours" class="colours"></div>
       <p class="hint">Shared colours 1 and 2 can be used in every multicolour character, as can the background.
-        Each 8x8 cell adds one colour of its own (from the first 8).</p>
+        Each 8x8 cell adds one colour of its own (from the first 8).
+        The background, border and shared colours belong to the level's tile set.</p>
     </section>
     <section>
       <h2>Contents</h2>

@@ -165,10 +165,17 @@ var TileOps = (function () {
         return p.tiles.length - 1;
     }
 
+    // How often tile t is on the maps: this level's, and those of the other levels that use its tile set
     function tileUses(p, t) {
-        var n = 0;
-        p.map.rows.forEach(function (r) { r.forEach(function (v) { if (v === t) n++; }); });
+        var n = 0, count = function (m) { m.rows.forEach(function (r) { r.forEach(function (v) { if (v === t) n++; }); }); };
+        count(p.map);
+        sameSet(p).forEach(count);
         return n;
+    }
+    // The maps of the game's other levels that use the same tile set as this one
+    function sameSet(p) {
+        return (p.levels || []).filter(function (L) { return L.map && L.map !== p.map && (L.tileSet || 0) === (p.tileSet || 0); })
+            .map(function (L) { return L.map; });
     }
 
     // Removes a tile; the map gets replacement where it was used.
@@ -183,7 +190,7 @@ var TileOps = (function () {
             });
         };
         renumber(p.map);
-        (p.levels || []).forEach(function (L) { if (L.map && L.map !== p.map) renumber(L.map); });   // the game's other levels
+        sameSet(p).forEach(renumber);   // the other levels with this tile set
         p.tiles.splice(t, 1);
         if (p.blocks) {                 // the used-block and item tiles (blockops.js)
             var re = function (v) { if (v === t) v = replacement; return v > t ? v - 1 : v; };

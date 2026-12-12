@@ -3,8 +3,8 @@
 // and free the deputy from the jail at the far end, where the gang waits in
 // ambush.
 //
-// The map is made of segments of 10 rows, side by side (SG.street in art.js adds
-// the sand and dirt rows under them). Symbols: SG.symbols in art.js; also
+// The map is made of segments of 10 rows, side by side (SG.street in town.js adds
+// the sand and dirt rows under them). Symbols: the Town tile set's (town.js); also
 //   @  the player's start      g  gunman   x  bandit   v  vulture   s  rattlesnake
 // The sheriff jumps about 3 tiles high: awnings (row 8) and roofs (row 5) are
 // 3 rows apart, so a jump from the street reaches an awning, and one from an awning a roof.
@@ -13,6 +13,7 @@ SG.levels = SG.levels || [];
 
 SG.levels.push({
     name: 'Main Street',
+    tileSet: 'Town',
     map: SG.street([
 // the edge of town
 `
