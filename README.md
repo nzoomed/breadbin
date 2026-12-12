@@ -6,6 +6,8 @@ Breadbin is a Commodore 64 engine for 2D side-scrolling games, named after the C
 in a PC editor without writing code. This repository holds the 6502 engine and the editor (start it with `editor.bat`,
 see [docs/editor.md](docs/editor.md)).
 
+<img width="1917" height="857" alt="Screenshot 2026-12-11 235701" src="https://github.com/user-attachments/assets/5161e84b-7804-4ea9-a29f-9b0228f546c6" />
+
 ## Documentation
 
 | | |
