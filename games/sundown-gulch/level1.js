@@ -14,6 +14,7 @@ SG.levels = SG.levels || [];
 SG.levels.push({
     name: 'Main Street',
     tileSet: 'Town',
+    song: 2,                    // the gallop (tune.s)
     map: SG.street([
 // the edge of town
 `

@@ -152,9 +152,26 @@ SG.squash = [BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLAN
     BLANK];
 
 // ---- settings ----------------------------------------------------------------------
+// the song on the title screen (tune.s: 1 the title, 2 the gallop, 3 the tense theme;
+// each level names its own)
+SG.titleSong = 1;
 // The sheriff shoots from the start: fast bullets, two at a time
 SG.shooting = { on: true, speed: 96, range: 40, count: 2, colour: 7, art: [0x00, 0xab, 0x2a, 0x00] };
-// sound effects that differ from the editor's (by event number, SFX_* in src/level_format.inc)
+// the sound effects, one for each event (SFX_* in src/level_format.inc; see editor/js/sounds.js)
+//   wave: 16 triangle, 32 sawtooth, 64 pulse, 128 noise; pitch: SID frequency (Hz x 17.03),
+//   slide: added each frame; pulse: width / 16; length: frames held; at frame stepAt the pitch steps by step
+function sfx(wave, ad, sr, pitch, slide, pulse, length, stepAt, step) {
+    return { wave: wave, attack: ad >> 4, decay: ad & 15, sustain: sr >> 4, release: sr & 15,
+             pitch: pitch, slide: slide, pulse: pulse, length: length, stepAt: stepAt, step: step };
+}
 SG.sounds = {
-    6: { wave: 128, attack: 0, decay: 8, sustain: 0, release: 0, pitch: 0x1c00, slide: -0x100, pulse: 128, length: 3, stepAt: 0, step: 0 }  // shot: a gunshot
+    0: sfx(16, 0x08, 0x00, 0x0e00, 0x90, 128, 8, 0, 0),             // jump: a soft rising hup
+    1: sfx(64, 0x08, 0x00, 0x5a00, 0, 32, 10, 3, 0x2000),           // coin: a till's ching, two notes
+    2: sfx(128, 0x06, 0x00, 0x0600, -0x20, 128, 5, 0, 0),           // stomp: a dull thud
+    3: sfx(16, 0x0a, 0x00, 0x3000, -0x120, 128, 20, 0, 0),          // losing a life: a falling whistle
+    4: sfx(32, 0x09, 0xa8, 0x1a00, 0, 128, 34, 10, 0x08cf),         // level complete: a bugle, G then C
+    5: sfx(32, 0x0a, 0xa9, 0x1600, -0x10, 128, 60, 25, -0x300),     // game over: a slow sad fall
+    6: sfx(128, 0x08, 0x00, 0x1c00, -0x100, 128, 3, 0, 0),          // shot: a gunshot
+    7: sfx(64, 0x05, 0x00, 0x0c00, -0x80, 48, 4, 0, 0),             // strongbox bumped: a knock on wood
+    8: sfx(64, 0x08, 0x00, 0x2000, 0x200, 128, 16, 6, 0x1000)       // pickup: a rising ka-ching
 };

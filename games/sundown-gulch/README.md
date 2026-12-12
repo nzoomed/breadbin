@@ -5,11 +5,16 @@ A western for the Commodore 64, made with Breadbin to show what the engine can d
 The Gallows Gang has taken over the town of Sundown Gulch. You're the new sheriff. Ride in,
 clear them out, and free the people they've locked up. Each level ends with an ambush.
 
-**Work in progress.** Level 1, Main Street, is playable. Still to come:
+1. **Main Street**: free the deputy from the jail at the far end of town.
+2. **Red Rock Canyon**: cross the chasms and cliffs to the stolen stagecoach and its driver.
+3. **The Silver Mine**: go down into the mine, over its shafts, and free the miners.
+4. **The Hideout**: the gang's camp in the hills at sundown, where they hold the town's banker.
+
+**Work in progress.** All four levels can be played, with music, sounds and a title picture.
+Still to come:
 
 1. ~~Main Street, on today's engine~~
-2. Levels 2-4 (Red Rock Canyon, the silver mine, the gang's hideout), a western tune, sounds
-   and a title picture
+2. ~~Levels 2-4, a western tune, sounds and a title picture~~
 3. Hearts and ammunition (the engine)
 4. Enemies that shoot back
 5. The rescue opens only when the ambush is beaten, and checkpoints
@@ -21,6 +26,9 @@ Run `make.bat` in this folder (double-click it, or `games\sundown-gulch\make.bat
 it in VICE straight away). It writes `build\sundown-gulch\sundown-gulch.d64`: drop it onto
 VICE. Run `build.bat` first if you have never built the engine.
 
+`build\sundown-gulch\level-2.prg` (and the others) is one level as a game of its own: drop it
+onto VICE to try that level.
+
 Controls: joystick in port 2. Left and right to walk, up to jump, fire to shoot.
 
 ## Change it
@@ -31,13 +39,21 @@ it: change the sources instead, or keep your edited copy under another name.
 
 | File | What it holds |
 |---|---|
-| `art.js` | the sprites (drawn as text) and their colours, enemy types, shooting, sounds: shared by every level |
-| `town.js` | the Town tile set: its tiles (drawn as text), their colours, and the symbols for its maps |
-| `level1.js` | Main Street's map, drawn as text, with its enemies and the player's start |
+| `art.js` | the sprites (drawn as text) and their colours, enemy types, shooting, sounds, the title's song: shared by every level |
+| `common.js` | tile pictures every tile set uses (coins, strongboxes, pickups, cacti, the letters of signs) and helpers |
+| `town.js`, `canyon.js`, `mine.js`, `hideout.js` | the tile sets, one for each level: tiles (drawn as text), their colours, and the symbols for the maps |
+| `level1.js` ... `level4.js` | each level's map, drawn as text, with its enemies and the player's start, its tile set and its song |
+| `tune.s` | the music: three songs (the title, a gallop, a tense theme) for the player in `music\player.inc` |
+| `title.js` | the title picture, drawn pixel by pixel |
 | `make.js`, `make.html`, `make.ps1` | turn the sources into the project and the game, with the editor's own code (in Microsoft Edge, without a window) |
 
-`make.bat` also draws `build\sundown-gulch\map.png` (every level, with its enemies) and
-`sheet.png` (the tiles and sprites). Look at them after changing the art.
+Each level has a tile set of its own, so each has the full room after the engine for its
+tiles: `make.bat` says how much of it each level uses.
 
-`tests\sundown.ps1` plays the game in VICE: the title, jumps onto an awning and a roof, and
-the jail door that ends the level.
+`make.bat` also draws `build\sundown-gulch\map.png` (every level, with its enemies),
+`sheet.png` (the tiles and sprites) and `title.png` (the title picture). Look at them after
+changing the art. `tune.sid` is the music, to listen to in a SID player (VICE's VSID).
+
+`tests\sundown.ps1` plays the game in VICE: the title picture and its song, a jump in each
+level onto what it is built around (an awning, a cliff, a beam, a roof), a chasm, and the goal
+of each level; it saves screenshots in `build\sundown-gulch`.

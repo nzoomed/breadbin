@@ -9,6 +9,8 @@
 <pre id="disk"></pre>
 <pre id="mappng"></pre>
 <pre id="sheetpng"></pre>
+<pre id="titlepng"></pre>
+<pre id="levelgames"></pre>
 <!-- the editor's own code -->
 <script src="../../editor/js/format.js"></script>
 <script src="../../editor/js/palette.js"></script>
@@ -30,10 +32,20 @@
 <script src="../../editor/generated/engine.js"></script>
 <script src="../../editor/generated/example.js"></script>
 <script src="../../editor/generated/unpack.js"></script>
+<script src="../../editor/generated/picview.js"></script>
 <!-- the game -->
 <script src="art.js"></script>
+<script src="title.js"></script>
+<script src="common.js"></script>
 <script src="town.js"></script>
+<script src="canyon.js"></script>
+<script src="mine.js"></script>
+<script src="hideout.js"></script>
 <script src="level1.js"></script>
+<script src="level2.js"></script>
+<script src="level3.js"></script>
+<script src="level4.js"></script>
+<script src="../../build/sundown-gulch/tune.js"></script>
 <script src="make.js"></script>
 <script>
 (function () {
@@ -70,6 +82,8 @@
         levels.forEach(function (f, i) { files.push({ name: LevelIO.levelFileName(i + 1), data: f }); });
         put('game', b64(game));
         put('disk', b64(D64.make(p.name, files)));
+        // each level as a game of its own (for tests\sundown.ps1, and to try one level)
+        put('levelgames', p.levels.map(function (L, i) { return b64(LevelIO.buildGame(engine, LevelIO.exportLevel(Levels.view(p, i)))); }).join(' '));
 
         // pictures to check the art: each level's map with its enemies and the player, in strips of 64 tiles
         var STRIP = 64, GAP = 8, pics = [];
@@ -123,6 +137,15 @@
         spr(p.sprites.squash, 1);
         sctx.drawImage(small, 0, 0, sc.width, sc.height);
         put('sheetpng', sc.toDataURL('image/png').split(',')[1]);
+        // the title picture, as the C64 shows it (at twice the size)
+        if (p.picture) {
+            var tc = document.createElement('canvas'), big = document.createElement('canvas');
+            tc.width = 320; tc.height = 200; big.width = 640; big.height = 400;
+            PictureOps.draw(LevelIO.unhex(p.picture), tc);
+            var bctx = big.getContext('2d'); bctx.imageSmoothingEnabled = false;
+            bctx.drawImage(tc, 0, 0, 640, 400);
+            put('titlepng', big.toDataURL('image/png').split(',')[1]);
+        }
         out.push('OK');
     } catch (e) {
         out.push('ERROR ' + e.message);

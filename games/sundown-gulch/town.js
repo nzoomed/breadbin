@@ -11,7 +11,8 @@ SG.tileSets = SG.tileSets || [];
 // attr: what touching it does: '' (nothing), solid, oneway (a platform), coin, goal,
 //   block:<item> (bumped from below: coin, life, power, bonus), pickup:<item>;
 //   or one for each quarter
-var RED = 2, WHITE = 1, YELLOW = 7, CYAN = 3, PURPLE = 4, GREEN = 5;
+var P = SG.parts, rep = P.rep;
+var RED = P.C.RED, WHITE = P.C.WHITE, YELLOW = P.C.YELLOW, CYAN = P.C.CYAN, PURPLE = P.C.PURPLE, GREEN = P.C.GREEN;
 
 // a wooden wall: vertical boards, 8 rows (each tile has two of them)
 var WALL = [
@@ -24,27 +25,9 @@ var WALL = [
     'YYYkYYYk',
     'YYYkYYYk'
 ];
-function rep(s, n) { var a = []; for (var i = 0; i < n; i++) a.push(s); return a; }
-
-// sign letters, 3 x 5 (k ink on Y)
-var FONT = {
-    ' ': ['YYY', 'YYY', 'YYY', 'YYY', 'YYY'],
-    A: ['kkk', 'kYk', 'kkk', 'kYk', 'kYk'],
-    B: ['kkY', 'kYk', 'kkY', 'kYk', 'kkY'],
-    I: ['kkk', 'YkY', 'YkY', 'YkY', 'kkk'],
-    J: ['YYk', 'YYk', 'YYk', 'kYk', 'kkk'],
-    K: ['kYk', 'kYk', 'kkY', 'kYk', 'kYk'],
-    L: ['kYY', 'kYY', 'kYY', 'kYY', 'kkk'],
-    N: ['kYk', 'kkk', 'kkk', 'kYk', 'kYk'],
-    O: ['kkk', 'kYk', 'kYk', 'kYk', 'kkk'],
-    S: ['kkk', 'kYY', 'kkk', 'YYk', 'kkk']
-};
 // a sign tile: two letters on a board (the top half), the wall below
 function sign(two) {
-    var rows = ['bbbbbbbb', 'YYYYYYYY'];
-    for (var y = 0; y < 5; y++) rows.push(FONT[two[0]][y] + 'Y' + FONT[two[1]][y] + 'Y');
-    rows.push('bbbbbbbb');
-    return rows.concat(WALL);
+    return P.board(two).concat(['bbbbbbbb'], WALL);
 }
 
 var WINDOW = [
@@ -99,11 +82,9 @@ function building(name, c) {
     ];
 }
 function signTiles(word, wall) {
-    var t = [], w = ' ' + word + (word.length % 2 ? '' : ' ');
-    if (w.length % 2) w += ' ';
-    for (var i = 0; i < w.length; i += 2)
-        t.push({ name: word + ' sign ' + (i / 2 + 1), colour: [YELLOW, YELLOW, wall, wall], rows: sign(w.substr(i, 2)) });
-    return t;
+    return P.pairs(word).map(function (two, i) {
+        return { name: word + ' sign ' + (i + 1), colour: [YELLOW, YELLOW, wall, wall], rows: sign(two) };
+    });
 }
 
 var SKY = rep('........', 16);
@@ -117,16 +98,6 @@ var DIRT = [
     'bbbbYbbb',
     'bbkbbbbb'
 ];
-var COIN = [
-    ['........', '........', '...bb...', '..bYYb..', '.bYYYYb.', '.bYkYYb.', '.bYkYYb.', '.bYkYYb.', '.bYkYYb.', '.bYkYYb.', '.bYYYYb.', '..bYYb..', '...bb...', '........', '........', '........'],
-    ['........', '........', '...bb...', '..bYYb..', '..bYYb..', '..bkYb..', '..bkYb..', '..bkYb..', '..bkYb..', '..bkYb..', '..bYYb..', '..bYYb..', '...bb...', '........', '........', '........'],
-    ['........', '........', '...bb...', '...bk...', '...bk...', '...bk...', '...bk...', '...bk...', '...bk...', '...bk...', '...bk...', '...bk...', '...bb...', '........', '........', '........']
-];
-// a strongbox, marked with dollar signs: bumped from below it gives something
-// (all four quarters alike, so each kind is one character)
-var BOX = ['kkkkkkkk', 'kbYbkbYb', 'kYYYkYYY', 'kYbbkYbb', 'kYYYkYYY', 'kbbYkbbY', 'kYYYkYYY', 'kbYbkbYb'];
-BOX = BOX.concat(BOX);
-var BOX_USED = BOX.map(function (r) { return r.replace(/Y/g, 'b'); });
 
 var TILES = [
     { name: 'sky', colour: 0, rows: SKY },
@@ -140,8 +111,6 @@ var TILES = [
         'YbYYYYYY',
         'YYYYYYbY'].concat(DIRT) },
     { name: 'dirt', colour: YELLOW, attr: 'solid', rows: DIRT.concat(DIRT) },
-    // the spinning coin (a new frame every 6 game frames)
-    { name: 'coin', colour: YELLOW, attr: 'coin', delay: 6, frames: [COIN[0], COIN[1], COIN[2], COIN[1]] },
     { name: 'crate', colour: YELLOW, attr: 'solid', rows: [
         'kkkkkkkk',
         'kYYYYYYk',
@@ -159,63 +128,7 @@ var TILES = [
         'kkkkkkkk',
         'kYYYYYYk',
         'kkkkkkkk'] },
-    { name: 'box', colour: YELLOW, attr: 'block:coin', rows: BOX },
-    { name: 'box life', colour: YELLOW, attr: 'block:life', rows: BOX },
-    { name: 'box power', colour: YELLOW, attr: 'block:power', rows: BOX },
-    { name: 'box bonus', colour: YELLOW, attr: 'block:bonus', rows: BOX },
-    { name: 'box used', colour: YELLOW, attr: 'solid', rows: BOX_USED },
-    // pickups: a canteen (an extra life), the sheriff's star (the power-up), a money bag (1000 points)
-    { name: 'canteen', colour: CYAN, attr: 'pickup:life', rows: [
-        '........',
-        '...kk...',
-        '..kbbk..',
-        '...kk...',
-        '..kkkk..',
-        '.kYYYYk.',
-        'kYYbbYYk',
-        'kYbYYbYk',
-        'kYbYYbYk',
-        'kYYbbYYk',
-        '.kYYYYk.',
-        '..kkkk..',
-        '........',
-        '........',
-        '........',
-        '........'] },
-    { name: 'star', colour: YELLOW, attr: 'pickup:power', rows: [
-        '........',
-        '...YY...',
-        '...YY...',
-        'YYYYYYYY',
-        '.YYbbYY.',
-        '..YbbY..',
-        '.YYbbYY.',
-        'YYYYYYYY',
-        '...YY...',
-        '...YY...',
-        '........',
-        '........',
-        '........',
-        '........',
-        '........',
-        '........'] },
-    { name: 'money bag', colour: YELLOW, attr: 'pickup:bonus', rows: [
-        '........',
-        '..kkkk..',
-        '...bb...',
-        '..kbbk..',
-        '.kbbbbk.',
-        'kbbYYbbk',
-        'kbYbbbbk',
-        'kbbYYbbk',
-        'kbbbbYbk',
-        'kbbYYbbk',
-        'kbbbbbbk',
-        '.kkkkkk.',
-        '........',
-        '........',
-        '........',
-        '........'] },
+    // (the coin, the strongboxes and the pickups are added below: common.js)
     // the jail's door: reaching it rescues the prisoner and ends the level
     { name: 'jail door top', colour: WHITE, attr: 'goal', rows: ['YYYkYYYk', 'YYYkYYYk', 'bbbbbbbb'].concat(
         rep('bkbkkbkb', 5), ['bbbbbbbb'], rep('bkbkkbkb', 7)) },
@@ -237,23 +150,7 @@ var TILES = [
         'bkbkkbkb',
         'bbbbbbbb'] },
     // scenery
-    { name: 'cactus', colour: GREEN, rows: [
-        '...kk...',
-        '..kYYk..',
-        '..kYYk..',
-        '.kkYYk..',
-        'kYkYYk..',
-        'kYkYYkk.',
-        'kYkYYkYk',
-        'kYYYYkYk',
-        '.kkYYYYk',
-        '..kYYkk.',
-        '..kYYk..',
-        '..kYYk..',
-        '..kYYk..',
-        '..kYYk..',
-        '..kYYk..',
-        '..kYYk..'] },
+    { name: 'cactus', colour: GREEN, rows: P.CACTUS },
     { name: 'fence', colour: YELLOW, rows: rep('........', 8).concat([
         'bbbbbbbb',
         'kkkkkkkk',
@@ -284,6 +181,7 @@ var TILES = [
     { name: 'cloud', colour: PURPLE, rows: rep('........', 4).concat(['YYYYYYYY', 'YYYYYYYY', 'YYYYYYYY', 'YYYYYYYY'], rep('........', 8)) },
     { name: 'cloud right', colour: PURPLE, rows: rep('........', 4).concat(['YY......', 'YYYYY...', 'YYYYYY..', 'YYY.....'], rep('........', 8)) }
 ]
+    .concat(P.basics({ coin: YELLOW, box: YELLOW, canteen: CYAN, star: YELLOW, bag: YELLOW }))
     .concat(building('saloon', RED), building('bank', WHITE), building('store', YELLOW))
     .concat(signTiles('SALOON', RED), signTiles('BANK', WHITE), signTiles('JAIL', WHITE));
 
@@ -298,13 +196,10 @@ SG.tileSets.push({
     },
     tiles: TILES,
     // a bumped box turns into 'box used'; the items boxes give: an extra life, the power-up, 1000 points
-    blocks: { used: 'box used', items: ['canteen', 'star', 'money bag'], powerShoot: false },
+    blocks: P.BLOCKS,
     // what each symbol in a map is
-    symbols: {
-        '.': 'sky', '=': 'sand', '#': 'dirt',
-        '$': 'coin', 'X': 'crate',
-        '?': 'box', '+': 'box life', '^': 'box power', '%': 'box bonus',
-        'c': 'canteen', '*': 'star', 'm': 'money bag',
+    symbols: SG.symbolsFor({
+        '.': 'sky', '=': 'sand', '#': 'dirt', 'X': 'crate',
         '[': 'jail door top', ']': 'jail door',
         'C': 'cactus', 'n': 'fence', 'o': 'sun', '(': 'cloud left', ':': 'cloud', ')': 'cloud right',
         // buildings: red (the saloon), white (the bank, the jail), yellow (the store)
@@ -315,21 +210,11 @@ SG.tileSets.push({
         'S': 'SALOON sign 1', 'A': 'SALOON sign 2', 'O': 'SALOON sign 3', 'N': 'SALOON sign 4',
         'B': 'BANK sign 1', 'Q': 'BANK sign 2', 'K': 'BANK sign 3',
         'J': 'JAIL sign 1', 'I': 'JAIL sign 2', 'L': 'JAIL sign 3'
-    }
+    })
 });
 
 
 // A town level's map: segments of 10 rows (each padded with sky to its widest
 // row) side by side, then a row of sand and a row of dirt along the bottom.
-SG.street = function (segments) {
-    var rows = ['', '', '', '', '', '', '', '', '', ''];
-    segments.forEach(function (s, n) {
-        var r = s.replace(/^\n/, '').replace(/\n\s*$/, '').split('\n').map(function (x) { return x.trim(); });
-        if (r.length !== 10) throw new Error('Segment ' + (n + 1) + ' has ' + r.length + ' rows instead of 10');
-        var w = Math.max.apply(null, r.map(function (x) { return x.length; }));
-        r.forEach(function (x, y) { rows[y] += x + new Array(w - x.length + 1).join('.'); });
-    });
-    var w = rows[0].length;
-    return rows.concat([new Array(w + 1).join('='), new Array(w + 1).join('#')]).join('\n');
-};
+SG.street = function (segments) { return SG.joinSegments(10, '.', segments, ['=', '#']); };
 })();

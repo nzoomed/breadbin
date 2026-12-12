@@ -160,8 +160,8 @@ SG.make = function () {
                 } else if (c in ENEMY) {
                     objects.push({ type: ENEMY[c], x: x, y: y }); c = null;
                 }
-                // under an enemy or the start: the tile on its left (or L.under)
-                if (c === null) { row.push(x ? row[x - 1] : set.tileNamed(L.under || 'sky')); continue; }
+                // under an enemy or the start: the tile on its left (or L.under, or the set's first tile)
+                if (c === null) { row.push(x ? row[x - 1] : L.under ? set.tileNamed(L.under) : 0); continue; }
                 if (!(c in set.symbols)) throw new Error(L.name + ', row ' + (y + 1) + ', column ' + (x + 1) + ': "' + c + '" is not a tile symbol of ' + L.tileSet);
                 row.push(set.tileNamed(set.symbols[c]));
             }
@@ -196,9 +196,17 @@ SG.make = function () {
     if (SG.physics) Object.keys(SG.physics).forEach(function (k) { p.physics[k] = SG.physics[k]; });
     p.shooting = JSON.parse(JSON.stringify(SG.shooting));
     if (SG.sounds) Object.keys(SG.sounds).forEach(function (e) { p.sounds[+e] = SG.sounds[e]; });
+    // the tune (tune.s: make.ps1 assembles it and hands it over as SG_TUNE_B64)
     p.music = null;
-    p.picture = null;
     p.titleSong = 0;
+    if (window.SG_TUNE_B64) {
+        p.music = MusicOps.parseSid(Uint8Array.from(atob(window.SG_TUNE_B64), function (c) { return c.charCodeAt(0); }));
+        var rep = MusicOps.report(p.music);
+        if (rep.errors.length) throw new Error('The tune: ' + rep.errors.join(' '));
+        p.titleSong = SG.titleSong || 0;
+        notes.push(MusicOps.describe(p.music));
+    }
+    p.picture = SG.titlePicture ? LevelIO.hex(SG.titlePicture(notes)) : null;      // (title.js)
     delete p.map; delete p.objects; delete p.start;
     p.levels = SG.levels.map(level);
     p.level = 0;

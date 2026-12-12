@@ -1,7 +1,7 @@
-# sundown.ps1 - plays Sundown Gulch (games\sundown-gulch) in VICE: the title,
-# jumps from the street to an awning and on to a roof (the town is built for a
-# jump of 3 tiles), the jail door that ends level 1, and screenshots along
-# Main Street (build\sundown-gulch\shot-*.png).
+# sundown.ps1 - plays Sundown Gulch (games\sundown-gulch) in VICE: the title
+# picture with the title song, the title, and in each level the jumps it is
+# built around and the goal that ends it; a chasm that costs a life; and
+# screenshots (build\sundown-gulch\shot-*.png).
 # Builds the game first (games\sundown-gulch\make.ps1); run build.ps1 before it.
 param([int]$Port = 6520)
 $ErrorActionPreference = 'Stop'
@@ -12,10 +12,13 @@ $out = Join-Path $root 'build\sundown-gulch'
 & (Join-Path $root 'games\sundown-gulch\make.ps1')
 if ($LASTEXITCODE) { exit 1 }
 
-$lbl = @{}
-foreach ($l in Get-Content (Join-Path $root 'build\engine.lbl')) {
-    $q = $l.Split(' '); if ($q.Count -ge 3) { $lbl[$q[2].TrimStart('.')] = [Convert]::ToInt32($q[1], 16) }
+function Read-Labels([string]$file) {
+    $t = @{}
+    foreach ($l in Get-Content $file) { $q = $l.Split(' '); if ($q.Count -ge 3) { $t[$q[2].TrimStart('.')] = [Convert]::ToInt32($q[1], 16) } }
+    return $t
 }
+$lbl = Read-Labels (Join-Path $root 'build\engine.lbl')
+$pv = Read-Labels (Join-Path $root 'build\picview.lbl')            # the title picture's viewer
 $fail = 0
 function Check([string]$what, [bool]$ok) {
     if ($ok) { "  ok    $what" } else { "  FAIL  $what"; $script:fail++ }
@@ -32,33 +35,40 @@ function Hold($vm, [int]$bits, [int]$frames) {
         Put $vm $lbl['joy'] ([byte[]]((-bnot $bits) -band 255))
     }
 }
-# Jump straight up and land; returns the row the player then stands in (-1: in the air)
-function Jump-Up($vm) {
-    Hold $vm 1 30
-    Hold $vm 0 60
+# The row the player stands in (-1: in the air)
+function Get-Row($vm) {
     if (-not (Get-Mem $vm $lbl['on_ground'] 1 -Hold)[0]) { return -1 }
     $b = Get-Mem $vm $lbl['py'] 2 -Hold
     return ($b[0] + 256 * $b[1] + 20) / 16 - 1
 }
+# Jump (straight up, or with `bits` held too: 8 right) and land; returns the row then stood in
+function Jump($vm, [int]$bits = 0, [int]$frames = 30) {
+    Hold $vm (1 -bor $bits) $frames
+    Hold $vm $bits (40 - $frames)
+    Hold $vm 0 40
+    return Get-Row $vm
+}
 
-# Main Street (level1.js): the saloon covers columns 32-41, its awning in row 7
-# and its roof's edge in row 4; the jail's door is column 163, rows 8-9.
-$game = Join-Path $out 'sundown-gulch.prg'
-$prg = [IO.File]::ReadAllBytes($game)
+# A level's game file with the player starting at tile (x, y), as the editor's
+# "play from here" makes it: the start is in the level's header
+# (src\level_format.inc), so the camera starts there too
 $lvAt = 2 + $lbl['level_file'] - 0x801                            # the level block in the file
-# The game with the player starting at tile (x, y), as the editor's "play from
-# here" makes it: the start is in the level's header (src\level_format.inc), so
-# the camera starts there too
-function New-GameAt([int]$x, [int]$y, [string]$name) {
-    $b = [byte[]]$prg.Clone()
+function New-GameAt([int]$level, [int]$x, [int]$y, [string]$name, [switch]$NoEnemies) {
+    $b = [IO.File]::ReadAllBytes((Join-Path $out "level-$level.prg"))
     $b[$lvAt + 13] = $x -band 255; $b[$lvAt + 73] = $x -shr 8; $b[$lvAt + 14] = $y
+    if ($NoEnemies) { $b[$lvAt + $b[$lvAt + 28] + 256 * $b[$lvAt + 29]] = 0xff }     # (the object list ends at once)
     $f = Join-Path $out "test-$name.prg"
     [IO.File]::WriteAllBytes($f, $b)
     return $f
 }
-# Boots a game and starts it (fire on the title)
+# (-NoEnemies: with none, so none gets in the way)
+# Boots a game: fire on the title picture, then on the title
 function Start-Game([string]$file) {
     $vm = Start-ViceMon "-autostartprgmode 1 -autostart `"$file`"" $Port
+    if (-not (Stop-At $vm $pv['pv_fire'] 60)) { Stop-ViceMon $vm; throw 'the title picture did not show' }
+    Send-Input $vm $pv['pv_fire'] $pv['in'] 0
+    Send-Input $vm $pv['pv_fire'] $pv['in'] 0x10
+    Resume-Vice $vm
     if (-not (Wait-Mem $vm $lbl['gstate'] 1 30)) { Stop-ViceMon $vm; throw 'the title did not show' }
     Send-Input $vm $lbl['game_logic'] $lbl['joy'] 0
     Send-Input $vm $lbl['game_logic'] $lbl['joy'] 0x10
@@ -67,39 +77,95 @@ function Start-Game([string]$file) {
 }
 
 "Sundown Gulch:"
-$vm = Start-ViceMon "-autostartprgmode 1 -autostart `"$game`"" $Port
+$vm = Start-ViceMon "-autostartprgmode 1 -autostart `"$(Join-Path $out 'sundown-gulch.prg')`"" $Port
 try {
-    Check 'the title shows' (Wait-Mem $vm $lbl['gstate'] 1 30)
+    $shown = Stop-At $vm $pv['pv_fire'] 60
+    Check 'the title picture shows' $shown
+    if ($shown) {
+        Check 'with the title song' ((Get-Mem $vm 0x7e0e 1 -Hold)[0] -ne 0)
+        Resume-Vice $vm
+        Start-Sleep -Milliseconds 500
+        Save-Shot $vm "$out\shot-picture.png"
+        Send-Input $vm $pv['pv_fire'] $pv['in'] 0
+        Send-Input $vm $pv['pv_fire'] $pv['in'] 0x10
+        Resume-Vice $vm
+    }
+    Check 'fire goes on to the title' (Wait-Mem $vm $lbl['gstate'] 1 30)
     Start-Sleep -Milliseconds 500
     Save-Shot $vm "$out\shot-title.png"
 } finally { Stop-ViceMon $vm }
 
-# in front of the saloon, between its windows (no enemy near)
-$vm = Start-Game (New-GameAt 35 9 'saloon')
+# Level 1, Main Street (level1.js): the saloon covers columns 32-41, its
+# awning in row 7 and its roof's edge in row 4; the jail's door is column 163
+$vm = Start-Game (New-GameAt 1 35 9 'saloon')
 try {
     Check 'the game starts' ((Get-Mem $vm $lbl['gstate'] 1)[0] -eq 0)
     Hold $vm 0 20
-    $r = Jump-Up $vm
-    Check "a jump from the street lands on the saloon's awning (row $r)" ($r -eq 6)
-    Save-Shot $vm "$out\shot-awning.png"
-    $r = Jump-Up $vm
-    Check "a jump from the awning lands on its roof (row $r)" ($r -eq 3)
-    Save-Shot $vm "$out\shot-roof.png"
+    $r = Jump $vm
+    Check "Main Street: a jump from the street lands on the saloon's awning (row $r)" ($r -eq 6)
+    Save-Shot $vm "$out\shot-1-awning.png"
+    $r = Jump $vm
+    Check "Main Street: a jump from the awning lands on its roof (row $r)" ($r -eq 3)
 } finally { Stop-ViceMon $vm }
 
-# the jail's door
-$vm = Start-Game (New-GameAt 163 9 'jail')
+# Level 2, Red Rock Canyon (level2.js; its segments start at columns 0, 18, 32,
+# 52, 67, 83, 101, 123, 139): the cliff's ledge is columns 36-38 in row 8 and
+# its top columns 41-51 in row 5; a chasm at columns 54-55
+$vm = Start-Game (New-GameAt 2 37 10 'ledge')
 try {
-    Check 'the jail door ends the level: THE END (a game of one level so far)' (Wait-Mem $vm $lbl['gstate'] 4 5)
-    Save-Shot $vm "$out\shot-end.png"
+    Hold $vm 0 20
+    $r = Jump $vm
+    Check "Red Rock Canyon: a jump lands on the cliff's ledge (row $r)" ($r -eq 7)
+    $r = Jump $vm 8 30
+    Check "Red Rock Canyon: a jump to the right lands on the cliff's top (row $r)" ($r -eq 4)
+    Save-Shot $vm "$out\shot-2-cliff.png"
+} finally { Stop-ViceMon $vm }
+$vm = Start-Game (New-GameAt 2 53 10 'chasm')
+try {
+    Hold $vm 0 20
+    $lives = (Get-Mem $vm $lbl['lives'] 1 -Hold)[0]
+    Hold $vm 8 25
+    Hold $vm 0 150
+    Check 'Red Rock Canyon: walking into a chasm costs a life' ((Get-Mem $vm $lbl['lives'] 1 -Hold)[0] -eq $lives - 1)
 } finally { Stop-ViceMon $vm }
 
-# a look at a few places along the street
-foreach ($s in @(@(2, 'start'), @(47, 'plaza'), @(90, 'hotel'), @(146, 'ambush'))) {
-    $vm = Start-Game (New-GameAt $s[0] 9 $s[1])
+# Level 3, the Silver Mine (level3.js; segments at 0, 20, 36, 58, 76, 96, 120):
+# a shaft at columns 22-33 with beams in row 8 at columns 22-25 and 30-33
+$vm = Start-Game (New-GameAt 3 21 10 'beam')
+try {
+    Hold $vm 0 20
+    $r = Jump $vm 8 30
+    Check "the Silver Mine: a jump lands on the beam over the shaft (row $r)" ($r -eq 7)
+    Save-Shot $vm "$out\shot-3-beam.png"
+} finally { Stop-ViceMon $vm }
+
+# Level 4, the Hideout (level4.js; segments at 0, 21, 39, 55, 73, 93, 119, 137):
+# the first cabin's roof is columns 59-65 in row 8 (a gunman walks on it: without enemies)
+$vm = Start-Game (New-GameAt 4 59 10 'roof' -NoEnemies)
+try {
+    Hold $vm 0 20
+    $r = Jump $vm
+    Check "the Hideout: a jump from the ground lands on a cabin's roof (row $r)" ($r -eq 7)
+    Save-Shot $vm "$out\shot-4-roof.png"
+} finally { Stop-ViceMon $vm }
+
+# each level's goal: the jail door, the stagecoach, the mine's gate, the cabin door
+# (levels 1-3: LEVEL COMPLETE, gstate 2; the last: THE END, gstate 4)
+foreach ($g in @(@(1, 163, 9, 'the jail door', 2), @(2, 168, 10, 'the stagecoach', 2), @(3, 149, 10, "the mine's gate", 2), @(4, 168, 10, "the gang's cabin door", 4))) {
+    $vm = Start-Game (New-GameAt $g[0] $g[1] $g[2] "goal$($g[0])")
+    try {
+        $what = if ($g[4] -eq 4) { 'THE END' } else { 'LEVEL COMPLETE' }
+        Check "level $($g[0]): $($g[3]) ends the level ($what)" (Wait-Mem $vm $lbl['gstate'] $g[4] 5)
+    } finally { Stop-ViceMon $vm }
+}
+
+# a look at a few places in each level
+foreach ($s in @(@(1, 2, 9, 'start'), @(1, 146, 9, 'ambush'), @(2, 2, 10, 'canyon'), @(2, 84, 10, 'bridge'),
+                 @(3, 2, 10, 'mine'), @(3, 98, 10, 'hall'), @(4, 2, 10, 'trail'), @(4, 150, 10, 'hideout'))) {
+    $vm = Start-Game (New-GameAt $s[0] $s[1] $s[2] $s[3])
     try {
         Start-Sleep -Milliseconds 1200
-        Save-Shot $vm "$out\shot-$($s[1]).png"
+        Save-Shot $vm "$out\shot-$($s[0])-$($s[3]).png"
     } finally { Stop-ViceMon $vm }
 }
 Remove-Item "$out\test-*.prg"

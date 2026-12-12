@@ -112,7 +112,7 @@ From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` 
 .\tests\shoot.ps1         # the shots, frame by frame in VICE: firing, speed, walls, range, hits, NTSC, an editor-made level (after editor_roundtrip.ps1)
 .\tests\blocks.ps1        # blocks, frame by frame in VICE: a bump from below, the used tile, a coin, still used after scrolling away
 .\tests\pickups.ps1       # pickups, frame by frame in VICE: an item on top of its block, taken: a life (up to 9), the power-up (its colour, lost with a life), 1000 points; on the map; remembered; on NTSC; a game with a block made by the editor (after editor_roundtrip.ps1)
-.\tests\sundown.ps1       # Sundown Gulch (games\sundown-gulch) built and played in VICE: the title, jumps onto an awning and a roof, the jail door ends level 1
+.\tests\sundown.ps1       # Sundown Gulch (games\sundown-gulch) built and played in VICE: the title picture and song, a jump in each of the 4 levels, a chasm, each level's goal
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC; -Level build\measure-long.bin: a long level; -Shoot: shooting on)
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work (-Ntsc too)
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
@@ -148,7 +148,8 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/font.inc` | status-bar font, drawn as text |
 | `levels/test/level.s` | the test level: colours, characters, tiles, enemies, sprite frames, physics, coin animation, sounds, the test tune |
 | `levels/test/map.s` | the test level's map, row by row (`build.ps1` packs it by columns for `level.s`) |
-| `music/test-tune.s` | an original test tune (two songs) and its small player, built into `build\test-tune.sid` |
+| `music/test-tune.s` | an original test tune (two songs), built into `build\test-tune.sid` |
+| `music/player.inc`, `player-data.inc` | the small music player the test tune and Sundown Gulch's tune use |
 | `levels/level.cfg` | linker config that turns a level source into a level block |
 
 The game file is the engine with a **level block** appended: `engine.prg = engine + level.bin`.

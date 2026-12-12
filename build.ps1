@@ -38,7 +38,7 @@ if ($LASTEXITCODE) { exit 1 }
 
 # The test tune (music\test-tune.s): a .sid file, as a tracker would make one.
 # The test level holds its C64 data.
-& $ca65 -g -o "$out\test-tune.o" (Join-Path $root 'music\test-tune.s')
+& $ca65 -g -I (Join-Path $root 'music') -o "$out\test-tune.o" (Join-Path $root 'music\test-tune.s')
 if ($LASTEXITCODE) { exit 1 }
 & $ld65 -C (Join-Path $root 'music\sid.cfg') -Ln "$out\test-tune.lbl" -o "$out\test-tune.sid" "$out\test-tune.o"
 if ($LASTEXITCODE) { exit 1 }
