@@ -32,8 +32,8 @@ SG.parts = (function () {
     // a heart (one back), and a box of cartridges (shots)
     var HEART = ['........', '.kk..kk.', 'kYYkkYYk', 'kYYYYYYk', 'kYYYYYYk', 'kYYYYYYk', '.kYYYYk.', '..kYYk..',
                  '...kk...', '........', '........', '........', '........', '........', '........', '........'];
-    var AMMO = ['........', '........', '.b.b.b.b', '.Y.Y.Y.Y', '.Y.Y.Y.Y', '.Y.Y.Y.Y', 'kkkkkkkk', 'kbbbbbbk',
-                'kbbbbbbk', 'kkkkkkkk', '........', '........', '........', '........', '........', '........'];
+    var AMMO = ['........', '........', '..k..k..', '.kbkkbk.', 'kbbkkbbk', 'kbbkkbbk', 'kYYkkYYk', 'kYYkkYYk',
+                'kYYkkYYk', 'kYYkkYYk', 'kYYkkYYk', 'kYYkkYYk', 'kkkkkkkk', 'kYYkkYYk', 'kYYkkYYk', 'kkkkkkkk'];
     // a lamp post: a checkpoint (touched, the sheriff starts here again after a life)
     var LAMP = ['..kkkk..', '.kYYYYk.', '.kYbbYk.', '.kYbbYk.', '.kYYYYk.', '..kkkk..', '...kk...', '...kk...',
                 '...kk...', '...kk...', '...kk...', '...kk...', '...kk...', '...kk...', '..kkkk..', '.kkkkkk.'];

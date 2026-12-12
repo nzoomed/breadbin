@@ -2010,6 +2010,12 @@ init_charset:
         rts
 .segment "CODE"
 
+; Status-bar messages: TITLE_LEN glyphs each
+.macro MSG s
+        GTEXT s
+        .res TITLE_LEN - .strlen(s), GLYPH_SPACE
+.endmacro
+
 .include "stream.inc"
 .include "player.inc"
 .include "enemies.inc"
@@ -2030,11 +2036,6 @@ init_charset:
 
 .include "font.inc"
 
-; Status-bar messages: TITLE_LEN glyphs each
-.macro MSG s
-        GTEXT s
-        .res TITLE_LEN - .strlen(s), GLYPH_SPACE
-.endmacro
 msg_press:      MSG "     PRESS FIRE"
 msg_done:       MSG "   LEVEL COMPLETE!"
 msg_over:       MSG "      GAME OVER"

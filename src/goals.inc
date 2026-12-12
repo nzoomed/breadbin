@@ -9,7 +9,8 @@
 ; now, with the pickup sound. With GOAL_LOCKED it finishes the level only once
 ; every enemy that starts within GOAL_NEAR pixels of it (left or right) is
 ; beaten: squashed, shot, or fallen out (ob_st 2); until then a touch plays the
-; block sound, twice a second at most. Enemies come back with a life lost.
+; block sound and the status bar says how many are left for a second. Enemies come
+; back with a life lost.
 ;
 ; In LOWCODE (copied to $0400 at the start: c64.cfg).
 ; ---------------------------------------------------------------------------
@@ -17,6 +18,8 @@
 .pushseg
 .segment "BSS3"
 gl_d:       .res 2              ; an enemy's start x - the goal's
+gl_n:       .res 1              ; enemies left to beat
+gl_msg:     .res 1              ; frames the locked goal's message stays (0: none)
 .popseg
 
 .pushseg
@@ -32,9 +35,15 @@ goal_touch:
         sta goal_hit
 @no:    rts
 :       cmp #GOAL_CHECK
-        beq @check
-        cmp #GOAL_LOCKED
+        bne :+
+        jmp @check
+:       cmp #GOAL_LOCKED
         bne @no                 ; (other bits: nothing, for now)
+        lda gl_msg              ; just told: count again when it is about to go
+        cmp #GL_AGAIN
+        bcs @no
+        lda #0
+        sta gl_n
         lda cidx                ; the cell's x in pixels: column x 8
         jsr gl_x8
         ldx ob_n
@@ -56,19 +65,41 @@ goal_touch:
         lda gl_d + 1
         adc #>GOAL_NEAR
         cmp #>(2 * GOAL_NEAR)
-        bcc @locked
+        bcc @left
         bne @next
         cpy #<(2 * GOAL_NEAR)
-        bcc @locked
+        bcs @next
+@left:  inc gl_n
 @next:  dex
         bne @each
-        beq @goal               ; (always)
-@locked:
-        lda anim_tick           ; the block sound, twice a second at most
-        and #31
-        bne @no
+        lda gl_n
+        bne :+
+        jmp @goal
+:       lda gl_msg              ; the block sound, when the message is new
+        bne :+
         lda #SFX_BLOCK
-        jmp sfx_play
+        jsr sfx_play
+:       lda #GL_SHOW
+        sta gl_msg
+        lda #<msg_locked
+        ldy #>msg_locked
+        ldx #7                  ; yellow
+        jsr hud_message
+        lda gl_n                ; how many, in two digits
+        ldx #0
+:       cmp #10
+        bcc :+
+        sbc #10                 ; (carry set)
+        inx
+        bne :-                  ; (always)
+:       pha
+        txa
+        beq :+                  ; (no leading 0)
+        ldx #GL_SLOT
+        jsr draw_glyph
+:       pla
+        ldx #GL_SLOT + 1
+        jmp draw_glyph
 
 @check: lda cidx                ; its tile's x: (column & $fe) x 8
         and #$fe
@@ -77,8 +108,9 @@ goal_touch:
         cmp t16
         lda lv_start_x + 1
         sbc t16 + 1
-        bcs @no
-        lda t16
+        bcc :+
+        rts
+:       lda t16
         sta lv_start_x
         lda t16 + 1
         sta lv_start_x + 1
@@ -104,6 +136,20 @@ goal_touch:
         sta lv_start_y + 1
         lda #SFX_POWER
         jmp sfx_play
+
+; Every frame while playing (game_logic): the message goes after a while
+goal_tick:
+        lda gl_msg
+        beq :+
+        dec gl_msg
+        bne :+
+        jmp hud_init            ; the status bar again
+:       rts
+
+msg_locked: MSG "LOCKED -    TO BEAT"
+GL_SLOT     = 9                 ; where its number goes
+GL_SHOW     = 64                ; frames it stays after the last touch
+GL_AGAIN    = 16                ; still touched with fewer left: counted and shown again
 
 ; t16 = (A + 256 x cidxh) x 8
 gl_x8:  sta t16

@@ -132,6 +132,7 @@ game_logic:
         jsr player_update
         jsr shots_update        ; (shots.inc)
         jsr enemies_update
+        jsr goal_tick           ; (goals.inc)
 .ifndef AUTOPILOT                       ; (the test run never finishes)
         lda goal_hit
         beq :+

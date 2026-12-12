@@ -81,6 +81,11 @@ try {
     Put-Player $vm $FX $FY
     Steps $vm 10
     Check "all but one beaten: still locked (state $(Get-B $vm 'gstate'))" ((Get-B $vm 'gstate') -eq 0)
+    for ($i = 0; $i -lt 60; $i++) { Put-Player $vm $FX $FY; Put $vm $lbl['e_state'] ([byte[]](,0 * 16)); Step $vm 0 }
+    Check "the status bar says how many are left ($(Get-B $vm 'gl_n'))" ((Get-B $vm 'gl_n') -eq 1 -and (Get-B $vm 'gl_msg') -gt 0 -and (Get-B $vm 'hud_cols' 0) -eq 7 -and (Get-B $vm 'hud_x' 3) -eq (Get-B $vm 'hud_x' 2) + 24)
+    Save-Shot $vm "$build\goals-locked.png"
+    for ($i = 0; $i -lt 70; $i++) { Put-Player $vm $FX ($FY - 60); Put $vm $lbl['e_state'] ([byte[]](,0 * 16)); Step $vm 0 }
+    Check "and away from the flag shows the lives and score again (colour $(Get-B $vm 'hud_cols' 0))" ((Get-B $vm 'gl_msg') -eq 0 -and (Get-B $vm 'hud_cols' 0) -eq 10 -and (Get-B $vm 'hud_dirty') -eq 0)
     Set-B $vm 'ob_st' $near[0] 2
     $done = $false
     for ($i = 0; $i -lt 10 -and -not $done; $i++) { Put-Player $vm $FX $FY; Step $vm 0; $done = (Get-B $vm 'gstate') -eq 4 }

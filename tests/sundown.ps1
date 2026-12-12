@@ -102,8 +102,8 @@ $vm = Start-Game (New-GameAt 1 35 9 'saloon')
 try {
     Check 'the game starts' ((Get-Mem $vm $lbl['gstate'] 1)[0] -eq 0)
     $h = Get-Mem $vm $lbl['hl_on'] 7
-    Check ("hearts and shots: 3 hearts, 12 shots, at most 30, 10 from a box ($(($h | % { '{0:x2}' -f $_ }) -join ' '))") (
-        $h[0] -eq 1 -and $h[1] -eq 3 -and $h[2] -eq 0x12 -and $h[3] -eq 0x30 -and $h[4] -eq 0x10 -and $h[5] -eq 3 -and $h[6] -eq 0x12)
+    Check ("hearts and shots: 3 hearts, 20 shots, at most 50, 15 from a box ($(($h | % { '{0:x2}' -f $_ }) -join ' '))") (
+        $h[0] -eq 1 -and $h[1] -eq 3 -and $h[2] -eq 0x20 -and $h[3] -eq 0x50 -and $h[4] -eq 0x15 -and $h[5] -eq 3 -and $h[6] -eq 0x20)
     $gf = (Get-Mem $vm $lbl['et_flags'] 4) -join ' '
     Check "gunmen shoot back (flags $gf), every 60 steps ($((Get-Mem $vm $lbl['sh_every'] 1)[0]))" (
         ((Get-Mem $vm $lbl['et_flags'] 1)[0] -band 8) -and (Get-Mem $vm $lbl['sh_every'] 1)[0] -eq 60)
@@ -161,13 +161,16 @@ try {
 # locked until the ambush is beaten (levels 1-3: LEVEL COMPLETE, gstate 2; the
 # last: THE END, gstate 4). On the goal with the gang there, the level goes on;
 # with every enemy beaten (as if shot), it ends.
-foreach ($g in @(@(1, 163, 9, 'the jail door', 2), @(2, 168, 10, 'the stagecoach', 2), @(3, 149, 10, "the mine's gate", 2), @(4, 168, 10, "the gang's cabin door", 4))) {
+foreach ($g in @(@(1, 163, 9, 'the jail door', 2, 7), @(2, 168, 10, 'the stagecoach', 2, 7), @(3, 149, 10, "the mine's gate", 2, 8), @(4, 168, 10, "the gang's cabin door", 4, 7))) {
     $vm = Start-Game (New-GameAt $g[0] $g[1] $g[2] "goal$($g[0])")
     try {
         $what = if ($g[4] -eq 4) { 'THE END' } else { 'LEVEL COMPLETE' }
         $held = -not (Wait-Mem $vm $lbl['gstate'] $g[4] 3)
         $n = (Get-Mem $vm $lbl['ob_n'] 1)[0]
         Check "level $($g[0]): $($g[3]) stays locked while the gang is there" $held
+        Save-Shot $vm "$out\shot-$($g[0])-locked.png"
+        $m = (Get-Mem $vm $lbl['gl_msg'] 1)[0]; $left = (Get-Mem $vm $lbl['gl_n'] 1)[0]
+        Check "level $($g[0]): and the status bar says how many are left ($left)" ($m -gt 0 -and $m -le 64 -and $left -eq $g[5])
         Get-Mem $vm $lbl['ob_st'] 1 -Hold | Out-Null
         Put $vm $lbl['ob_st'] ([byte[]](,2 * $n))
         Put $vm $lbl['e_state'] ([byte[]](,0 * 16))               # (and none in a slot)
@@ -192,6 +195,18 @@ try {
     $p = Get-Mem $vm $lbl['px'] 2 -Hold
     Check "a life lost: the sheriff starts again at the lamp post (x $($p[0] + 256 * $p[1]))" (($p[0] + 256 * $p[1]) -eq 48 * 16)
 } finally { Stop-ViceMon $vm }
+
+# boxes of cartridges on the ground: walked into, 15 more shots
+foreach ($a in @(@(1, 4, 9), @(1, 135, 9), @(2, 25, 10), @(2, 139, 10), @(3, 96, 10), @(3, 118, 10), @(4, 42, 10), @(4, 99, 10), @(4, 137, 10))) {
+    $vm = Start-Game (New-GameAt $a[0] $a[1] $a[2] 'ammo' -NoEnemies)
+    try {
+        Hold $vm 0 20
+        Hold $vm 8 60
+        $n = (Get-Mem $vm $lbl['ammo'] 1 -Hold)[0]
+        Check ("level $($a[0]): walking right from column $($a[1]) picks up cartridges (20 -> {0:x2} shots)" -f $n) ($n -eq 0x35)
+        if ($a[1] -eq 4) { Save-Shot $vm "$out\shot-1-ammo.png" }
+    } finally { Stop-ViceMon $vm }
+}
 
 # a look at a few places in each level
 foreach ($s in @(@(1, 2, 9, 'start'), @(1, 146, 9, 'ambush'), @(2, 2, 10, 'canyon'), @(2, 84, 10, 'bridge'),

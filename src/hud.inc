@@ -77,6 +77,8 @@ hud_init:
 hud_message:
         sta msg_ptr
         sty msg_ptr + 1
+        lda #HUD_X + 72         ; evenly spaced (hud_init moves the coins with hearts)
+        sta hud_x + 3
         txa
         ldx #6
 :       sta hud_cols,x
@@ -98,6 +100,7 @@ hud_message:
 
 hud_update:
         lda gstate              ; a message is showing: the numbers wait
+        ora gl_msg              ; (a locked goal's: goals.inc)
         beq :+
         rts
 :       lda #0

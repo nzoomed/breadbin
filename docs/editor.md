@@ -77,7 +77,7 @@ the whole of its set anyway, so each level has the full room after the engine fo
 A level is finished when the player touches a tile with the **Goal** behaviour (the example's flag, at
 the right end of its map). Problems warns about a level with no goal on its map. A **Goal, locked
 until the enemies near it are beaten** finishes it only once every enemy starting within 20 tiles of
-it is squashed, shot or fallen out (Problems warns if there are none). A **Checkpoint** tile, once
+it is squashed, shot or fallen out (Problems warns if there are none); until then, touching it shows how many are left. A **Checkpoint** tile, once
 touched, is where the player starts again after losing a life. The game:
 
 * shows its **title picture** first, if it has one (Settings), with the title screen's song; fire goes on.

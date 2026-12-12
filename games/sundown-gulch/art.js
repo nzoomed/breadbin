@@ -158,9 +158,9 @@ SG.titleSong = 1;
 // The sheriff shoots from the start: fast bullets, two at a time. Gunmen shoot back
 // (at half the speed, so a sheriff can jump them), each every 60 of its steps (2.4 s)
 SG.shooting = { on: true, speed: 96, range: 40, count: 2, colour: 7, art: [0x00, 0xab, 0x2a, 0x00], every: 60 };
-// hearts and shots: 3 hearts a life; 12 shots to start each life with, 30 at most,
-// 10 from a box of cartridges
-SG.health = { hearts: 3, ammo: 12, ammoMax: 30, ammoPickup: 10 };
+// hearts and shots: 3 hearts a life; 20 shots to start each life with, 50 at most,
+// 15 from a box of cartridges
+SG.health = { hearts: 3, ammo: 20, ammoMax: 50, ammoPickup: 15 };
 // the sound effects, one for each event (SFX_* in src/level_format.inc; see editor/js/sounds.js)
 //   wave: 16 triangle, 32 sawtooth, 64 pulse, 128 noise; pitch: SID frequency (Hz x 17.03),
 //   slide: added each frame; pulse: width / 16; length: frames held; at frame stepAt the pitch steps by step

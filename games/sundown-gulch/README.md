@@ -11,10 +11,11 @@ clear them out, and free the people they've locked up. Each level ends with an a
 4. **The Hideout**: the gang's camp in the hills at sundown, where they hold the town's banker.
 
 All four levels can be played, with music, sounds and a title picture. The sheriff has 3 hearts a
-life and counts his shots: 12 to start each life, at most 30, 10 more from each box of cartridges.
+life and counts his shots: 20 to start each life, at most 50, 15 more from each box of cartridges.
 A heart lying about gives one back. Gunmen shoot back when they face the sheriff at his height:
 jump over their bullets. The deputy, the stagecoach, the mine's gate and the
-banker stay locked until the gang waiting there is beaten (the door clunks until then), and lamp
+banker stay locked until the gang waiting there is beaten (touch the door to see how many are left;
+once they are, walk into it to finish the level), and lamp
 posts along the way are checkpoints: after a life lost the sheriff starts again at the last one.
 A star in a strongbox gives rapid fire (hold fire) until a life is lost.
 
