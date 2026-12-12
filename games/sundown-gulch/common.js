@@ -1,6 +1,6 @@
 // common.js - Sundown Gulch: the tile pictures every tile set uses (each set has
 // its own colours, so they look a little different in each): coins, strongboxes,
-// pickups, cacti, the letters of signs, and the helpers that build tiles.
+// pickups, the lamp post (a checkpoint), cacti, the letters of signs, and the helpers that build tiles.
 // 16 rows of 8 double-wide pixels:  .  background   b  shared colour 1
 //   k  shared colour 2   Y  the tile's own colour
 var SG = window.SG || (window.SG = {});
@@ -34,11 +34,14 @@ SG.parts = (function () {
                  '...kk...', '........', '........', '........', '........', '........', '........', '........'];
     var AMMO = ['........', '........', '.b.b.b.b', '.Y.Y.Y.Y', '.Y.Y.Y.Y', '.Y.Y.Y.Y', 'kkkkkkkk', 'kbbbbbbk',
                 'kbbbbbbk', 'kkkkkkkk', '........', '........', '........', '........', '........', '........'];
+    // a lamp post: a checkpoint (touched, the sheriff starts here again after a life)
+    var LAMP = ['..kkkk..', '.kYYYYk.', '.kYbbYk.', '.kYbbYk.', '.kYYYYk.', '..kkkk..', '...kk...', '...kk...',
+                '...kk...', '...kk...', '...kk...', '...kk...', '...kk...', '...kk...', '..kkkk..', '.kkkkkk.'];
     var CACTUS = ['...kk...', '..kYYk..', '..kYYk..', '.kkYYk..', 'kYkYYk..', 'kYkYYkk.', 'kYkYYkYk', 'kYYYYkYk',
                   '.kkYYYYk', '..kYYkk.', '..kYYk..', '..kYYk..', '..kYYk..', '..kYYk..', '..kYYk..', '..kYYk..'];
 
     // The tiles every set has: coin, the boxes, the pickups. Colours: the coin's,
-    // the boxes', and the canteen's, star's and money bag's (the heart red, the cartridges yellow).
+    // the boxes', and the canteen's, star's and money bag's (the heart red, the cartridges and the lamp post yellow).
     function basics(c) {
         return [
             { name: 'coin', colour: c.coin, attr: 'coin', delay: 6, frames: [COIN[0], COIN[1], COIN[2], COIN[1]] },
@@ -54,14 +57,15 @@ SG.parts = (function () {
             { name: 'star', colour: c.star, attr: 'pickup:power', rows: STAR },
             { name: 'money bag', colour: c.bag, attr: 'pickup:bonus', rows: MONEY_BAG },
             { name: 'heart', colour: c.heart === undefined ? C.RED : c.heart, attr: 'pickup:heart', rows: HEART },
-            { name: 'cartridges', colour: c.ammo === undefined ? C.YELLOW : c.ammo, attr: 'pickup:ammo', rows: AMMO }
+            { name: 'cartridges', colour: c.ammo === undefined ? C.YELLOW : c.ammo, attr: 'pickup:ammo', rows: AMMO },
+            { name: 'lamp post', colour: c.lamp === undefined ? C.YELLOW : c.lamp, attr: 'checkpoint', rows: LAMP }
         ];
     }
     // the symbols of those tiles in every set's maps
     var BASIC_SYMBOLS = {
         '$': 'coin', '?': 'box', '+': 'box life', '^': 'box power', '%': 'box bonus',
         'c': 'canteen', '*': 'star', 'm': 'money bag',
-        '!': 'box heart', '&': 'box ammo', 'h': 'heart', 'a': 'cartridges'
+        '!': 'box heart', '&': 'box ammo', 'h': 'heart', 'a': 'cartridges', 'q': 'lamp post'
     };
     var BLOCKS = { used: 'box used', items: ['canteen', 'star', 'money bag', 'heart', 'cartridges'], powerShoot: false };
 

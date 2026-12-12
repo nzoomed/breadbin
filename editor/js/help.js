@@ -71,7 +71,7 @@ var Help = (function () {
         '<h2>Tiles</h2>',
         '<p>Keys 1-4 choose background, shared colour 1, shared colour 2 or the cell colour; the right mouse button draws',
         'background. Each cell has its own colour, mode and behaviour: <i>empty</i>, <i>solid</i>, <i>platform</i> (you can',
-        'jump up through it and stand on it), <i>coin</i>, <i>pickup</i>, <i>block</i> or <i>goal</i> (touching it finishes the level). <b>Animate this tile</b> adds frames; the preview plays at',
+        'jump up through it and stand on it), <i>coin</i>, <i>pickup</i>, <i>block</i>, <i>goal</i> (touching it finishes the level), a <i>locked goal</i> (only once the enemies within 20 tiles of it are beaten) or a <i>checkpoint</i> (touched, the player starts there again after a life). <b>Animate this tile</b> adds frames; the preview plays at',
         'game speed, and so does the map.</p>',
         '<p><b>Blocks and pickups:</b> a <i>block</i> is solid; when the player jumps into it from below it turns into the used block and',
         'gives what its behaviour says: a coin at once, or an item (an extra life, the power-up, 1000 points, a heart or ammunition) that appears on top of',

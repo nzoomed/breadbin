@@ -13,14 +13,16 @@ clear them out, and free the people they've locked up. Each level ends with an a
 **Work in progress.** All four levels can be played, with music, sounds and a title picture. The
 sheriff has 3 hearts a life and counts his shots: 12 to start each life, at most 30, 10 more from
 each box of cartridges. A heart lying about gives one back. Gunmen shoot back when they face the
-sheriff at his height: jump over their bullets.
+sheriff at his height: jump over their bullets. The deputy, the stagecoach, the mine's gate and the
+banker stay locked until the gang waiting there is beaten (the door clunks until then), and lamp
+posts along the way are checkpoints: after a life lost the sheriff starts again at the last one.
 Still to come:
 
 1. ~~Main Street, on today's engine~~
 2. ~~Levels 2-4, a western tune, sounds and a title picture~~
 3. ~~Hearts and ammunition (the engine)~~
 4. ~~Enemies that shoot back~~
-5. The rescue opens only when the ambush is beaten, and checkpoints
+5. ~~The rescue opens only when the ambush is beaten, and checkpoints~~
 6. Power-ups, testing on NTSC, and a release
 
 ## Play it

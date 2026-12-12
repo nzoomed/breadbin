@@ -1,4 +1,4 @@
-// blockops.js - blocks and pickups (level format version 8; hearts and ammunition 9): the cell
+// blockops.js - blocks and pickups (level format version 8; hearts, ammunition, checkpoints and locked goals 9): the cell
 // behaviours that make them, their settings and their problems.
 //
 // A block is a tile of solid cells with the block bit: bumped from below it
@@ -30,7 +30,9 @@ var BlockOps = (function () {
         [BLOCK | LF.GIVE_BONUS, 'Block: gives 1000 points', 'block (1000 points)'],
         [BLOCK | LF.GIVE_HEART, 'Block: gives a heart', 'block (heart)'],
         [BLOCK | LF.GIVE_AMMO, 'Block: gives ammunition', 'block (ammunition)'],
-        [LF.ATTR_GOAL, 'Goal (touching it finishes the level)', 'goal']
+        [LF.ATTR_GOAL, 'Goal (touching it finishes the level)', 'goal'],
+        [LF.ATTR_GOAL | LF.GOAL_LOCKED, 'Goal, locked until the enemies near it are beaten', 'locked goal'],
+        [LF.ATTR_GOAL | LF.GOAL_CHECK, 'Checkpoint (the player starts here again after a life)', 'checkpoint']
     ];
 
     function word(a) {

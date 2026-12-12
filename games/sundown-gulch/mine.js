@@ -92,8 +92,8 @@ var TILES = [
         'kYYYYYYk',
         'kkkkkkkk'] },
     // the gate the miners are held behind: reaching it frees them and ends the level
-    { name: 'gate top', colour: YELLOW, attr: 'goal', rows: ['kkkkkkkk', 'bbbbbbbb', 'bYbbbbYb', 'bbbbbbbb', 'kkkkkkkk'].concat(rep(BARS, 11)) },
-    { name: 'gate', colour: YELLOW, attr: 'goal', rows: rep(BARS, 6).concat(['bkkkkkkb', 'bbbbbbbb'], rep(BARS, 6), ['kkkkkkkk', 'bbbbbbbb']) }
+    { name: 'gate top', colour: YELLOW, attr: 'locked', rows: ['kkkkkkkk', 'bbbbbbbb', 'bYbbbbYb', 'bbbbbbbb', 'kkkkkkkk'].concat(rep(BARS, 11)) },
+    { name: 'gate', colour: YELLOW, attr: 'locked', rows: rep(BARS, 6).concat(['bkkkkkkb', 'bbbbbbbb'], rep(BARS, 6), ['kkkkkkkk', 'bbbbbbbb']) }
 ].concat(P.basics({ coin: YELLOW, box: YELLOW, canteen: CYAN, star: YELLOW, bag: WHITE }));
 TILES.forEach(function (t, i) { if (t.rows === null) t.rows = flip(TILES[i - 1].rows); });
 

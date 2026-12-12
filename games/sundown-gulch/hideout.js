@@ -60,8 +60,8 @@ var TILES = [
     { name: 'roof left', colour: RED, attr: ['oneway', 'oneway', '', ''], rows: ROOF_LEFT.concat(rep('........', 10)) },
     { name: 'roof right', colour: RED, attr: ['oneway', 'oneway', '', ''], rows: flip(ROOF_LEFT).concat(rep('........', 10)) },
     // the cabin the banker is held in: reaching its door frees him and ends the game
-    { name: 'door top', colour: YELLOW, attr: 'goal', rows: DOOR_TOP },
-    { name: 'door', colour: YELLOW, attr: 'goal', rows: DOOR },
+    { name: 'door top', colour: YELLOW, attr: 'locked', rows: DOOR_TOP },
+    { name: 'door', colour: YELLOW, attr: 'locked', rows: DOOR },
     // the watchtower: a platform on props
     { name: 'tower', colour: YELLOW, attr: ['oneway', 'oneway', '', ''],
       rows: ['kkkkkkkk', 'bbbbbbbb', 'bYbbbYbb', 'kkkkkkkk', '.kb..kb.', '.kb..kb.', '.kb..kb.', '.kb..kb.'].concat(rep('.kb..kb.', 8)) },

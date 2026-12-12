@@ -227,9 +227,22 @@ var Levels = (function () {
     function hasGoal(v) {
         var goal = {};
         v.tiles.forEach(function (t, i) {
-            for (var k = 0; k < 4; k++) if (v.charAttr[t.chars[k]] & LF.ATTR_GOAL) goal[i] = true;
+            for (var k = 0; k < 4; k++) { var a = v.charAttr[t.chars[k]]; if ((a & LF.ATTR_GOAL) && (a & LF.ATTR_GIVES) !== LF.GOAL_CHECK) goal[i] = true; }
         });
         return v.map.rows.some(function (r) { return r.some(function (t) { return goal[t]; }); });
+    }
+
+    // is there a locked goal with no enemy starting within GOAL_NEAR pixels (20 tiles) of it?
+    function lockedAlone(v) {
+        var locked = {}, near = LF.GOAL_NEAR / 16;
+        v.tiles.forEach(function (t, i) {
+            for (var k = 0; k < 4; k++) { var a = v.charAttr[t.chars[k]]; if ((a & LF.ATTR_GOAL) && (a & LF.ATTR_GIVES) === LF.GOAL_LOCKED) locked[i] = true; }
+        });
+        return v.map.rows.some(function (r) {
+            return r.some(function (t, x) {
+                return locked[t] && !v.objects.some(function (o) { return Math.abs(o.x - x) < near; });
+            });
+        });
     }
 
     // Problems of every level: those of the level being edited as they are, the
@@ -248,6 +261,8 @@ var Levels = (function () {
             }
             if (!hasGoal(v))
                 res.warnings.push((label || 'This level: ') + 'no goal on the map, so it can\'t be finished. Give a tile the Goal behaviour (Tiles) and put it on the map.');
+            if (lockedAlone(v))
+                res.warnings.push((label || 'This level: ') + 'a locked goal has no enemies starting within 20 tiles of it, so it is open from the start.');
         });
         return res;
     }

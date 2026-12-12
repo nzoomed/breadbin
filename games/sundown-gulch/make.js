@@ -27,7 +27,8 @@ SG.make = function () {
     var PIX = { '.': 0, 'b': 1, 'k': 2, 'Y': 3 };
     var GIVES = { coin: LF.GIVE_COIN, life: LF.GIVE_LIFE, power: LF.GIVE_POWER, bonus: LF.GIVE_BONUS,
                   heart: LF.GIVE_HEART, ammo: LF.GIVE_AMMO };
-    // a behaviour in words: '', solid, oneway, coin, goal, block:<gives>, pickup:<gives>
+    // a behaviour in words: '', solid, oneway, coin, goal, locked (a goal that opens once the enemies
+    // near it are beaten), checkpoint, block:<gives>, pickup:<gives>
     function attrOf(w) {
         if (!w) return 0;
         var m = /^(block|pickup):(\w+)$/.exec(w);
@@ -35,7 +36,8 @@ SG.make = function () {
             if (!(m[2] in GIVES)) throw new Error('Unknown item "' + m[2] + '"');
             return m[1] === 'block' ? LF.ATTR_SOLID | LF.ATTR_BLOCK | GIVES[m[2]] : LF.ATTR_COIN | GIVES[m[2]];
         }
-        var a = { solid: LF.ATTR_SOLID, oneway: LF.ATTR_ONEWAY, coin: LF.ATTR_COIN, goal: LF.ATTR_GOAL }[w];
+        var a = { solid: LF.ATTR_SOLID, oneway: LF.ATTR_ONEWAY, coin: LF.ATTR_COIN, goal: LF.ATTR_GOAL,
+              locked: LF.ATTR_GOAL | LF.GOAL_LOCKED, checkpoint: LF.ATTR_GOAL | LF.GOAL_CHECK }[w];
         if (a === undefined) throw new Error('Unknown behaviour "' + w + '"');
         return a;
     }

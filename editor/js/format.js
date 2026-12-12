@@ -90,6 +90,7 @@ var LF = {
     // character behaviour bits
     ATTR_SOLID: 1, ATTR_ONEWAY: 2, ATTR_COIN: 4, ATTR_GOAL: 8,
     ATTR_BLOCK: 16,     // (version 8) bumped from below: the used tile, and what ATTR_GIVES says
+    GOAL_CHECK: 0x20, GOAL_LOCKED: 0x40, GOAL_NEAR: 320,   // (version 9) with ATTR_GOAL: a checkpoint; a goal locked until the enemies within GOAL_NEAR px are beaten
     ATTR_GIVES: 0xe0, GIVE_COIN: 0, GIVE_LIFE: 0x20, GIVE_POWER: 0x40, GIVE_BONUS: 0x60,
     GIVE_HEART: 0x80, GIVE_AMMO: 0xa0,      // (version 9)
 

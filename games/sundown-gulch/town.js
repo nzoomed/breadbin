@@ -130,9 +130,9 @@ var TILES = [
         'kkkkkkkk'] },
     // (the coin, the strongboxes and the pickups are added below: common.js)
     // the jail's door: reaching it rescues the prisoner and ends the level
-    { name: 'jail door top', colour: WHITE, attr: 'goal', rows: ['YYYkYYYk', 'YYYkYYYk', 'bbbbbbbb'].concat(
+    { name: 'jail door top', colour: WHITE, attr: 'locked', rows: ['YYYkYYYk', 'YYYkYYYk', 'bbbbbbbb'].concat(
         rep('bkbkkbkb', 5), ['bbbbbbbb'], rep('bkbkkbkb', 7)) },
-    { name: 'jail door', colour: WHITE, attr: 'goal', rows: [
+    { name: 'jail door', colour: WHITE, attr: 'locked', rows: [
         'bkbkkbkb',
         'bkbkkbkb',
         'bkbbbbkb',

@@ -51,8 +51,12 @@ var MapOps = (function () {
         else if (a & LF.ATTR_SOLID) w.push('solid');
         if (a & LF.ATTR_ONEWAY) w.push('platform');
         if (a & LF.ATTR_COIN) w.push(it && !(a & LF.ATTR_BLOCK) ? item + ' pickup' : 'coin');
-        if (a & LF.ATTR_GOAL) w.push('goal');
+        if (a & LF.ATTR_GOAL) w.push(goalWord(a));
         return w.length ? w.join(', ') : 'empty';
+    }
+    function goalWord(a) {
+        var g = a & LF.ATTR_GIVES;
+        return g === LF.GOAL_CHECK ? 'checkpoint' : g === LF.GOAL_LOCKED ? 'locked goal' : 'goal';
     }
     function solid(p, x, y) { return inside(p, x, y) && (tileAttr(p, tileAt(p, x, y)) & LF.ATTR_SOLID) !== 0; }
 

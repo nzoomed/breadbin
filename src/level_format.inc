@@ -178,6 +178,11 @@ ATTR_SOLID      = 1
 ATTR_ONEWAY     = 2     ; platform: solid from above only
 ATTR_COIN       = 4
 ATTR_GOAL       = 8     ; touching it finishes the level
+                        ; (version 9) with ATTR_GIVES bits: GOAL_CHECK or GOAL_LOCKED (goals.inc)
+GOAL_CHECK      = $20   ; with ATTR_GOAL: a checkpoint, where the player starts again after a life
+GOAL_LOCKED     = $40   ; with ATTR_GOAL: a goal that opens once every enemy starting within
+                        ; GOAL_NEAR pixels of it is beaten
+GOAL_NEAR       = 320   ; (20 tiles: a screen)
 ATTR_BLOCK      = 16    ; (version 8) with ATTR_SOLID: bumped from below, it turns into
                         ;   the used-block tile and gives what ATTR_GIVES says
 ATTR_GIVES      = $E0   ; a block: what it gives; a coin (ATTR_COIN): what it is (item = attr >> 5)

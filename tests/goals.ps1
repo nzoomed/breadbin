@@ -1,0 +1,112 @@
+# goals.ps1 - checkpoints and locked goals (src/goals.inc), run in VICE frame
+# by frame on the test level, its flag (characters 15-18) made into each in
+# turn: a locked goal doesn't finish the level while enemies that start within
+# 20 tiles of it are not beaten, and does once they are; a checkpoint becomes
+# where the player starts again, and a life lost starts there; one left of
+# the start now changes nothing.
+#   .\tests\goals.ps1
+param([int]$Port = 6523)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$build = Join-Path $root 'build'
+. (Join-Path $PSScriptRoot 'vicemon.ps1')
+
+& "$root\build.ps1" | Out-Null
+if ($LASTEXITCODE) { 'the build failed'; exit 1 }
+$lbl = @{}
+foreach ($l in Get-Content (Join-Path $build 'engine.lbl')) {
+    $q = $l.Split(' '); if ($q.Count -ge 3) { $lbl[$q[2].TrimStart('.')] = [Convert]::ToInt32($q[1], 16) }
+}
+$fail = 0
+function Check([string]$what, [bool]$ok) {
+    if ($ok) { "  ok    $what" } else { "  FAIL  $what"; $script:fail++ }
+}
+function Put($vm, [int]$addr, [byte[]]$bytes) {
+    $end = $addr + $bytes.Length - 1
+    $null = Send-Cmd $vm 0x02 ([byte[]](0, ($addr -band 255), ($addr -shr 8), ($end -band 255), ($end -shr 8), 0, 0, 0) + $bytes)
+}
+function Get-B($vm, [string]$name, [int]$i = 0) { (Get-Mem $vm ($lbl[$name] + $i) 1 -Hold)[0] }
+function Set-B($vm, [string]$name, [int]$i, [int]$v) { Put $vm ($lbl[$name] + $i) ([byte[]]($v -band 255)) }
+function Get-W($vm, [string]$name) { $b = Get-Mem $vm $lbl[$name] 2 -Hold; $b[0] + 256 * $b[1] }
+function Set-W($vm, [string]$name, [int]$v) { Put $vm $lbl[$name] ([byte[]](($v -band 255), (($v -shr 8) -band 255))) }
+function Step($vm, [int]$bits = 0) {
+    if (-not (Stop-At $vm $lbl['game_logic'])) { throw 'the game did not reach its logic' }
+    Put $vm $lbl['joy'] ([byte[]]((-bnot $bits) -band 255))
+}
+function Steps($vm, [int]$n, [int]$bits = 0) { for ($i = 0; $i -lt $n; $i++) { Step $vm $bits } }
+$GOAL_X = 77; $GOAL_Y = 18                                        # the test level's flag
+$FX = $GOAL_X * 16; $FY = ($GOAL_Y + 1) * 16 - 20                 # the player standing on it (PL_H 20)
+# the flag's four characters: behaviour a
+function Set-Flag($vm, [int]$a) { Put $vm ($lbl['char_attr'] + 15) ([byte[]]($a, $a, $a, $a)) }
+# the player put at (x, y), still
+function Put-Player($vm, [int]$x, [int]$y) {
+    Set-W $vm 'px' $x; Set-W $vm 'py' $y; Set-W $vm 'pvx' 0; Set-W $vm 'pvy' 0
+}
+# the player on the flag, the camera with it (the map around the camera is filled in)
+function Go-Flag($vm) {
+    Put-Player $vm $FX $FY
+    Set-B $vm 'cam_reset' 0 1
+    for ($i = 0; $i -lt 20; $i++) { Put-Player $vm $FX ($FY - 40); Put $vm $lbl['e_state'] ([byte[]](,0 * 16)); Step $vm 0 }
+}
+function Ob-X($vm, [int]$i) { (Get-B $vm 'ob_xl' $i) + 256 * (Get-B $vm 'ob_xh' $i) }
+# the level's enemies starting within 20 tiles of the flag
+function Near($vm) { @(0..((Get-B $vm 'ob_n') - 1) | Where-Object { [Math]::Abs((Ob-X $vm $_) - $FX) -lt 320 }) }
+# from the title: start the game, no enemies on the screen
+function Start-Play($vm) {
+    Step $vm 16
+    Step $vm 16
+    Put $vm $lbl['e_state'] ([byte[]](,0 * 16))
+    Steps $vm 10
+}
+
+$vm = Start-ViceMon "-autostartprgmode 1 -autostart `"$build\engine.prg`"" $Port
+try {
+    Check 'the title shows' (Wait-Mem $vm $lbl['gstate'] 1 30)
+
+    # --- a locked goal (ATTR_GOAL | GOAL_LOCKED)
+    Set-Flag $vm 0x48
+    Start-Play $vm
+    $near = Near $vm
+    Go-Flag $vm
+    Check "enemies start within 20 tiles of the flag: $($near.Count)" ($near.Count -gt 0)
+    $over = $false
+    for ($i = 0; $i -lt 40; $i++) {
+        Put-Player $vm $FX $FY
+        Put $vm $lbl['e_state'] ([byte[]](,0 * 16))
+        Step $vm 0
+        if ((Get-B $vm 'gstate') -ne 0) { $over = $true }
+    }
+    Check "on the locked flag, with them not beaten: the level goes on (state $(Get-B $vm 'gstate'))" (-not $over)
+    foreach ($k in $near | Select-Object -Skip 1) { Set-B $vm 'ob_st' $k 2 }
+    Put-Player $vm $FX $FY
+    Steps $vm 10
+    Check "all but one beaten: still locked (state $(Get-B $vm 'gstate'))" ((Get-B $vm 'gstate') -eq 0)
+    Set-B $vm 'ob_st' $near[0] 2
+    $done = $false
+    for ($i = 0; $i -lt 10 -and -not $done; $i++) { Put-Player $vm $FX $FY; Step $vm 0; $done = (Get-B $vm 'gstate') -eq 4 }
+    Check "every one beaten: the flag finishes the level (THE END, state $(Get-B $vm 'gstate'))" $done
+    Save-Shot $vm "$build\goals.png"
+
+    # --- a checkpoint (ATTR_GOAL | GOAL_CHECK)
+    Check 'then the title again' (Wait-Mem $vm $lbl['gstate'] 1 15)
+    Set-Flag $vm 0x28
+    Start-Play $vm
+    $sx = Get-W $vm 'lv_start_x'; $sy = Get-W $vm 'lv_start_y'
+    Go-Flag $vm
+    Check "above the checkpoint, not touching it: no change ($(Get-W $vm 'lv_start_x'))" ((Get-W $vm 'lv_start_x') -eq $sx)
+    for ($i = 0; $i -lt 4; $i++) { Put-Player $vm $FX $FY; Step $vm 0 }
+    Check "the checkpoint is where the player starts now ($sx, $sy -> $(Get-W $vm 'lv_start_x'), $(Get-W $vm 'lv_start_y'))" (
+        (Get-W $vm 'lv_start_x') -eq $FX -and (Get-W $vm 'lv_start_y') -eq $FY)
+    Check 'and the level goes on' ((Get-B $vm 'gstate') -eq 0)
+    $lives = Get-B $vm 'lives'
+    Put-Player $vm ($FX - 100) 900                                 # (fallen out of the map)
+    Steps $vm 4
+    Check "a life lost ($lives -> $(Get-B $vm 'lives')): the player starts again on the checkpoint ($(Get-W $vm 'px'), $(Get-W $vm 'py'))" (
+        (Get-B $vm 'lives') -eq $lives - 1 -and (Get-W $vm 'px') -eq $FX -and (Get-W $vm 'py') -eq $FY)
+    Set-W $vm 'lv_start_x' ($FX + 160)
+    for ($i = 0; $i -lt 4; $i++) { Put-Player $vm $FX $FY; Step $vm 0 }
+    Check "a checkpoint left of the start now changes nothing ($(Get-W $vm 'lv_start_x'))" ((Get-W $vm 'lv_start_x') -eq $FX + 160)
+} finally { Stop-ViceMon $vm }
+
+if ($fail) { "FAILED: $fail"; exit 1 }
+'ALL PASSED'

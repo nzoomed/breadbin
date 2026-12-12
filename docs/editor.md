@@ -75,7 +75,10 @@ A set no level uses any more is dropped. A set of its own costs a level nothing:
 the whole of its set anyway, so each level has the full room after the engine for its own tiles.
 
 A level is finished when the player touches a tile with the **Goal** behaviour (the example's flag, at
-the right end of its map). Problems warns about a level with no goal on its map. The game:
+the right end of its map). Problems warns about a level with no goal on its map. A **Goal, locked
+until the enemies near it are beaten** finishes it only once every enemy starting within 20 tiles of
+it is squashed, shot or fallen out (Problems warns if there are none). A **Checkpoint** tile, once
+touched, is where the player starts again after losing a life. The game:
 
 * shows its **title picture** first, if it has one (Settings), with the title screen's song; fire goes on.
 * starts on a **title screen**: level 1 runs without the player while the status bar shows the game's
@@ -98,7 +101,7 @@ the right end of its map). Problems warns about a level with no goal on its map.
 | Play from here | G | click a spot: the game starts with the player there (the level is not changed). Shift+F9 does the same from the mouse with any tool |
 
 * With the tile tools, right-click picks up the tile under the mouse.
-* Pick a tile from the **Tiles** panel; the letters show what it does: S solid, P platform, C coin or pickup, B block, G goal.
+* Pick a tile from the **Tiles** panel; the letters show what it does: S solid, P platform, C coin or pickup, B block, G goal, L locked goal, K checkpoint.
 * **Undo / Redo** (Ctrl+Z, Ctrl+Y) cover every change, 200 steps back.
 * **Screen size** shows a dashed frame of what fits on the C64 screen (38 x 22 characters) around
   the mouse.
@@ -125,7 +128,7 @@ Open the **Tiles** tab (or double-click a tile in the map view). Choose a tile o
   have thin pixels in background and the cell colour only. Behaviour is per cell because the game
   checks collisions per cell: empty, solid, platform (solid from above only), coin, a pickup (a coin
   that gives an extra life, the power-up or 1000 points), a block (solid; bumped from below it gives a
-  coin or one of those items) or goal (touching it finishes the level).
+  coin or one of those items), goal (touching it finishes the level), locked goal or checkpoint.
 * **New / Duplicate / Delete** tiles. Deleting a tile used on the map asks first and puts tile 0
   (or 1) there instead; the map is renumbered for you.
 * **Animation:** "Animate this tile" adds a second frame. Choose a frame below the preview to draw

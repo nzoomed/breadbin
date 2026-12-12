@@ -127,12 +127,12 @@ var TILES = [
         '.kkkkkk.',
         '..kkkk..'] },
     // the stolen stagecoach, 3 x 2 tiles: reaching it frees its driver and ends the level
-    { name: 'coach left', colour: RED, attr: 'goal', rows: COACH_LEFT },
-    { name: 'coach', colour: RED, attr: 'goal', rows: COACH_MIDDLE },
-    { name: 'coach right', colour: RED, attr: 'goal', rows: flip(COACH_LEFT) },
-    { name: 'coach wheel left', colour: [RED, RED, YELLOW, YELLOW], attr: 'goal', rows: UNDER_LEFT },
-    { name: 'coach under', colour: RED, attr: 'goal', rows: UNDER_MIDDLE },
-    { name: 'coach wheel right', colour: [RED, RED, YELLOW, YELLOW], attr: 'goal', rows: flip(UNDER_LEFT) }
+    { name: 'coach left', colour: RED, attr: 'locked', rows: COACH_LEFT },
+    { name: 'coach', colour: RED, attr: 'locked', rows: COACH_MIDDLE },
+    { name: 'coach right', colour: RED, attr: 'locked', rows: flip(COACH_LEFT) },
+    { name: 'coach wheel left', colour: [RED, RED, YELLOW, YELLOW], attr: 'locked', rows: UNDER_LEFT },
+    { name: 'coach under', colour: RED, attr: 'locked', rows: UNDER_MIDDLE },
+    { name: 'coach wheel right', colour: [RED, RED, YELLOW, YELLOW], attr: 'locked', rows: flip(UNDER_LEFT) }
 ].concat(P.basics({ coin: YELLOW, box: YELLOW, canteen: CYAN, star: YELLOW, bag: YELLOW }));
 
 SG.tileSets.push({

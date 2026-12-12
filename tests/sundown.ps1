@@ -1,6 +1,7 @@
 # sundown.ps1 - plays Sundown Gulch (games\sundown-gulch) in VICE: the title
 # picture with the title song, the title, and in each level the jumps it is
-# built around and the goal that ends it; a chasm that costs a life; and
+# built around and the goal that ends it, locked until the ambush is beaten;
+# a lamp post (a checkpoint); a chasm that costs a life; and
 # screenshots (build\sundown-gulch\shot-*.png).
 # Builds the game first (games\sundown-gulch\make.ps1); run build.ps1 before it.
 param([int]$Port = 6520)
@@ -155,15 +156,41 @@ try {
     Save-Shot $vm "$out\shot-4-roof.png"
 } finally { Stop-ViceMon $vm }
 
-# each level's goal: the jail door, the stagecoach, the mine's gate, the cabin door
-# (levels 1-3: LEVEL COMPLETE, gstate 2; the last: THE END, gstate 4)
+# each level's goal: the jail door, the stagecoach, the mine's gate, the cabin door,
+# locked until the ambush is beaten (levels 1-3: LEVEL COMPLETE, gstate 2; the
+# last: THE END, gstate 4). On the goal with the gang there, the level goes on;
+# with every enemy beaten (as if shot), it ends.
 foreach ($g in @(@(1, 163, 9, 'the jail door', 2), @(2, 168, 10, 'the stagecoach', 2), @(3, 149, 10, "the mine's gate", 2), @(4, 168, 10, "the gang's cabin door", 4))) {
     $vm = Start-Game (New-GameAt $g[0] $g[1] $g[2] "goal$($g[0])")
     try {
         $what = if ($g[4] -eq 4) { 'THE END' } else { 'LEVEL COMPLETE' }
-        Check "level $($g[0]): $($g[3]) ends the level ($what)" (Wait-Mem $vm $lbl['gstate'] $g[4] 5)
+        $held = -not (Wait-Mem $vm $lbl['gstate'] $g[4] 3)
+        $n = (Get-Mem $vm $lbl['ob_n'] 1)[0]
+        Check "level $($g[0]): $($g[3]) stays locked while the gang is there" $held
+        Get-Mem $vm $lbl['ob_st'] 1 -Hold | Out-Null
+        Put $vm $lbl['ob_st'] ([byte[]](,2 * $n))
+        Put $vm $lbl['e_state'] ([byte[]](,0 * 16))               # (and none in a slot)
+        Resume-Vice $vm
+        Check "level $($g[0]): the gang beaten, $($g[3]) ends the level ($what)" (Wait-Mem $vm $lbl['gstate'] $g[4] 5)
     } finally { Stop-ViceMon $vm }
 }
+
+# a checkpoint: Main Street's first lamp post (column 48); walking past it makes
+# it where the sheriff starts again, and a life lost starts him there
+$vm = Start-Game (New-GameAt 1 44 9 'lamp' -NoEnemies)
+try {
+    Hold $vm 0 20
+    Hold $vm 8 60
+    Hold $vm 0 10
+    $s = Get-Mem $vm $lbl['lv_start_x'] 2 -Hold
+    Check "Main Street: walking past a lamp post makes it the start ($($s[0] + 256 * $s[1]))" (($s[0] + 256 * $s[1]) -eq 48 * 16)
+    Save-Shot $vm "$out\shot-1-lamp.png"
+    Hold $vm 8 40
+    Put $vm $lbl['py'] ([byte[]](0x80, 0x03))                       # (fallen out of the map)
+    Hold $vm 0 30
+    $p = Get-Mem $vm $lbl['px'] 2 -Hold
+    Check "a life lost: the sheriff starts again at the lamp post (x $($p[0] + 256 * $p[1]))" (($p[0] + 256 * $p[1]) -eq 48 * 16)
+} finally { Stop-ViceMon $vm }
 
 # a look at a few places in each level
 foreach ($s in @(@(1, 2, 9, 'start'), @(1, 146, 9, 'ambush'), @(2, 2, 10, 'canyon'), @(2, 84, 10, 'bridge'),

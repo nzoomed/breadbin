@@ -104,7 +104,8 @@ behaviour bit in the collision check).
 
 ### F2. Checkpoints (M)
 
-A tile that, once touched, becomes where the player starts again after losing a life. Long levels
+**Done** (step 5 of Sundown Gulch, with goals locked until the enemies near them are beaten:
+`src/goals.inc`). A tile that, once touched, becomes where the player starts again after losing a life. Long levels
 (up to 1000 tiles) badly need it. The taken list already remembers cells, so a used checkpoint can
 stay used.
 

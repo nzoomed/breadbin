@@ -367,6 +367,31 @@
             bad.join('; ') || r.files.length + ' files, ' + r.free + ' blocks free');
     });
 
+    // Checkpoints and locked goals (version 9): a goal cell with GOAL_CHECK or GOAL_LOCKED
+    attempt('checkpoints', function () {
+        var bad = [];
+        function want(ok, what) { if (!ok) bad.push(what); }
+        function goalWarn(q) { return Levels.check(q).warnings.filter(function (m) { return /no goal/.test(m); }).length; }
+        function aloneWarn(q) { return Levels.check(q).warnings.filter(function (m) { return /locked goal/.test(m); }).length; }
+        var q = Project.open(Project.save(p)), gc = [];
+        q.charAttr.forEach(function (a, c) { if (a & LF.ATTR_GOAL) gc.push(c); });
+        want(gc.length > 0 && goalWarn(q) === 0, 'the example has a goal');
+        gc.forEach(function (c) { q.charAttr[c] = LF.ATTR_GOAL | LF.GOAL_CHECK; });
+        want(goalWarn(q) === 1, 'checkpoints alone: no goal');
+        var b = LevelIO.exportLevel(q), r = LevelIO.importLevel(b);
+        want(r.charAttr[gc[0]] === (LF.ATTR_GOAL | LF.GOAL_CHECK), 'a checkpoint exported and read back');
+        want(BlockOps.word(LF.ATTR_GOAL | LF.GOAL_CHECK) === 'checkpoint', 'its name');
+        gc.forEach(function (c) { q.charAttr[c] = LF.ATTR_GOAL | LF.GOAL_LOCKED; });
+        want(goalWarn(q) === 0, 'a locked goal is a goal');
+        var gx = -1;
+        q.map.rows.forEach(function (row) { row.forEach(function (t, x) { if (q.tiles[t].chars.some(function (c) { return gc.indexOf(c) >= 0; })) gx = x; }); });
+        q.objects = q.objects.filter(function (o) { return Math.abs(o.x - gx) >= 20; });
+        want(aloneWarn(q) === 1, 'a locked goal with no enemy near it: a warning');
+        q.objects.push({ type: 0, x: gx - 5, y: 1 });
+        want(aloneWarn(q) === 0, 'with one near it: none');
+        log(!bad.length, 'checkpoints and locked goals: read and written, a checkpoint is no goal, a locked goal without enemies near it is warned of', bad.join('; '));
+    });
+
     // Games of several levels
     attempt('levels', function () {
         var q = Project.open(Project.save(p)), m0 = JSON.stringify(q.map), bad = [];

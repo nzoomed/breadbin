@@ -618,9 +618,9 @@ coin_at:
         ldx cidx
         jsr get_attr
         sta cattr
-        and #ATTR_GOAL          ; a goal: the level is complete (game.inc)
+        and #ATTR_GOAL          ; a goal, a checkpoint, a locked goal (goals.inc)
         beq :+
-        sta goal_hit
+        jsr goal_touch
 :       lda cattr
         and #ATTR_COIN
         beq :+

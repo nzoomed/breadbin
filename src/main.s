@@ -2023,6 +2023,7 @@ init_charset:
 .include "music.inc"
 .include "blocks.inc"
 .include "hearts.inc"
+.include "goals.inc"
 
 ; ---------------------------------------------------------------------------
 .segment "RODATA"

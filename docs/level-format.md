@@ -109,6 +109,12 @@ Bit pairs: 00 background, 01 multicolour 1, 10 multicolour 2, 11 the cell's colo
 1 = solid, 2 = platform (solid from above only), 4 = coin, 8 = goal (touching it finishes the level),
 16 = block (version 8: bumped from below; see Blocks and pickups), and bits 5-7 ($E0) what a block or
 pickup gives (bit 7: version 9).
+With the goal bit (version 9) those bits say what kind of goal it is (`src/goals.inc`): none, a goal;
+$20, a **checkpoint**: touched, its tile becomes where the player starts again after losing a life
+(standing on the tile's bottom), if it is further right than the start now, with the pickup sound;
+$40, a **locked goal**: it finishes the level only once every enemy starting within 320 pixels (20
+tiles) of the touched cell is beaten (squashed, shot or fallen out), and plays the block sound until
+then. Enemies come back with a life lost, so they must be beaten again.
 
 **Tiles**: 8 tables, each one byte per tile, one after the other:
 characters top-left, top-right, bottom-left, bottom-right, then the colour RAM values in the same
