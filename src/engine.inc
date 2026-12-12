@@ -35,6 +35,7 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; Memory map ---------------------------------------------------------------
 ; $0801-$3FFF  engine, then the level block (level_data: the game file holds the
 ;              HICODE image there, then the block, moved down over it at the start)
+; $0400-$07FF  LOWCODE: enemies' shots (shots.inc; c64.cfg, main.s boot)
 ; $4000-$43FF  screen A        (VIC bank 1)
 ; $4400-$47FF  screen B
 ; $4800-$4FFF  charset (256 chars)
@@ -100,7 +101,7 @@ FLIP_LINE       = 250
 ; colour RAM work it also runs before the logic, until this raster line:
 PREP_EARLY_LINE = 40
 ; Sprite multiplexer
-MAXV            = 20    ; virtual sprites per frame (the player, MAXE enemies, SH_MAX shots)
+MAXV            = 21    ; virtual sprites per frame (the player, MAXE enemies, SH_MAX shots)
 STRIP_LINE      = 232   ; the playfield ends here: lines 232-246 are a black status strip
 HUD_IRQ_LINE    = STRIP_LINE - 2 ; IRQ waits for the line before the strip, blanks, then sets up the status bar
 SPR_Y_MIN       = 30    ; game sprites are shown with Y from here...
@@ -142,7 +143,10 @@ STOMP_DEPTH     = 8     ; feet this far into an enemy's top still count as a sto
 INVUL_FRAMES    = 100   ; blinking after losing a life
 
 ; Shots (shots.inc)
-SH_MAX          = 3     ; shots in the air at once, at most
+SH_PL           = 3     ; the player's shots in the air at once, at most
+SH_MAX          = 4     ; shots in the air: the player's (slots 0 to sh_n - 1), then the enemies'
+EG_WAIT         = 12    ; enemy steps before an enemy that comes onto the screen may shoot
+EG_Y            = (E_H - SH_H) / 2 ; an enemy's shot: its top, below the enemy's top
 SH_W            = 8     ; shot hitbox: the art is the top-left 8 x 4 pixels of its sprite
 SH_H            = 4
 SH_FLASH        = 6     ; frames an enemy that was hit (and not beaten) shows white

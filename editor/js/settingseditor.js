@@ -72,7 +72,7 @@ var SettingsEditor = (function () {
             var on = $('sh-on').checked;
             commit(on ? 'Turn shooting on' : 'Turn shooting off', function () { p.shooting.on = on; }, 'settings');
         };
-        ['speed', 'range'].forEach(function (k) {
+        ['speed', 'range', 'every'].forEach(function (k) {
             var inp = $('sh-' + k);
             inp.oninput = function () {
                 var s = JSON.parse(JSON.stringify(p.shooting));
@@ -81,7 +81,7 @@ var SettingsEditor = (function () {
             };
             inp.onchange = function () {
                 var v = +inp.value;
-                commit('Change the shot ' + k, function () { p.shooting[k] = v; }, 'settings');
+                commit(k === 'every' ? 'Change how often enemies shoot' : 'Change the shot ' + k, function () { p.shooting[k] = v; }, 'settings');
             };
         });
         $('sh-count').onchange = function () {
@@ -113,13 +113,15 @@ var SettingsEditor = (function () {
         $('sh-speed-d').textContent = d.speed;
         $('sh-range-v').textContent = s.range;
         $('sh-range-d').textContent = d.range;
+        $('sh-every-v').textContent = (s.every * 2 / 50).toFixed(1) + ' s';
+        $('sh-every-d').textContent = d.every;
     }
     function showShooting() {
         var s = p.shooting;
         $('sh-on').checked = s.on;
         $('sh-box').hidden = !s.on;
         $('sh-off-hint').hidden = s.on;
-        ['speed', 'range'].forEach(function (k) { if (document.activeElement !== $('sh-' + k)) $('sh-' + k).value = s[k]; });
+        ['speed', 'range', 'every'].forEach(function (k) { if (document.activeElement !== $('sh-' + k)) $('sh-' + k).value = s[k]; });
         showShotWords(s);
         $('sh-count').value = s.count;
         var col = $('sh-colour');
@@ -266,7 +268,8 @@ var SettingsEditor = (function () {
             beh.onchange = function () { commit('Change enemy behaviour', function () { et.behaviour = +beh.value; }, 'sprites'); };
             field('Behaviour', beh, BEHAVIOUR_HELP[et.behaviour]);
 
-            [['gravity', 'Falls (gravity)'], ['ledge', 'Turns at ledges'], ['stomp', 'Can be stomped']].forEach(function (f) {
+            [['gravity', 'Falls (gravity)'], ['ledge', 'Turns at ledges'], ['stomp', 'Can be stomped']]
+                .concat(p.shooting.on ? [['shoots', 'Shoots at the player']] : []).forEach(function (f) {
                 var row = document.createElement('label');
                 row.className = 'et-check';
                 var cb = document.createElement('input');

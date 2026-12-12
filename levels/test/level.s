@@ -586,6 +586,7 @@ shots:
         .byte 4 * 16, 40, 2, 7
         .byte %00101000, %10101010, %10101010, %00101000   ; a ball
         .byte 1, 3, 1, 1
+        .byte 40                ; an enemy that shoots: every 40 steps (1.6 s)
         .assert * - shots = SHT_SIZE, error, "shooting section size"
 .endif
 

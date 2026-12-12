@@ -558,7 +558,8 @@
         "speed": 12,
         "colour": 6,
         "score": 50,
-        "hits": 2
+        "hits": 2,
+        "shoots": true
       },
       {
         "behaviour": 3,
@@ -568,7 +569,8 @@
         "speed": 20,
         "colour": 4,
         "score": 30,
-        "hits": 1
+        "hits": 1,
+        "shoots": false
       },
       {
         "behaviour": 2,
@@ -578,7 +580,8 @@
         "speed": 16,
         "colour": 11,
         "score": 20,
-        "hits": 1
+        "hits": 1,
+        "shoots": false
       },
       {
         "behaviour": 1,
@@ -588,7 +591,8 @@
         "speed": 10,
         "colour": 13,
         "score": 10,
-        "hits": 1
+        "hits": 1,
+        "shoots": false
       }
     ],
     "sprites": {
@@ -752,7 +756,8 @@
       "range": 40,
       "count": 2,
       "colour": 7,
-      "art": [0, 171, 42, 0]
+      "art": [0, 171, 42, 0],
+      "every": 60
     },
     "health": {
       "hearts": 3,

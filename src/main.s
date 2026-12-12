@@ -28,6 +28,7 @@
 .import __BSS_RUN__, __BSS_SIZE__
 .import __HICODE_LOAD__, __HICODE_RUN__, __HICODE_SIZE__, __HIRAM_START__
 .import __HUDCODE_LOAD__, __HUDCODE_RUN__, __HUDCODE_SIZE__, __HLCODE_LOAD__, __HLCODE_RUN__, __HLCODE_SIZE__
+.import __LOWCODE_LOAD__, __LOWCODE_RUN__, __LOWCODE_SIZE__
 
 ; ---------------------------------------------------------------------------
 .segment "LOADADDR"
@@ -243,9 +244,8 @@ zp_end:
 start:  jmp boot                ; (SYS 2061 lands here)
         .word level_data        ; $0810: where the level blocks go (the editor reads it)
 
-; boot: copy segment seg (under 256 bytes) from its image to where it runs
+; boot: copy segment seg from its image to where it runs
 .macro BOOT_COPY seg
-        .assert .ident(.concat("__", .string(seg), "_SIZE__")) < 256, error, "BOOT_COPY: one page at most"
         lda #<.ident(.concat("__", .string(seg), "_LOAD__"))
         ldx #>.ident(.concat("__", .string(seg), "_LOAD__"))
         sta src
@@ -254,7 +254,7 @@ start:  jmp boot                ; (SYS 2061 lands here)
         ldx #>.ident(.concat("__", .string(seg), "_RUN__"))
         sta dst
         stx dst + 1
-        ldx #0
+        ldx #>.ident(.concat("__", .string(seg), "_SIZE__"))
         lda #<.ident(.concat("__", .string(seg), "_SIZE__"))
         jsr boot_copy
 .endmacro
@@ -278,6 +278,7 @@ boot:   sei
         jsr boot_copy
         BOOT_COPY HUDCODE
         BOOT_COPY HLCODE
+        BOOT_COPY LOWCODE
         ; how far the block goes (or a little further): to the end of its title
         ; picture, else of its tune, else of its map
         ldx #LF_OFS_PICTURE

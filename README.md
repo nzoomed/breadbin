@@ -95,6 +95,12 @@ test (`tests\run.bat shoot`, `tests\run.bat measure -Ntsc`).
    version 9). The editor: a Hearts and ammunition section in Settings, the new behaviours and item
    tiles, their problems. So that levels lose little room, the status bar's setup and the hearts' code
    are copied at start-up to `$9450` and `$C080`, like the setup code under the KERNAL (`c64.cfg`)
+12. **Enemies that shoot back** - done (for Sundown Gulch, step 4). An enemy type can shoot at the
+   player (with shooting on): on the screen, facing the player at its height, every so many steps;
+   its shots fly at half the speed of the player's and cost a heart or a life; jumping dodges them
+   (`src/shots.inc`, level format version 9). The editor: **Shoots at the player** on each enemy
+   type, **Enemies shoot every** under Shooting. The code is copied at start-up to `$0400` (the
+   screen BASIC uses, free once the engine runs), so it costs a level no room
 
 ## Build and run
 
@@ -120,7 +126,8 @@ From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` 
 .\tests\blocks.ps1        # blocks, frame by frame in VICE: a bump from below, the used tile, a coin, still used after scrolling away
 .\tests\pickups.ps1       # pickups, frame by frame in VICE: an item on top of its block, taken: a life (up to 9), the power-up (its colour, lost with a life), 1000 points; on the map; remembered; on NTSC; a game with a block made by the editor (after editor_roundtrip.ps1)
 .\tests\hearts.ps1        # hearts and ammunition, frame by frame in VICE: a hit takes a heart (bounce, blink), the last a life, every heart again; shots counted, none left; heart and ammunition pickups (up to their most); the status bar
-.\tests\sundown.ps1       # Sundown Gulch (games\sundown-gulch) built and played in VICE: the title picture and song, hearts and shots, a jump in each of the 4 levels, a chasm, each level's goal
+.\tests\eshots.ps1        # enemies that shoot back, frame by frame in VICE: facing the player at its height, half speed, a heart lost; how often; facing away, the player above, a jump over it: no hit; waiting when it comes on screen
+.\tests\sundown.ps1       # Sundown Gulch (games\sundown-gulch) built and played in VICE: the title picture and song, hearts and shots, gunmen that shoot, a jump in each of the 4 levels, a chasm, each level's goal
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC; -Level build\measure-long.bin: a long level; -Shoot: shooting on)
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work (-Ntsc too)
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
@@ -146,7 +153,7 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/picview.s` | the title picture's viewer: stored after the picture, copied to `$C400` and run when the game loads (shows it, plays the title song, waits for fire) |
 | `src/mux.inc` | sprite multiplexer and the raster IRQ chain (flip, sprite reuse, status bar) |
 | `src/enemies.inc` | enemy behaviours, stomp and damage |
-| `src/shots.inc` | the player's shots: firing, flying, walls, hits on enemies |
+| `src/shots.inc` | the player's shots: firing, flying, walls, hits on enemies; enemies that shoot back (at $0400) |
 | `src/blocks.inc` | blocks bumped from below: the used tile, what they give; pickups (a life, the power-up, a bonus, a heart, ammunition) |
 | `src/hearts.inc` | hearts and ammunition: a hit takes a heart, the last a life; shots counted; their pickups (format 9) |
 | `src/anim.inc` | animated characters: timers, and copying frames into the character set |

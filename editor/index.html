@@ -210,6 +210,7 @@
             <div class="sliders">
               <div class="slider"><label for="sh-speed">Speed</label><input type="range" id="sh-speed" min="8" max="128" step="4"><span class="val" id="sh-speed-v"></span><div class="desc" id="sh-speed-d"></div></div>
               <div class="slider"><label for="sh-range">Range</label><input type="range" id="sh-range" min="5" max="255" step="1"><span class="val" id="sh-range-v"></span><div class="desc" id="sh-range-d"></div></div>
+              <div class="slider"><label for="sh-every">Enemies shoot every</label><input type="range" id="sh-every" min="10" max="250" step="5"><span class="val" id="sh-every-v"></span><div class="desc" id="sh-every-d"></div></div>
             </div>
             <div class="sh-row">
               <label class="et-field"><span>At once</span><select id="sh-count"><option value="1">1 shot</option><option value="2">2 shots</option><option value="3">3 shots</option></select></label>
@@ -217,7 +218,7 @@
             </div>
             <div class="sh-row">
               <canvas id="sh-art" class="sh-art" width="128" height="64" title="Click a pixel to change its colour"></canvas>
-              <p class="hint">The shot: 4 x 4 wide pixels. Click a pixel to step through its colours: none, sprite colour 1, its own colour, sprite colour 2. Each enemy type above sets how many shots beat it.</p>
+              <p class="hint">The shot: 4 x 4 wide pixels. Click a pixel to step through its colours: none, sprite colour 1, its own colour, sprite colour 2. Each enemy type above sets how many shots beat it, and whether it shoots back.</p>
             </div>
           </div>
           <p class="hint" id="sh-off-hint">Off: fire (or up) jumps, and enemies can only be stomped.</p>

@@ -145,7 +145,9 @@ SHT_COUNT       = 2     ; shots in the air at once, 1-3
 SHT_COLOUR      = 3     ; the shot's sprite colour (bit pair 10)
 SHT_ART         = 4     ; 4 bytes: 4 rows of 4 multicolour pixels (the top-left of its sprite)
 SHT_HITS        = 8     ; MAX_ETYPES bytes: hits each enemy type takes, 0 = can't be shot
-SHT_SIZE        = 8 + MAX_ETYPES
+SHT_EVERY       = 8 + MAX_ETYPES ; (version 9) enemy steps (2 frames each) between the shots of an
+                        ; enemy type with ET_SHOOT
+SHT_SIZE        = 9 + MAX_ETYPES
 SHT_MAX_SPEED   = 128   ; 8 pixels a frame: shots look for enemies every other frame
 
 ; animated characters: a count byte (0-MAX_ANIMS), then for each animation
@@ -163,6 +165,7 @@ AN_MAX_CHARS    = 8     ; 64 bytes per frame
 ET_GRAV         = 1     ; falls, lands on solid ground and platforms
 ET_LEDGE        = 2     ; turns (or stops) at the edge of a ledge
 ET_STOMP        = 4     ; can be killed by jumping on it
+ET_SHOOT        = 8     ; (version 9) shoots at the player, with shooting on (shots.inc)
 
 ; enemy behaviours
 EB_WALK         = 0     ; walks, turns at walls (and ledges with ET_LEDGE)

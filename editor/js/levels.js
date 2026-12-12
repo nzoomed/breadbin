@@ -81,10 +81,11 @@ var Levels = (function () {
         var ds = SoundOps.defaults();
         while (p.sounds.length < ds.length) p.sounds.push(ds[p.sounds.length]);   // (... and before shooting)
         if (!p.shooting) p.shooting = SettingsOps.defaultShooting();
+        if (!(p.shooting.every >= 1)) p.shooting.every = 40;         // (projects from before enemies shot)
         if (p.blocks === undefined) p.blocks = null;         // (projects from before blocks)
         fillItems(p.blocks);                                // (... and before hearts: 3 items)
         if (p.health === undefined) p.health = null;        // (projects from before hearts)
-        (p.enemyTypes || []).forEach(function (e) { if (!(e.hits >= 0)) e.hits = 1; });
+        (p.enemyTypes || []).forEach(function (e) { if (!(e.hits >= 0)) e.hits = 1; e.shoots = !!e.shoots; });
         if (p.music === undefined) p.music = null;          // (projects from before music)
         if (p.picture === undefined) p.picture = null;      // (projects from before title pictures)
         if (!(p.titleSong >= 0)) p.titleSong = 0;

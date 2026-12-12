@@ -186,7 +186,7 @@ SG.make = function () {
     p.enemyTypes = SG.enemies.map(function (e) {
         var beh = LF.BEHAVIOURS.indexOf(e.behaviour);
         return { behaviour: beh < 0 ? undefined : beh, gravity: !!e.gravity, ledge: !!e.ledge, stomp: !!e.stomp,
-                 speed: e.speed, colour: e.colour, score: e.score, hits: e.hits };
+                 speed: e.speed, colour: e.colour, score: e.score, hits: e.hits, shoots: !!e.shoots };
     });
     p.enemyTypes.forEach(function (e, i) { if (e.behaviour === undefined) throw new Error('Enemy ' + SG.enemies[i].name + ': unknown behaviour'); });
     p.sprites = {

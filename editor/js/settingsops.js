@@ -113,14 +113,15 @@ var SettingsOps = (function () {
         return -1;
     }
 
-    // ---- shooting (format version 7) --------------------------------------------
-    // p.shooting: {on, speed (pixels a frame x 16), range (frames), count, colour,
-    // art: 4 rows of 4 multicolour pixels, a byte each}; p.enemyTypes[i].hits
     // Hearts and ammunition for a game that turns them on: 3 hearts, unlimited shots
     function defaultHealth() { return { hearts: 3, ammo: 10, ammoMax: 0, ammoPickup: 10 }; }
 
+    // ---- shooting (format version 7) ----------------------------------------------
+    // p.shooting: {on, speed (pixels a frame x 16), range (frames), count, colour,
+    // art: 4 rows of 4 multicolour pixels, a byte each, every (version 9: enemy steps of
+    // 2 frames between the shots of an enemy that shoots)}; p.enemyTypes[i].hits, .shoots
     function defaultShooting() {
-        return { on: false, speed: 64, range: 40, count: 2, colour: 7, art: [0x28, 0xaa, 0xaa, 0x28] };
+        return { on: false, speed: 64, range: 40, count: 2, colour: 7, art: [0x28, 0xaa, 0xaa, 0x28], every: 40 };
     }
     // Plain words: how fast and how far a shot goes
     function describeShot(s) {
@@ -128,7 +129,8 @@ var SettingsOps = (function () {
         return {
             speed: (px % 1 ? px.toFixed(2).replace(/0$/, '') : px) + ' pixels a frame (' + Math.round(px * 50) + ' a second)',
             range: s.range + ' frames (' + (s.range / 50).toFixed(1) + ' s): about ' + dist + ' pixels, ' +
-                (dist / 16).toFixed(1).replace(/\.0$/, '') + ' tiles' + (dist >= 320 ? ' (it leaves the screen first)' : '')
+                (dist / 16).toFixed(1).replace(/\.0$/, '') + ' tiles' + (dist >= 320 ? ' (it leaves the screen first)' : ''),
+            every: (s.every * 2 / 50).toFixed(1) + ' s between the shots of each enemy that shoots (' + s.every * 2 + ' frames)'
         };
     }
     // The colour of pixel x (0-3) of art row y: 0 none, 1 sprite colour 1, 2 own, 3 sprite colour 2

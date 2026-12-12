@@ -619,7 +619,11 @@ enemy_think:
         sta eflags
         lda et_speed,y
         sta espeed
-        lda et_beh,y
+        lda eflags
+        and #ET_SHOOT
+        beq :+
+        jsr e_gun               ; shoots at the player? (shots.inc; keeps X, Y)
+:       lda et_beh,y
         beq beh_walk
         cmp #1
         beq beh_hop

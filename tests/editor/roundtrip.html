@@ -944,6 +944,26 @@
         var r = JSON.parse(JSON.stringify(s));
         r.enemyTypes[0].hits = 256;
         if (!LevelIO.check(r).errors.length) bad.push('256 hits are not refused');
+        // enemies that shoot (version 9): how often, and which types
+        if (sh.every !== 40) bad.push('every: ' + sh.every);
+        r = JSON.parse(JSON.stringify(s));
+        r.shooting.every = 0;
+        if (!LevelIO.check(r).errors.length) bad.push('every 0 is not refused');
+        r = Project.open(Project.save(s));
+        r.enemyTypes[2].shoots = true;
+        r.shooting.every = 90;
+        var rb = LevelIO.exportLevel(r), rr = LevelIO.importLevel(rb, 'Test level');
+        if (!rr.enemyTypes[2].shoots || rr.enemyTypes[0].shoots || rr.shooting.every !== 90) bad.push('shooters read back: ' + JSON.stringify(rr.enemyTypes.map(function (e) { return e.shoots; })));
+        var ro = rb[LF.OFS_SHOTS] + 256 * rb[LF.OFS_SHOTS + 1], et = rb[LF.OFS_ETYPES] + 256 * rb[LF.OFS_ETYPES + 1];
+        if (rb[ro + LF.SHT_EVERY] !== 90) bad.push('the byte of how often');
+        if (LevelIO.check(r).warnings.some(function (m) { return /shoots at the player/.test(m); })) bad.push('a warning with shooting on');
+        r.shooting.on = false;
+        if (!LevelIO.check(r).warnings.some(function (m) { return /Enemy type 3 shoots at the player, but shooting is off/.test(m); })) bad.push('no warning with shooting off');
+        old = JSON.parse(Project.save(s));
+        delete old.project.shooting.every;
+        old.project.enemyTypes.forEach(function (e) { delete e.shoots; });
+        o = Project.open(JSON.stringify(old));
+        if (o.shooting.every !== 40 || o.enemyTypes.some(function (e) { return e.shoots !== false; })) bad.push('a project from before enemies shot');
         // the picture: pixels 0-3 of each row
         var a = SettingsOps.defaultShooting();
         if (SettingsOps.shotPixel(a, 0, 0) !== 0 || SettingsOps.shotPixel(a, 1, 0) !== 2 || SettingsOps.shotPixel(a, 0, 1) !== 2) bad.push('reading the shot picture');
@@ -951,7 +971,7 @@
         SettingsOps.setShotPixel(a, 1, 0, 3);
         if (a.art.join() !== [0x38, 0xaa, 0xa9, 0x28].join()) bad.push('drawing the shot picture: ' + a.art);
         var w = SettingsOps.describeShot(sh);
-        log(!bad.length, 'shooting: the -Shoot level reads and exports byte for byte, on and off, older projects, checks',
+        log(!bad.length, 'shooting: the -Shoot level reads and exports byte for byte, on and off, older projects, checks, enemies that shoot',
             bad.join('; ') || w.speed + '; ' + w.range);
     });
 
@@ -1012,7 +1032,7 @@
         document.getElementById('measurelong').textContent = block(spread);
         document.getElementById('measurecrowd').textContent = block(crowd);
         // and the crowd with shooting on (the -Shoot test level's settings, one hit for all)
-        q.shooting = { on: true, speed: 64, range: 40, count: 2, colour: 7, art: [0x28, 0xaa, 0xaa, 0x28] };
+        q.shooting = { on: true, speed: 64, range: 40, count: 2, colour: 7, art: [0x28, 0xaa, 0xaa, 0x28], every: 40 };
         q.enemyTypes.forEach(function (t) { t.hits = 1; });
         document.getElementById('measurecrowdshoot').textContent = block(crowd);
         log(coin >= 0 && decor.length > 2 && fly >= 0, 'a long level: 300 x 25 tiles, 48 flyers (20 crowded), ' + b.length + ' bytes, map ' + LevelIO.fit(engine, b).map + ' bytes packed');
@@ -1031,7 +1051,7 @@
         for (var r = y - 1; r < q.start.y; r++) q.map.rows[r][x] = 0;
         q.map.rows[y][x] = t;
         q.objects = [];
-        q.shooting = { on: true, speed: 64, range: 40, count: 2, colour: 7, art: [0x28, 0xaa, 0xaa, 0x28] };
+        q.shooting = { on: true, speed: 64, range: 40, count: 2, colour: 7, art: [0x28, 0xaa, 0xaa, 0x28], every: 40 };
         q.blocks.powerShoot = true;
         var res = LevelIO.check(q), w = res.warnings.concat(MapOps.placementWarnings(q));
         if (res.errors.length || w.length) bad.push(res.errors.concat(w).join(' / '));

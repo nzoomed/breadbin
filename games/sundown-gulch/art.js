@@ -81,7 +81,7 @@ var BANDIT_TOP = [
 ];
 var BLANK = '............';
 SG.enemies = [
-    { name: 'Gunman', symbol: 'g', behaviour: 'walk', gravity: true, ledge: true, stomp: false,
+    { name: 'Gunman', symbol: 'g', behaviour: 'walk', gravity: true, ledge: true, stomp: false, shoots: true,
       speed: 12, colour: 6, score: 50, hits: 2, frames: [
         GUNMAN_TOP.concat(['...KRK.KRK..', '...KRK.KRK..', '...KRK.KRK..', '...KRK.KRK..', '..KKK..KKK..', '..KKK..KKK..']),
         GUNMAN_TOP.concat(['...KRKKRK...', '....KRRK....', '....KRRK....', '....KRRK....', '...KKKKK....', '...KKKKK....'])
@@ -155,8 +155,9 @@ SG.squash = [BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLAN
 // the song on the title screen (tune.s: 1 the title, 2 the gallop, 3 the tense theme;
 // each level names its own)
 SG.titleSong = 1;
-// The sheriff shoots from the start: fast bullets, two at a time
-SG.shooting = { on: true, speed: 96, range: 40, count: 2, colour: 7, art: [0x00, 0xab, 0x2a, 0x00] };
+// The sheriff shoots from the start: fast bullets, two at a time. Gunmen shoot back
+// (at half the speed, so a sheriff can jump them), each every 60 of its steps (2.4 s)
+SG.shooting = { on: true, speed: 96, range: 40, count: 2, colour: 7, art: [0x00, 0xab, 0x2a, 0x00], every: 60 };
 // hearts and shots: 3 hearts a life; 12 shots to start each life with, 30 at most,
 // 10 from a box of cartridges
 SG.health = { hearts: 3, ammo: 12, ammoMax: 30, ammoPickup: 10 };

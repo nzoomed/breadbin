@@ -103,6 +103,9 @@ try {
     $h = Get-Mem $vm $lbl['hl_on'] 7
     Check ("hearts and shots: 3 hearts, 12 shots, at most 30, 10 from a box ($(($h | % { '{0:x2}' -f $_ }) -join ' '))") (
         $h[0] -eq 1 -and $h[1] -eq 3 -and $h[2] -eq 0x12 -and $h[3] -eq 0x30 -and $h[4] -eq 0x10 -and $h[5] -eq 3 -and $h[6] -eq 0x12)
+    $gf = (Get-Mem $vm $lbl['et_flags'] 4) -join ' '
+    Check "gunmen shoot back (flags $gf), every 60 steps ($((Get-Mem $vm $lbl['sh_every'] 1)[0]))" (
+        ((Get-Mem $vm $lbl['et_flags'] 1)[0] -band 8) -and (Get-Mem $vm $lbl['sh_every'] 1)[0] -eq 60)
     Hold $vm 0 20
     $r = Jump $vm
     Check "Main Street: a jump from the street lands on the saloon's awning (row $r)" ($r -eq 6)

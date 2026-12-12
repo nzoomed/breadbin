@@ -171,6 +171,10 @@ per enemy type, and the squashed enemy shared by all types.
   it says how far that is), **At once** (1-3 shots in the air), **Own colour**, and the shot itself:
   4 x 4 wide pixels, each clicked through none, sprite colour 1, its own colour and sprite colour 2.
   A hit enemy flashes white; the last hit squashes it, with the stomp sound and its points.
+  **Enemies shoot every** sets how often an enemy that shoots can fire; tick **Shoots at the player**
+  on an enemy type (with shooting on) to make it shoot back: on the screen, facing the player at its
+  height. Its shots fly at half the speed of the player's, as far, and cost a heart (or a life);
+  jumping over one dodges it.
 * **Coins:** what a collected coin turns into (the top-left cell of a tile, usually the sky).
 * **Blocks and pickups:** tick it to use them. **A used block** is the tile a bumped block turns into;
   **Extra life**, **Power-up**, **1000 points**, **Heart** and **Ammunition** are the tiles that appear on

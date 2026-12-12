@@ -38,7 +38,9 @@ var LF = {
     // (frames), shots at once, colour, 4 rows of art, then hits for each enemy type (0: can't be shot)
     OFS_SHOTS: 76,
     SHT_SPEED: 0, SHT_RANGE: 1, SHT_COUNT: 2, SHT_COLOUR: 3, SHT_ART: 4, SHT_HITS: 8,
-    SHOT_SIZE: 12,
+    SHT_EVERY: 12,          // (version 9) enemy steps (2 frames each) between an enemy's shots
+    SHOT_SIZE: 13,
+    SHOT_SIZE_V7: 12,       // (versions 7 and 8)
     SHOT_MAX_SPEED: 128,    // 8 pixels a frame: shots look for enemies every other frame
     SHOT_MAX_COUNT: 3,
     SHOT_MAX_HITS: 9,       // (the engine takes up to 255; the editor offers 0-9)
@@ -82,7 +84,7 @@ var LF = {
     MAP_DATA_MAX: 0xc000 - 0xa980,  // the packed map is copied to $A980-$BFFF at the start of a level
 
     // enemy type flags and behaviours
-    ET_GRAV: 1, ET_LEDGE: 2, ET_STOMP: 4,
+    ET_GRAV: 1, ET_LEDGE: 2, ET_STOMP: 4, ET_SHOOT: 8,     // (ET_SHOOT: version 9, with shooting on)
     BEHAVIOURS: ['walk', 'hop', 'fly', 'chase'],
 
     // character behaviour bits

@@ -12,13 +12,14 @@ clear them out, and free the people they've locked up. Each level ends with an a
 
 **Work in progress.** All four levels can be played, with music, sounds and a title picture. The
 sheriff has 3 hearts a life and counts his shots: 12 to start each life, at most 30, 10 more from
-each box of cartridges. A heart lying about gives one back.
+each box of cartridges. A heart lying about gives one back. Gunmen shoot back when they face the
+sheriff at his height: jump over their bullets.
 Still to come:
 
 1. ~~Main Street, on today's engine~~
 2. ~~Levels 2-4, a western tune, sounds and a title picture~~
 3. ~~Hearts and ammunition (the engine)~~
-4. Enemies that shoot back
+4. ~~Enemies that shoot back~~
 5. The rescue opens only when the ambush is beaten, and checkpoints
 6. Power-ups, testing on NTSC, and a release
 
@@ -56,6 +57,6 @@ tiles: `make.bat` says how much of it each level uses.
 `sheet.png` (the tiles and sprites) and `title.png` (the title picture). Look at them after
 changing the art. `tune.sid` is the music, to listen to in a SID player (VICE's VSID).
 
-`tests\sundown.ps1` plays the game in VICE: the title picture and its song, the hearts and shots, a jump in each
+`tests\sundown.ps1` plays the game in VICE: the title picture and its song, the hearts and shots, the gunmen's guns, a jump in each
 level onto what it is built around (an awning, a cliff, a beam, a roof), a chasm, and the goal
 of each level; it saves screenshots in `build\sundown-gulch`.

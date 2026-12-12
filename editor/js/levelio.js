@@ -25,7 +25,7 @@
 //   sounds: [{wave, attack, ...}, ...]       one per event (sounds.js)
 //   music: {name, songs, load, init, play, data, ...} or null; titleSong; levels[i].song  (music.js)
 //   picture: hex string of a Koala picture (10001 bytes), or null    (picture.js)
-//   shooting: {on, speed, range, count, colour, art: [4 bytes]}; enemyTypes[i].hits  (settingsops.js)
+//   shooting: {on, speed, range, count, colour, art: [4 bytes], every}; enemyTypes[i].hits, .shoots  (settingsops.js)
 //   blocks: {used (tile), items: [tile x 5: extra life, power-up, bonus, heart, ammunition], powerShoot} or null
 //   health: {hearts (1-3), ammo, ammoMax (0: unlimited), ammoPickup} (shots 0-99) or null
 var LevelIO = (function () {
@@ -128,7 +128,7 @@ var LevelIO = (function () {
             var fl = b[o + nTypes + i];
             p.enemyTypes.push({
                 behaviour: b[o + i],
-                gravity: !!(fl & LF.ET_GRAV), ledge: !!(fl & LF.ET_LEDGE), stomp: !!(fl & LF.ET_STOMP),
+                gravity: !!(fl & LF.ET_GRAV), ledge: !!(fl & LF.ET_LEDGE), stomp: !!(fl & LF.ET_STOMP), shoots: !!(fl & LF.ET_SHOOT),
                 speed: b[o + 2 * nTypes + i],
                 colour: b[o + 3 * nTypes + i],
                 score: fromBCD(b[o + 4 * nTypes + i])
@@ -185,11 +185,12 @@ var LevelIO = (function () {
         if (o) p.picture = hex(b.slice(o, o + LF.PICTURE_SIZE));
         p.shooting = SettingsOps.defaultShooting();
         p.enemyTypes.forEach(function (e) { e.hits = 1; });
-        o = ver >= 7 && u16(b, LF.OFS_SHOTS) ? section(LF.OFS_SHOTS, LF.SHOT_SIZE, 'shooting') : 0;
+        o = ver >= 7 && u16(b, LF.OFS_SHOTS) ? section(LF.OFS_SHOTS, ver >= 9 ? LF.SHOT_SIZE : LF.SHOT_SIZE_V7, 'shooting') : 0;
         if (o) {
             p.shooting = {
                 on: true, speed: b[o + LF.SHT_SPEED], range: b[o + LF.SHT_RANGE], count: b[o + LF.SHT_COUNT],
-                colour: b[o + LF.SHT_COLOUR], art: Array.prototype.slice.call(b, o + LF.SHT_ART, o + LF.SHT_ART + 4)
+                colour: b[o + LF.SHT_COLOUR], art: Array.prototype.slice.call(b, o + LF.SHT_ART, o + LF.SHT_ART + 4),
+                every: ver >= 9 ? b[o + LF.SHT_EVERY] : 40
             };
             p.enemyTypes.forEach(function (e, i) { e.hits = b[o + LF.SHT_HITS + i]; });
         }
@@ -351,11 +352,14 @@ var LevelIO = (function () {
             if (!inRange(sh.range, 1, 255)) err('The shot range must be 1-255 frames.');
             if (!inRange(sh.count, 1, LF.SHOT_MAX_COUNT)) err('1 to ' + LF.SHOT_MAX_COUNT + ' shots at once.');
             if (!inRange(sh.colour, 0, 15)) err('The shot colour must be 0-15.');
+            if (!inRange(sh.every, 1, 255)) err('Enemies must shoot every 1-255 steps.');
             if (!Array.isArray(sh.art) || sh.art.length !== 4 || !sh.art.every(function (v) { return inRange(v, 0, 255); }))
                 err('The shot picture is damaged: it should be 4 bytes.');
         }
         p.enemyTypes.forEach(function (e, i) {
             if (!inRange(e.hits, 0, 255)) err('Enemy type ' + (i + 1) + ': the hits it takes must be 0-255.');
+            if (e.shoots && !(sh && sh.on))
+                warnings.push('Enemy type ' + (i + 1) + ' shoots at the player, but shooting is off (Settings, Shooting): it doesn\'t shoot.');
         });
         var bk = p.blocks;
         if (bk) {
@@ -427,7 +431,7 @@ var LevelIO = (function () {
         var et = [];
         p.enemyTypes.forEach(function (e) { et.push(e.behaviour); });
         p.enemyTypes.forEach(function (e) {
-            et.push((e.gravity ? LF.ET_GRAV : 0) | (e.ledge ? LF.ET_LEDGE : 0) | (e.stomp ? LF.ET_STOMP : 0));
+            et.push((e.gravity ? LF.ET_GRAV : 0) | (e.ledge ? LF.ET_LEDGE : 0) | (e.stomp ? LF.ET_STOMP : 0) | (e.shoots ? LF.ET_SHOOT : 0));
         });
         p.enemyTypes.forEach(function (e) { et.push(e.speed); });
         p.enemyTypes.forEach(function (e) { et.push(e.colour); });
@@ -477,7 +481,7 @@ var LevelIO = (function () {
         if (sh && sh.on) {
             var hits = [0, 0, 0, 0];
             p.enemyTypes.forEach(function (e, i) { hits[i] = e.hits; });
-            ofs(LF.OFS_SHOTS, put([sh.speed, sh.range, sh.count, sh.colour].concat(sh.art, hits)));
+            ofs(LF.OFS_SHOTS, put([sh.speed, sh.range, sh.count, sh.colour].concat(sh.art, hits, [sh.every])));
         } else {
             ofs(LF.OFS_SHOTS, 0);
         }

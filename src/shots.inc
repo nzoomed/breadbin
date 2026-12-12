@@ -42,6 +42,11 @@ sh_t:     .res 1
 sh_ax:    .res 2        ; the shot's right edge and bottom (sh_hit)
 sh_ay:    .res 2
 et_hits:  .res MAX_ETYPES ; hits an enemy type takes (0: it can't be shot)
+sh_every: .res 1        ; enemy steps between an enemy's shots (SHT_EVERY)
+sh_sp:    .res 2        ; this shot's speed (sh_speed)
+sh_ei:    .res 1        ; e_gun: the enemy, Y kept
+sh_ey:    .res 1
+eg_t:     .res MAXE     ; each enemy's steps until it may shoot again
 .popseg
 
 ; At the start of a level (setup, after level_init): the settings from the
@@ -57,16 +62,19 @@ shots_init:
         bne :+
         rts
 :       LV_PTR LF_OFS_SHOTS, lv_src
-        ldy #SHT_COUNT          ; 1 - SH_MAX at once
+        ldy #SHT_COUNT          ; 1 - SH_PL at once
         lda (lv_src),y
         beq @n
-        cmp #SH_MAX + 1
+        cmp #SH_PL + 1
         bcc :+
-@n:     lda #SH_MAX
+@n:     lda #SH_PL
 :       sta sh_n
         ldy #SHT_RANGE
         lda (lv_src),y
         sta sh_range
+        ldy #SHT_EVERY
+        lda (lv_src),y
+        sta sh_every
         ldy #SHT_COLOUR
         lda (lv_src),y
         sta sh_col
@@ -179,74 +187,45 @@ sh_new:
 @none:  rts
 @slot:  jsr ammo_take         ; a shot to spare (hearts.inc)?
         bcs @none
-        lda #1
-        sta sh_st,x
-        lda #0
-        sta sh_xf,x
         lda py
         clc
         adc #(PL_H - SH_H) / 2
-        sta sh_yl,x
-        lda py + 1
-        adc #0
-        sta sh_yh,x
-        lda sh_yl,x             ; its row: (y + SH_H / 2) / 8
-        clc
-        adc #SH_H / 2
-        sta sh_t
-        lda sh_yh,x
-        adc #0
-        lsr a
-        ror sh_t
-        lsr a
-        ror sh_t
-        lsr a
-        ror sh_t
-        lda sh_t
-        sta sh_row,x
+        ldy py + 1
+        bcc :+
+        iny
+:       jsr sh_start
         lda facing
         sta sh_dir,x
-        bne @left
-        lda px                  ; facing right: half of it past the player
-        clc
-        adc #PL_W - SH_W / 2
-        sta sh_xl,x
-        lda px + 1
-        adc #0
-        jmp @set
-@left:  lda px
-        sec
-        sbc #SH_W / 2
-        sta sh_xl,x
-        lda px + 1
-        sbc #0
-@set:   sta sh_xh,x
-        lda sh_range
-        sta sh_life,x
+        lda #PL_W
+        sta sh_t
+        lda px
+        ldy px + 1
+        jsr sh_aim
         lda #SFX_SHOOT
         jmp sfx_play            ; (if the level has a sound for it)
 
 ; Shot X (= sh_i): move it; gone after its range, off the screen, at a solid
 ; cell; then the enemies (sh_hit).
 sh_fly:
+        jsr sh_speed            ; (an enemy's at half speed)
         lda sh_dir,x
         bne @left
         lda sh_xf,x
         clc
-        adc sh_vl
+        adc sh_sp
         sta sh_xf,x
         lda sh_xl,x
-        adc sh_vh
+        adc sh_sp + 1
         sta sh_xl,x
         bcc @moved
         inc sh_xh,x
         bcs @moved              ; (always)
 @left:  lda sh_xf,x
         sec
-        sbc sh_vl
+        sbc sh_sp
         sta sh_xf,x
         lda sh_xl,x
-        sbc sh_vh
+        sbc sh_sp + 1
         sta sh_xl,x
         bcs @moved
         dec sh_xh,x
@@ -294,11 +273,7 @@ sh_fly:
         ldx sh_i
         and #ATTR_SOLID
         bne @gone
-        txa                     ; every other frame it looks for enemies (the
-        eor sh_par              ; shots take turns): at most 8 pixels a frame,
-        lsr a                   ; and an enemy coming at 2, it can't pass one
-        bcc sh_hit              ; in 2 frames (SH_W + E_W - 1 = 23 pixels)
-        rts
+        jmp sh_after            ; the player, or the enemies (LOWCODE)
 @gone:  lda #0
         sta sh_st,x
         rts
@@ -430,3 +405,227 @@ draw_shots:
 @next:  dex
         bpl @each
         rts
+
+; ---------------------------------------------------------------------------
+; Enemies that shoot back (format 9: ET_SHOOT, SHT_EVERY), and what the shots
+; of both share. In LOWCODE: copied to $0400 at the start (c64.cfg).
+;
+; An enemy of a type with ET_SHOOT, on the screen, shoots when the player is
+; in front of it at its height (a shot from it would hit the player standing
+; there), then not again for sh_every of its steps (2 frames each); one that
+; has just come onto the screen waits EG_WAIT steps. Its shots take the free
+; slots after the player's (sh_n to SH_MAX - 1), fly as the player's do at
+; half their speed, and hit the player instead of enemies: a heart, or a life
+; (player_hit). Jumping over one dodges it.
+; ---------------------------------------------------------------------------
+.pushseg
+.segment "LOWCODE"
+
+; Start shot X at y A/Y (top of its hitbox): flying, its map row, its range
+sh_start:
+        sta sh_yl,x
+        clc
+        adc #SH_H / 2
+        sta sh_t
+        tya
+        sta sh_yh,x
+        adc #0
+        lsr a
+        ror sh_t
+        lsr a
+        ror sh_t
+        lsr a
+        ror sh_t
+        lda sh_t
+        sta sh_row,x
+        lda #1
+        sta sh_st,x
+        lda #0
+        sta sh_xf,x
+        lda sh_range
+        sta sh_life,x
+        rts
+
+; Shot X (its sh_dir set) from the front of a shooter at x A/Y, sh_t wide:
+; half of it past the shooter's edge
+sh_aim:
+        sta t16
+        sty t16 + 1
+        ldy #0
+        lda sh_dir,x
+        beq :+
+        lda #<-(SH_W / 2)       ; to the left: x - 4
+        dey
+        bne @add                ; (always)
+:       lda sh_t                ; to the right: x + width - 4
+        sec
+        sbc #SH_W / 2
+@add:   clc
+        adc t16
+        sta sh_xl,x
+        tya
+        adc t16 + 1
+        sta sh_xh,x
+        rts
+
+; Shot X's speed in sh_sp: an enemy's half the player's, and its range counts
+; every other frame, so it goes as far
+sh_speed:
+        lda sh_vl
+        sta sh_sp
+        lda sh_vh
+        cpx sh_n
+        bcc @pl
+        lsr a
+        ror sh_sp
+        ldy sh_par
+        beq @pl
+        inc sh_life,x           ; (sh_fly takes it again)
+@pl:    sta sh_sp + 1
+        rts
+
+; Shot X (= sh_i) has moved: an enemy's looks for the player every frame; the
+; player's look for enemies every other frame (the shots take turns): at most
+; 8 pixels a frame, and an enemy coming at 2, one can't pass an enemy in 2
+; frames (SH_W + E_W - 1 = 23 pixels)
+sh_after:
+        cpx sh_n
+        bcs sh_player
+        txa
+        eor sh_par
+        lsr a
+        bcs :+
+        jmp sh_hit
+:       rts
+
+; An enemy's shot X: touching the player (not while it blinks)? Then it is
+; spent and the player hurt.
+sh_player:
+        lda invul
+        bne @no
+        lda sh_xl,x             ; x overlap: its right edge - px in 0 .. SH_W + PL_W - 2
+        clc
+        adc #SH_W - 1
+        tay
+        lda sh_xh,x
+        adc #0
+        sta sh_t
+        tya
+        sec
+        sbc px
+        tay
+        lda sh_t
+        sbc px + 1
+        bne @no
+        cpy #SH_W + PL_W - 1
+        bcs @no
+        lda sh_yl,x             ; y overlap likewise
+        clc
+        adc #SH_H - 1
+        tay
+        lda sh_yh,x
+        adc #0
+        sta sh_t
+        tya
+        sec
+        sbc py
+        tay
+        lda sh_t
+        sbc py + 1
+        bne @no
+        cpy #SH_H + PL_H - 1
+        bcs @no
+        lda #0
+        sta sh_st,x
+        jmp player_hit          ; (hearts.inc)
+@no:    rts
+
+; Enemy X (of a type with ET_SHOOT, alive, near the screen: enemy_think)
+; shoots, if it can. Keeps X and Y.
+e_gun:
+        sty sh_ey
+        lda sh_on               ; (a level without shooting: no shots at all)
+        beq @out
+        lda e_xl,x              ; on the screen: 0 <= ex - camx < 320 - E_W
+        sec
+        sbc camx
+        tay
+        lda e_xh,x
+        sbc camx + 1
+        bmi @away
+        beq :+
+        lsr a
+        bne @away
+        cpy #<(320 - E_W)
+        bcs @away
+:       lda eg_t,x
+        beq @ready
+        dec eg_t,x
+        bpl @out                ; (always)
+@away:  lda #EG_WAIT
+        sta eg_t,x
+@out:   ldy sh_ey
+        rts
+@ready: lda e_yl,x              ; the player at its height: a shot from it
+        clc                     ; would hit the player (as sh_player)
+        adc #EG_Y + SH_H - 1
+        tay
+        lda e_yh,x
+        adc #0
+        sta sh_t
+        tya
+        sec
+        sbc py
+        tay
+        lda sh_t
+        sbc py + 1
+        bne @out
+        cpy #SH_H + PL_H - 1
+        bcs @out
+        lda px                  ; in front of it: carry set if the player is
+        cmp e_xl,x              ; to the right (e_dir 0)
+        lda px + 1
+        sbc e_xh,x
+        lda #0
+        rol a
+        eor e_dir,x
+        beq @out
+        ldy #SH_MAX - 1         ; a free slot after the player's
+@find:  lda sh_st,y
+        beq @slot
+        dey
+        cpy sh_n
+        bcs @find
+        bcc @out                ; (always)
+@slot:  stx sh_ei
+        lda sh_every
+        sta eg_t,x
+        lda e_dir,x
+        sta sh_dir,y
+        lda e_yl,x
+        clc
+        adc #EG_Y
+        pha
+        lda e_yh,x
+        adc #0
+        sta sh_t
+        tya
+        tax                     ; X: the shot
+        ldy sh_t
+        pla
+        jsr sh_start
+        lda #E_W
+        sta sh_t
+        ldy sh_ei
+        lda e_xl,y
+        pha
+        lda e_xh,y
+        tay
+        pla
+        jsr sh_aim
+        ldx sh_ei
+        lda #SFX_SHOOT
+        jsr sfx_play
+        jmp @out
+
+.popseg

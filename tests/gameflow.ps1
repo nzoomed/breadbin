@@ -128,6 +128,10 @@ try {
     }
     if (-not $ok) { "        (game vars {0}, state {1}, border {2})" -f (($g | % { '{0:x2}' -f $_ }) -join ' '), (Get-State $vm), ((Get-Mem $vm 0xd020 1)[0] -band 15) }
     Check 'LEVEL 02 loaded from the disk and started' $ok
+    $lo = $lbl['__LOWCODE_LOAD__'] - 0x0801 + 2; $ln = $lbl['__LOWCODE_SIZE__']
+    $want = ($prg[$lo..($lo + $ln - 1)] | % { '{0:x2}' -f $_ }) -join ''
+    $have = ((Get-Mem $vm $lbl['__LOWCODE_RUN__'] $ln) | % { '{0:x2}' -f $_ }) -join ''
+    Check "the code at `$0400 ($ln bytes: enemies' shots) is still in place" ($want -eq $have)
     Check 'the tune is still in place' (Test-TuneInPlace $vm)
     Check 'level 2 is the last: THE END' (Wait-Mem $vm $lbl['gstate'] 4 5)
     Check 'then the title, with LEVEL 01 loaded again' (Wait-Mem $vm $lbl['gstate'] 1 $wait)

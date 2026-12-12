@@ -72,8 +72,8 @@ engine stops with a red border. Version 1 was the same without bytes 42-79 (a ga
 title, no sounds), version 2 without bytes 66-79 (no sounds), version 3 without bytes 68-79 (no music),
 and version 4 without bytes 72-79, with every map 80 x 25 tiles stored row by row and objects of 3
 bytes, version 5 without bytes 74-79 (no title picture), version 6 without bytes 76-79 (no shooting), version
-7 without bytes 78-81 (no blocks), version 8 without bytes 80-81 (no hearts) and with a blocks
-section of 5 bytes (3 item tiles). The editor still reads them all, giving the first two its first
+7 without bytes 78-81 (no blocks), version 8 without bytes 80-81 (no hearts), with a blocks
+section of 5 bytes (3 item tiles) and a shooting section of 12 (enemies don't shoot). The editor still reads them all, giving the first two its first
 sound presets and the older ones the first presets of the sounds added since (shooting off, no
 blocks, no hearts), and writes version 9.
 
@@ -141,7 +141,7 @@ by column; it moves at most 16 at a time, those starting near the screen). (Vers
 | Table | Values |
 |---|---|
 | behaviour | 0 walk, 1 hop, 2 fly, 3 chase |
-| flags | 1 falls (gravity), 2 turns at ledges, 4 can be stomped |
+| flags | 1 falls (gravity), 2 turns at ledges, 4 can be stomped, 8 shoots at the player (version 9, with shooting on) |
 | speed | 1/32 pixel per frame |
 | colour | the sprite's own colour |
 | score | for a stomp, BCD (`$50` = 50 points) |
@@ -231,7 +231,7 @@ and the sound effects skip every sixth frame, so they keep their PAL speed.
 
 **Shooting** (version 7): with it, fire (or space) shoots the way the player faces, a new press
 each time, and the player jumps with up (or W) only; 0 at offset 76 means no shooting (fire jumps).
-12 bytes (`SHT_*` in `src/level_format.inc`; the engine: `src/shots.inc`):
+13 bytes, 12 in versions 7 and 8 (`SHT_*` in `src/level_format.inc`; the engine: `src/shots.inc`):
 
 | Offset | Size | Meaning |
 |---|---|---|
@@ -241,10 +241,19 @@ each time, and the player jumps with up (or W) only; 0 at offset 76 means no sho
 | 3 | 1 | the shot's sprite colour (bit pair 10) |
 | 4 | 4 | the shot: 4 rows of 4 multicolour pixels (bit pairs as in the sprites), the top-left 8 x 4 pixels of its sprite |
 | 8 | 4 | for each enemy type: the hits it takes, 0 = it can't be shot (a shot stops at it) |
+| 12 | 1 | (version 9) enemy steps (of 2 frames) between the shots of an enemy whose type shoots, 1-255 |
 
 A shot is gone at a solid cell, off the screen, after its range, or at the first enemy it touches.
 That enemy shows white for 6 frames, and its type's last hit squashes it as a stomp does (the stomp
 sound and its points). The shooting sound is the seventh sound effect.
+
+An enemy whose type has flag 8 shoots back: when it is on the screen, facing the player, and the
+player is at its height (a shot from it would hit the player standing there), it shoots, with the
+shooting sound, and then waits the steps at offset 12 before it can again; one that has just come
+onto the screen waits 12 steps (about half a second). Its shots look like the player's, fly at half
+their speed as far, and take the free places after the player's (4 shots in the air at most: with 3
+of the player's, one of the enemies'). One that touches the player (not while it blinks) is spent
+and costs a heart, or a life without hearts. Jumping over it dodges it.
 
 **Blocks and pickups** (version 8): 7 bytes, 5 in version 8 with only 3 item tiles (`BK_*` in `src/level_format.inc`; the engine:
 `src/blocks.inc`); 0 at offset 78 means none, and block characters are then only solid.
