@@ -73,7 +73,7 @@ var BlockOps = (function () {
             if (attrs(p, k).every(function (a) { return a === LF.ATTR_SOLID; })) used = k;
         for (var i = 1; i <= N; i++)
             for (k = p.tiles.length - 1; k >= 0; k--) if (isItemTile(p, k, i)) items[i - 1] = k;
-        return { used: used, items: items, powerShoot: false };
+        return { used: used, items: items, powerShoot: false, powerRapid: false };
     }
 
     // is there a pickup cell of item i?
@@ -102,6 +102,8 @@ var BlockOps = (function () {
             else if ((gives[5] || anyPickup(p, 5)) && !hl.ammoMax)
                 warn('A block or pickup gives ammunition, but shots are unlimited (Shots at most 0): it gives nothing.');
         }
+        if (bk.powerRapid && (!p.shooting || !p.shooting.on))
+            warn('"Rapid fire with the power-up" is on, but shooting is off (Settings, Shooting).');
         if (bk.powerShoot) {
             var power = false;
             for (t = 0; t < p.tiles.length; t++)

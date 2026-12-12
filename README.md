@@ -20,10 +20,11 @@ see [docs/editor.md](docs/editor.md)).
 
 ## Getting started
 
-**The easy way:** download `breadbin-0.1.0.zip` (or the latest) from
+**The easy way:** download `breadbin-0.2.0.zip` (or the latest) from
 [Releases](https://github.com/nzoomed/breadbin/releases), unzip it and double-click `editor.bat`. The
 zip has the engine already built, so only VICE is needed (step 2 below, to play). Releases also have
-demo games to try in any emulator.
+demo games to try in any emulator, among them Sundown Gulch (`games\sundown-gulch`), a western in
+four levels made with the engine.
 
 **From the repository** (to change the engine too), you need Windows, and two free tools in `tools\`
 (they are not in git: about 200 MB):
@@ -106,6 +107,9 @@ test (`tests\run.bat shoot`, `tests\run.bat measure -Ntsc`).
    every enemy starting within 20 tiles of it is beaten (`src/goals.inc`, level format version 9, also
    at `$0400`). The editor: two more cell behaviours, and a warning for a locked goal with no enemies
    near it
+14. **Rapid fire** - done (for Sundown Gulch, step 6). The power-up can give rapid fire: fire held
+   shoots again every 8 frames (a blocks flag, level format version 9; the editor: **The power-up gives
+   rapid fire** under Blocks and pickups). Released as 0.2.0, with Sundown Gulch as a demo game
 
 ## Build and run
 
@@ -347,6 +351,18 @@ there. The same level without enemies, and with 16 of the flyers on the right en
   own (a debug build, frame by frame): over the frames of a bump the game logic ends at most 138
   raster lines after the flip on PAL and 137 on NTSC, and taking an item 188 and 205, against 215 and
   179 for a plain jump (camera work). A frame has 312 lines on PAL, 263 on NTSC.
+* 0.2.0 (hearts, enemy shots, checkpoints, locked goals, rapid fire; the engine 14,652 bytes, of which
+  844 new ones copied at start-up out of the level's way), 60 s each:
+
+  | | PAL | NTSC |
+  |---|---|---|
+  | Test level, no shooting | **2** of 29,455 | **12** of 33,812 |
+  | Test level, shooting | **27** of 29,956 | **313** of 34,150 (0.9%) |
+  | 16 on one screen, no shooting | **2,622** of 26,736 (10%) | **4,418** of 29,253 (15%) |
+
+  About as before. The test level's enemies don't shoot (the autopilot isn't hurt, so they
+  wouldn't matter), so these runs don't time enemy shots; each one is one more sprite, as a
+  player's shot is.
 
 **NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and
 less time in the bottom border before the beam reaches the top of the screen. The engine tells PAL and

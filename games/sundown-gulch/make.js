@@ -112,7 +112,7 @@ SG.make = function () {
         return {
             stored: {
                 name: def.name, chars: chars, charAttr: charAttr, tiles: tiles, anims: anims,
-                blocks: def.blocks ? { used: tileNamed(def.blocks.used), items: def.blocks.items.map(tileNamed), powerShoot: !!def.blocks.powerShoot } : null,
+                blocks: def.blocks ? { used: tileNamed(def.blocks.used), items: def.blocks.items.map(tileNamed), powerShoot: !!def.blocks.powerShoot, powerRapid: !!def.blocks.powerRapid } : null,
                 coin: { char: 0, colour: 8 },
                 colours: JSON.parse(JSON.stringify(def.colours))
             },

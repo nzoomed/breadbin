@@ -107,6 +107,7 @@ try {
     $gf = (Get-Mem $vm $lbl['et_flags'] 4) -join ' '
     Check "gunmen shoot back (flags $gf), every 60 steps ($((Get-Mem $vm $lbl['sh_every'] 1)[0]))" (
         ((Get-Mem $vm $lbl['et_flags'] 1)[0] -band 8) -and (Get-Mem $vm $lbl['sh_every'] 1)[0] -eq 60)
+    Check "the star gives rapid fire (blocks flags $((Get-Mem $vm $lbl['bk_flags'] 1)[0]))" ((Get-Mem $vm $lbl['bk_flags'] 1)[0] -eq 2)
     Hold $vm 0 20
     $r = Jump $vm
     Check "Main Street: a jump from the street lands on the saloon's awning (row $r)" ($r -eq 6)

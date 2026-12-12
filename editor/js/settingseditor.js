@@ -348,6 +348,10 @@ var SettingsEditor = (function () {
             var on = $('bk-power').checked;
             commit(on ? 'Shoot only after the power-up' : 'Shoot without the power-up', function () { p.blocks.powerShoot = on; }, 'settings');
         };
+        $('bk-rapid').onchange = function () {
+            var on = $('bk-rapid').checked;
+            commit(on ? 'Rapid fire with the power-up' : 'No rapid fire', function () { p.blocks.powerRapid = on; }, 'settings');
+        };
     }
     function showBlocks() {
         var bk = p.blocks;
@@ -366,6 +370,7 @@ var SettingsEditor = (function () {
             sel.value = cur;
         });
         $('bk-power').checked = bk.powerShoot;
+        $('bk-rapid').checked = !!bk.powerRapid;
         // the four tiles side by side
         var c = $('bk-tiles'), ctx = c.getContext('2d');
         ctx.clearRect(0, 0, c.width, c.height);

@@ -892,6 +892,9 @@
         if (has(warns(r), /power-up/)) bad.push('power-up shooting with a power-up block: ' + warns(r).join(' / '));
         r.charAttr = r.charAttr.map(function (a) { return (a & LF.ATTR_GIVES) === LF.GIVE_POWER ? a & ~LF.ATTR_GIVES : a; });
         if (!has(warns(r), /never shoot/)) bad.push('power-up shooting with no power-up anywhere');
+        r = Project.open(Project.save(p)); r.blocks.powerRapid = true; r.shooting = r.shooting || {}; r.shooting.on = false;
+        if (!has(warns(r), /Rapid fire/)) bad.push('rapid fire without shooting');
+        if (!LevelIO.importLevel(LevelIO.exportLevel(r)).blocks.powerRapid) bad.push('rapid fire not written and read back');
         r = Project.open(Project.save(p)); r.map.rows[7][12] = 4;
         if (!has(warns(r), /column 12, row 8 gives the extra life, but the tile above/)) bad.push('something above a block');
         // deleting a tile: the block settings and every level's map are renumbered

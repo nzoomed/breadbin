@@ -53,7 +53,7 @@ var LF = {
     // with, at most (0: unlimited), from a pickup; the shots in BCD (0-99)
     OFS_HEALTH: 80,
     HL_HEARTS: 0, HL_AMMO: 1, HL_AMMO_MAX: 2, HL_AMMO_PICK: 3, HL_SIZE: 4, HL_MAX_HEARTS: 3,
-    BKF_POWER_SHOOT: 1,
+    BKF_POWER_SHOOT: 1, BKF_POWER_RAPID: 2,   // (version 9) the power-up gives rapid fire
 
     PHYSICS_SIZE: 18,
     // the 16-bit physics values, in block order

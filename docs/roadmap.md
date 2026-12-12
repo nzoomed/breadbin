@@ -126,12 +126,12 @@ already do most of the work.
 
 ### F6. A power-up that wears off, and more kinds (M)
 
-Today the power-up lasts until a life is lost. Options: a timer (the player blinks when it is about
+Rapid fire is done (0.2.0: the power-up can give it, `BKF_POWER_RAPID`). Today the power-up lasts until a life is lost. Options: a timer (the player blinks when it is about
 to run out), a speed boost, invincibility, a higher jump. Each is a pickup kind plus a few bytes.
 
 ### F7. Enemy shots and a boss (L)
 
-Enemies that shoot back (a behaviour that fires every so often), and a boss: a big enemy made of
+Enemy shots are done (0.2.0, step 4 of Sundown Gulch: `src/shots.inc`); a boss is not. Enemies that shoot back (a behaviour that fires every so often), and a boss: a big enemy made of
 several sprites with a hit count, at the end of a level. The shots code can be shared.
 
 ### F8. A high-score table (M)

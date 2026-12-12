@@ -268,7 +268,7 @@ and costs a heart, or a life without hearts. Jumping over it dodges it.
 |---|---|---|
 | 0 | 1 | the tile a bumped block turns into (the used block) |
 | 1 | 5 | the tile of the item a block gives: an extra life, the power-up, a bonus, a heart, ammunition |
-| 6 | 1 | flags: 1 = shooting only after the power-up (lost with a life) |
+| 6 | 1 | flags: 1 = shooting only after the power-up (lost with a life); 2 = (version 9) the power-up gives rapid fire: fire held shoots again every 8 frames |
 
 A block is a 2 x 2 tile on even cells (like a coin) whose characters are solid and have the block
 bit (16). When the player's head hits one from below (under its middle, else under its left or right

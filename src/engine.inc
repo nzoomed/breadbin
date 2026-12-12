@@ -146,6 +146,7 @@ INVUL_FRAMES    = 100   ; blinking after losing a life
 SH_PL           = 3     ; the player's shots in the air at once, at most
 SH_MAX          = 4     ; shots in the air: the player's (slots 0 to sh_n - 1), then the enemies'
 EG_WAIT         = 12    ; enemy steps before an enemy that comes onto the screen may shoot
+RAPID_GAP       = 8     ; frames between the shots of rapid fire (the power-up, BKF_POWER_RAPID)
 EG_Y            = (E_H - SH_H) / 2 ; an enemy's shot: its top, below the enemy's top
 SH_W            = 8     ; shot hitbox: the art is the top-left 8 x 4 pixels of its sprite
 SH_H            = 4

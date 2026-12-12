@@ -201,6 +201,8 @@ BK_FLAGS        = 6     ; BKF_* bits
 BK_SIZE         = 7
 BK_NITEMS       = 5
 BKF_POWER_SHOOT = 1     ; shooting only after the power-up (lost with a life)
+BKF_POWER_RAPID = 2     ; (version 9) the power-up gives rapid fire: fire held shoots every
+                        ;   RAPID_GAP frames
 
 ; hearts and ammunition (version 9, src/hearts.inc). The numbers of shots are BCD.
 HL_HEARTS       = 0     ; hearts in each life, 1-HL_MAX_HEARTS: a hit takes one, the last one a life

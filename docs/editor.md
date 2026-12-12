@@ -182,7 +182,9 @@ per enemy type, and the squashed enemy shared by all types.
 * **Blocks and pickups:** tick it to use them. **A used block** is the tile a bumped block turns into;
   **Extra life**, **Power-up**, **1000 points**, **Heart** and **Ammunition** are the tiles that appear on
   top of a block giving them (make each of matching pickup cells). **Shoot only after taking the power-up** (with shooting
-  on): the player can shoot only while it has the power-up, which is lost with a life. Problems point
+  on): the player can shoot only while it has the power-up, which is lost with a life. **The power-up gives
+  rapid fire**: while the player has it, holding fire shoots again every 8 frames (as many in the air
+  as Shooting allows, each costing a shot of ammunition). Problems point
   out a block whose item has no empty tile above it, an item tile of the wrong cells, a used block
   that is itself a block, and blocks on the map while this is off.
 * **Hearts and ammunition:** **Hearts** (1-3) a life: a hit by an enemy takes one and the player blinks

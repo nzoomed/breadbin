@@ -67,7 +67,8 @@ SG.parts = (function () {
         'c': 'canteen', '*': 'star', 'm': 'money bag',
         '!': 'box heart', '&': 'box ammo', 'h': 'heart', 'a': 'cartridges', 'q': 'lamp post'
     };
-    var BLOCKS = { used: 'box used', items: ['canteen', 'star', 'money bag', 'heart', 'cartridges'], powerShoot: false };
+    var BLOCKS = { used: 'box used', items: ['canteen', 'star', 'money bag', 'heart', 'cartridges'], powerShoot: false,
+                   powerRapid: true };   // the star: rapid fire (hold fire) until a life is lost
 
     // sign letters, 3 x 5 (k ink on Y)
     var FONT = {

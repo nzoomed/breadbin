@@ -47,6 +47,7 @@ sh_sp:    .res 2        ; this shot's speed (sh_speed)
 sh_ei:    .res 1        ; e_gun: the enemy, Y kept
 sh_ey:    .res 1
 eg_t:     .res MAXE     ; each enemy's steps until it may shoot again
+sh_rep:   .res 1        ; frames until fire held shoots again (rapid fire: sh_held)
 .popseg
 
 ; At the start of a level (setup, after level_init): the settings from the
@@ -149,9 +150,15 @@ shots_update:
         and #$10
         bne @up                 ; fire not pressed
         lda sh_fire
-        bne @move               ; still held from before
-        lda #1
+        beq @press
+        jsr sh_held             ; still held from before: rapid fire?
+        bcc @move
+        bcs @shoot
+@press: lda #1
         sta sh_fire
+        lda #RAPID_GAP
+        sta sh_rep
+@shoot:
         lda bk_flags            ; shooting only with the power-up (blocks.inc)?
         and #BKF_POWER_SHOOT
         beq :+
@@ -420,6 +427,23 @@ draw_shots:
 ; ---------------------------------------------------------------------------
 .pushseg
 .segment "LOWCODE"
+
+; Fire held since an earlier frame: with the power-up in a level whose power-up
+; gives rapid fire (BKF_POWER_RAPID), C set every RAPID_GAP frames (shoot again)
+sh_held:
+        lda bk_flags
+        and #BKF_POWER_RAPID
+        beq @no
+        lda pw_on
+        beq @no
+        dec sh_rep
+        bne @no
+        lda #RAPID_GAP
+        sta sh_rep
+        sec
+        rts
+@no:    clc
+        rts
 
 ; Start shot X at y A/Y (top of its hitbox): flying, its map row, its range
 sh_start:

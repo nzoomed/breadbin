@@ -150,6 +150,20 @@ try {
     Step $vm 16
     Step $vm 0
     Check 'with it, fire shoots' ((Get-Shots $vm) -eq 1)
+
+    # rapid fire with the power-up (BKF_POWER_RAPID): fire held shoots every 8 frames
+    for ($i = 0; $i -lt 50; $i++) { Step $vm 0 }
+    Set-B $vm 'bk_flags' 0 2
+    Set-B $vm 'pw_on' 0 0
+    for ($i = 0; $i -lt 10; $i++) { Step $vm 16 }
+    $n1 = Get-Shots $vm
+    Step $vm 0
+    for ($i = 0; $i -lt 50; $i++) { Step $vm 0 }
+    Set-B $vm 'pw_on' 0 1
+    for ($i = 0; $i -lt 10; $i++) { Step $vm 16 }
+    $n2 = Get-Shots $vm
+    Check "rapid fire: fire held 10 frames shoots once without the power-up ($n1), every 8 frames with it ($n2)" ($n1 -eq 1 -and $n2 -eq 2)
+    Step $vm 0
     Resume-Vice $vm
 } finally { Stop-ViceMon $vm }
 

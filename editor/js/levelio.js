@@ -26,7 +26,7 @@
 //   music: {name, songs, load, init, play, data, ...} or null; titleSong; levels[i].song  (music.js)
 //   picture: hex string of a Koala picture (10001 bytes), or null    (picture.js)
 //   shooting: {on, speed, range, count, colour, art: [4 bytes], every}; enemyTypes[i].hits, .shoots  (settingsops.js)
-//   blocks: {used (tile), items: [tile x 5: extra life, power-up, bonus, heart, ammunition], powerShoot} or null
+//   blocks: {used (tile), items: [tile x 5: extra life, power-up, bonus, heart, ammunition], powerShoot, powerRapid} or null
 //   health: {hearts (1-3), ammo, ammoMax (0: unlimited), ammoPickup} (shots 0-99) or null
 var LevelIO = (function () {
     'use strict';
@@ -200,7 +200,8 @@ var LevelIO = (function () {
         if (o) {
             p.blocks = {
                 used: b[o + LF.BK_USED], items: Array.prototype.slice.call(b, o + LF.BK_ITEMS, o + LF.BK_ITEMS + nItems),
-                powerShoot: !!(b[o + 1 + nItems] & LF.BKF_POWER_SHOOT)
+                powerShoot: !!(b[o + 1 + nItems] & LF.BKF_POWER_SHOOT),
+                powerRapid: !!(b[o + 1 + nItems] & LF.BKF_POWER_RAPID)
             };
             while (p.blocks.items.length < LF.BK_NITEMS) p.blocks.items.push(p.blocks.items[0]);
         }
@@ -486,7 +487,7 @@ var LevelIO = (function () {
             ofs(LF.OFS_SHOTS, 0);
         }
         var bk = p.blocks;
-        ofs(LF.OFS_BLOCKS, bk ? put([bk.used].concat(bk.items, [bk.powerShoot ? LF.BKF_POWER_SHOOT : 0])) : 0);
+        ofs(LF.OFS_BLOCKS, bk ? put([bk.used].concat(bk.items, [(bk.powerShoot ? LF.BKF_POWER_SHOOT : 0) | (bk.powerRapid ? LF.BKF_POWER_RAPID : 0)])) : 0);
         var hl = p.health;
         ofs(LF.OFS_HEALTH, hl ? put([hl.hearts, toBcd(hl.ammo), toBcd(hl.ammoMax), toBcd(hl.ammoPickup)]) : 0);
 
