@@ -1,0 +1,198 @@
+// make.js - turns the Sundown Gulch sources (art.js and the level files) into
+// an editor project, with the editor's own code (editor/js). make.html runs
+// it in a browser and make.ps1 saves what it makes.
+//
+// What the sources hold (see art.js):
+//   SG.colours        the game's colours (shared by every level)
+//   SG.tiles          tiles drawn as 16 rows of 8 double-wide pixels:
+//                       .  background   b  shared colour 1   k  shared colour 2
+//                       Y  the tile's own colour (colour RAM)
+//                     The characters are made from them: the same 8 x 8 picture
+//                     with the same behaviour is one character.
+//   SG.player, SG.enemies, SG.squash   sprites drawn as 21 rows of 12 pixels:
+//                       .  transparent   K  sprite colour 1   R  own colour
+//                       S  sprite colour 2
+//   SG.levels         each level's map as text, one symbol per tile (SG.symbols),
+//                     with the enemies and the player's start drawn in it too
+var SG = window.SG || (window.SG = {});
+
+SG.make = function () {
+    'use strict';
+    var notes = [];
+
+    // ---- characters and tiles --------------------------------------------------
+    var PIX = { '.': 0, 'b': 1, 'k': 2, 'Y': 3 };
+    var GIVES = { coin: LF.GIVE_COIN, life: LF.GIVE_LIFE, power: LF.GIVE_POWER, bonus: LF.GIVE_BONUS };
+    // a behaviour in words: '', solid, oneway, coin, goal, block:<gives>, pickup:<gives>
+    function attrOf(w) {
+        if (!w) return 0;
+        var m = /^(block|pickup):(\w+)$/.exec(w);
+        if (m) {
+            if (!(m[2] in GIVES)) throw new Error('Unknown item "' + m[2] + '"');
+            return m[1] === 'block' ? LF.ATTR_SOLID | LF.ATTR_BLOCK | GIVES[m[2]] : LF.ATTR_COIN | GIVES[m[2]];
+        }
+        var a = { solid: LF.ATTR_SOLID, oneway: LF.ATTR_ONEWAY, coin: LF.ATTR_COIN, goal: LF.ATTR_GOAL }[w];
+        if (a === undefined) throw new Error('Unknown behaviour "' + w + '"');
+        return a;
+    }
+    function hex(bytes) {
+        return bytes.map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
+    }
+    // the 8 bytes of quarter k (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right) of a drawing
+    function quarter(rows, k, what) {
+        if (rows.length !== 16) throw new Error(what + ': ' + rows.length + ' rows instead of 16');
+        var out = [];
+        for (var y = 0; y < 8; y++) {
+            var r = rows[(k >> 1) * 8 + y];
+            if (r.length !== 8) throw new Error(what + ', row ' + ((k >> 1) * 8 + y + 1) + ': "' + r + '" is not 8 pixels');
+            var v = 0;
+            for (var x = 0; x < 4; x++) {
+                var c = r[(k & 1) * 4 + x];
+                if (!(c in PIX)) throw new Error(what + ': "' + c + '" is not a pixel (. b k Y)');
+                v = v << 2 | PIX[c];
+            }
+            out.push(v);
+        }
+        return out;
+    }
+
+    var chars = [], attrs = [], seen = {}, tiles = [], tileIndex = {}, anims = [];
+    function addChar(bytes, attr, own) {
+        var key = hex(bytes) + '/' + attr;
+        if (!own && key in seen) return seen[key];
+        chars.push(hex(bytes)); attrs.push(attr);
+        if (!own) seen[key] = chars.length - 1;
+        return chars.length - 1;
+    }
+    // the empty sky first: character 0, left behind by a taken coin
+    addChar([0, 0, 0, 0, 0, 0, 0, 0], 0);
+    // animated tiles first, so each one's characters are in a row of their own
+    var order = SG.tiles.filter(function (t) { return t.frames; }).concat(SG.tiles.filter(function (t) { return !t.frames; }));
+    order.forEach(function (t) {
+        var what = 'Tile "' + t.name + '"';
+        var a = Array.isArray(t.attr) ? t.attr : [t.attr, t.attr, t.attr, t.attr];
+        var cols = Array.isArray(t.colour) ? t.colour : [t.colour, t.colour, t.colour, t.colour];
+        var rows = t.frames ? t.frames[0] : t.rows;
+        var tile = { chars: [], colours: [] };
+        for (var k = 0; k < 4; k++) {
+            if (!(cols[k] >= 0 && cols[k] <= 7)) throw new Error(what + ': colour ' + cols[k] + ' (a multicolour tile has colours 0-7)');
+            tile.chars.push(addChar(quarter(rows, k, what), attrOf(a[k] || ''), !!t.frames));
+            tile.colours.push(8 + cols[k]);
+        }
+        if (t.frames) {
+            anims.push({
+                firstChar: tile.chars[0], numChars: 4, delay: t.delay || 6,
+                frames: t.frames.map(function (f, i) {
+                    var b = [];
+                    for (var k = 0; k < 4; k++) b = b.concat(quarter(f, k, what + ', frame ' + (i + 1)));
+                    return hex(b);
+                })
+            });
+        }
+        if (t.name in tileIndex) throw new Error('Two tiles are called "' + t.name + '"');
+        tileIndex[t.name] = SG.tiles.indexOf(t);
+        tiles[SG.tiles.indexOf(t)] = tile;
+    });
+    if (chars.length > 256) throw new Error(chars.length + ' characters: at most 256');
+    var charAttr = attrs.slice();
+    while (charAttr.length < 256) charAttr.push(0);
+
+    function tileNamed(n) {
+        if (!(n in tileIndex)) throw new Error('No tile called "' + n + '"');
+        return tileIndex[n];
+    }
+
+    // ---- sprites ------------------------------------------------------------------
+    var SPIX = { '.': 0, 'K': 1, 'R': 2, 'S': 3 };
+    function sprite(rows, what) {
+        if (rows.length !== 21) throw new Error(what + ': ' + rows.length + ' rows instead of 21');
+        var b = [];
+        rows.forEach(function (r, y) {
+            if (r.length !== 12) throw new Error(what + ', row ' + (y + 1) + ': "' + r + '" is not 12 pixels');
+            for (var i = 0; i < 12; i += 4) {
+                var v = 0;
+                for (var x = 0; x < 4; x++) {
+                    if (!(r[i + x] in SPIX)) throw new Error(what + ': "' + r[i + x] + '" is not a pixel (. K R S)');
+                    v = v << 2 | SPIX[r[i + x]];
+                }
+                b.push(v);
+            }
+        });
+        b.push(0);
+        return hex(b);
+    }
+
+    // ---- levels ---------------------------------------------------------------------
+    var ENEMY = {};
+    SG.enemies.forEach(function (e, i) { ENEMY[e.symbol] = i; });
+    function level(L) {
+        var text = L.map.replace(/^\n+|\s+$/g, '').split('\n').map(function (r) { return r.replace(/\s+$/, ''); });
+        var w = Math.max.apply(null, text.map(function (r) { return r.length; })), h = text.length;
+        if (h < 12 || h > 25) throw new Error(L.name + ': the map is ' + h + ' rows high (12-25)');
+        var rows = [], objects = [], start = null;
+        text.forEach(function (r, y) {
+            var row = [];
+            for (var x = 0; x < w; x++) {
+                var c = r[x] || ' ';
+                if (c === '@') {
+                    if (start) throw new Error(L.name + ': two player starts (@)');
+                    start = { x: x, y: y }; c = null;
+                } else if (c in ENEMY) {
+                    objects.push({ type: ENEMY[c], x: x, y: y }); c = null;
+                }
+                // under an enemy or the start: the tile on its left (or L.under)
+                if (c === null) { row.push(x ? row[x - 1] : tileNamed(L.under || 'sky')); continue; }
+                if (!(c in SG.symbols)) throw new Error(L.name + ', row ' + (y + 1) + ', column ' + (x + 1) + ': "' + c + '" is not a tile symbol');
+                row.push(tileNamed(SG.symbols[c]));
+            }
+            rows.push(row);
+        });
+        if (!start) throw new Error(L.name + ': no player start (@)');
+        notes.push(L.name + ': ' + w + ' x ' + h + ' tiles, ' + objects.length + ' enemies');
+        return { name: L.name, map: { width: w, height: h, rows: rows }, objects: objects, start: start, song: L.song || 0 };
+    }
+
+    // ---- the project -------------------------------------------------------------------
+    // Start from the editor's example (so every setting has a value), then replace it all.
+    var p = LevelIO.importLevel(Uint8Array.from(atob(window.EXAMPLE_LEVEL_B64), function (c) { return c.charCodeAt(0); }), SG.name);
+    p.name = SG.name;
+    p.title = LF.titleText(SG.name);
+    p.colours = JSON.parse(JSON.stringify(SG.colours));
+    p.coin = { char: 0, colour: 8 };
+    p.chars = chars;
+    p.charAttr = charAttr;
+    p.tiles = tiles;
+    p.anims = anims;
+    p.enemyTypes = SG.enemies.map(function (e) {
+        var beh = LF.BEHAVIOURS.indexOf(e.behaviour);
+        return { behaviour: beh < 0 ? undefined : beh, gravity: !!e.gravity, ledge: !!e.ledge, stomp: !!e.stomp,
+                 speed: e.speed, colour: e.colour, score: e.score, hits: e.hits };
+    });
+    p.enemyTypes.forEach(function (e, i) { if (e.behaviour === undefined) throw new Error('Enemy ' + SG.enemies[i].name + ': unknown behaviour'); });
+    p.sprites = {
+        player: SG.player.map(function (f, i) { return sprite(f, 'Player frame ' + (i + 1)); }),
+        enemies: SG.enemies.map(function (e) { return e.frames.map(function (f, i) { return sprite(f, e.name + ' frame ' + (i + 1)); }); }),
+        squash: sprite(SG.squash, 'Squashed enemy')
+    };
+    if (SG.physics) Object.keys(SG.physics).forEach(function (k) { p.physics[k] = SG.physics[k]; });
+    p.shooting = JSON.parse(JSON.stringify(SG.shooting));
+    p.blocks = {
+        used: tileNamed(SG.blocks.used),
+        items: SG.blocks.items.map(tileNamed),
+        powerShoot: !!SG.blocks.powerShoot
+    };
+    if (SG.sounds) Object.keys(SG.sounds).forEach(function (e) { p.sounds[+e] = SG.sounds[e]; });
+    p.music = null;
+    p.picture = null;
+    p.titleSong = 0;
+    delete p.map; delete p.objects; delete p.start;
+    p.levels = SG.levels.map(level);
+    p.level = 0;
+    p = Levels.adopt(p);
+
+    var res = Levels.check(p);
+    if (res.errors.length) throw new Error(res.errors.join('\n'));
+    notes = notes.concat(res.warnings.map(function (m) { return 'warning: ' + m; }));
+    notes.push(chars.length + ' characters, ' + tiles.length + ' tiles, ' + anims.length + ' animation(s)');
+    return { project: p, notes: notes };
+};

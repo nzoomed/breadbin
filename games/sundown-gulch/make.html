@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Sundown Gulch - make</title></head>
+<body>
+<!-- make.ps1 opens this page in headless Edge and saves what it puts here -->
+<pre id="out"></pre>
+<pre id="project"></pre>
+<pre id="game"></pre>
+<pre id="disk"></pre>
+<pre id="mappng"></pre>
+<pre id="sheetpng"></pre>
+<!-- the editor's own code -->
+<script src="../../editor/js/format.js"></script>
+<script src="../../editor/js/palette.js"></script>
+<script src="../../editor/js/levelio.js"></script>
+<script src="../../editor/js/levels.js"></script>
+<script src="../../editor/js/sounds.js"></script>
+<script src="../../editor/js/cpu6502.js"></script>
+<script src="../../editor/js/music.js"></script>
+<script src="../../editor/js/picture.js"></script>
+<script src="../../editor/js/project.js"></script>
+<script src="../../editor/js/render.js"></script>
+<script src="../../editor/js/mapops.js"></script>
+<script src="../../editor/js/blockops.js"></script>
+<script src="../../editor/js/tileops.js"></script>
+<script src="../../editor/js/spriteops.js"></script>
+<script src="../../editor/js/settingsops.js"></script>
+<script src="../../editor/js/d64.js"></script>
+<script src="../../editor/js/pack.js"></script>
+<script src="../../editor/generated/engine.js"></script>
+<script src="../../editor/generated/example.js"></script>
+<script src="../../editor/generated/unpack.js"></script>
+<!-- the game -->
+<script src="art.js"></script>
+<script src="level1.js"></script>
+<script src="make.js"></script>
+<script>
+(function () {
+    var out = [];
+    function b64(bytes) {
+        var s = '';
+        for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+        return btoa(s);
+    }
+    function put(id, text) { document.getElementById(id).textContent = text; }
+    try {
+        var r = SG.make(), p = r.project;
+        out = out.concat(r.notes);
+        var saved = Project.save(p);
+        put('project', saved);
+        // the project as the editor opens it must make the same game
+        var back = Project.open(saved), a = Levels.exportAll(p), b = Levels.exportAll(back);
+        a.forEach(function (x, i) {
+            if (x.length !== b[i].length || x.some(function (v, k) { return v !== b[i][k]; }))
+                throw new Error('Level ' + (i + 1) + ' differs when the saved project is opened again');
+        });
+        out.push('The saved project opens in the editor and makes the same levels');
+
+        var engine = Uint8Array.from(atob(window.ENGINE_PRG_B64), function (c) { return c.charCodeAt(0); });
+        Levels.exportAll(p).forEach(function (b, i) {
+            var f = LevelIO.fit(engine, b);
+            out.push('Level ' + (i + 1) + ' (' + p.levels[i].name + '): ' + f.before + ' of the ' + f.room +
+                ' bytes after the engine (' + (f.room - f.before) + ' left); the map packs to ' + f.map + ' of ' + f.mapMax);
+        });
+        // the game as the editor's Export disk makes it (packed), and the game file unpacked
+        var game = LevelIO.buildGame(engine, LevelIO.exportLevel(Levels.view(p, 0)));
+        var levels = p.levels.length > 1 ? Levels.exportAll(p).map(function (b) { return LevelIO.levelFile(engine, b); }) : [];
+        var files = [{ name: p.name, data: Pack.pack(game) }];
+        levels.forEach(function (f, i) { files.push({ name: LevelIO.levelFileName(i + 1), data: f }); });
+        put('game', b64(game));
+        put('disk', b64(D64.make(p.name, files)));
+
+        // pictures to check the art: each level's map with its enemies and the player, in strips of 64 tiles
+        var tiles = Render.tileCanvases(p), STRIP = 64, GAP = 8, pics = [];
+        p.levels.forEach(function (L, i) {
+            var v = Levels.view(p, i), full = document.createElement('canvas');
+            var ctx = Render.drawMap(full, v, tiles);
+            function at(frame, own, x, y) { Render.drawSprite(ctx, frame, own, p.colours, x * 16 - 4, y * 16 - 5); }
+            v.objects.forEach(function (o) { at(p.sprites.enemies[o.type][0], p.enemyTypes[o.type].colour, o.x, o.y); });
+            at(p.sprites.player[0], p.colours.player, v.start.x, v.start.y);
+            pics.push(full);
+        });
+        var strips = [];
+        pics.forEach(function (c) { for (var x = 0; x < c.width; x += STRIP * 16) strips.push([c, x]); });
+        var mc = document.createElement('canvas');
+        mc.width = STRIP * 16; mc.height = strips.reduce(function (s, st) { return s + st[0].height + GAP; }, 0);
+        var mctx = mc.getContext('2d'), y = 0;
+        mctx.fillStyle = '#fff'; mctx.fillRect(0, 0, mc.width, mc.height);
+        strips.forEach(function (st) {
+            mctx.drawImage(st[0], st[1], 0, Math.min(STRIP * 16, st[0].width - st[1]), st[0].height, 0, y, Math.min(STRIP * 16, st[0].width - st[1]), st[0].height);
+            y += st[0].height + GAP;
+        });
+        put('mappng', mc.toDataURL('image/png').split(',')[1]);
+
+        // the tiles and sprites, at twice the size
+        var cols = 16, sc = document.createElement('canvas'), n = p.tiles.length;
+        var tileRows = Math.ceil(n / cols);
+        sc.width = cols * 20 * 2; sc.height = (tileRows * 20 + 30 * 3) * 2;
+        var sctx = sc.getContext('2d');
+        sctx.imageSmoothingEnabled = false;
+        sctx.fillStyle = '#ddd'; sctx.fillRect(0, 0, sc.width, sc.height);
+        var small = document.createElement('canvas'); small.width = sc.width / 2; small.height = sc.height / 2;
+        var s2 = small.getContext('2d');
+        s2.fillStyle = '#ddd'; s2.fillRect(0, 0, small.width, small.height);
+        tiles.forEach(function (t, i) { s2.drawImage(t, (i % cols) * 20 + 2, Math.floor(i / cols) * 20 + 2); });
+        var sy = tileRows * 20 + 4, sx = 2;
+        function spr(hexb, own, flip) {
+            s2.fillStyle = C64.css(p.colours.background); s2.fillRect(sx, sy, 24, 21);
+            Render.drawSprite(s2, hexb, own, p.colours, sx, sy, flip); sx += 28;
+        }
+        p.sprites.player.forEach(function (f) { spr(f, p.colours.player); });
+        p.sprites.player.forEach(function (f) { spr(f, p.colours.player, true); });
+        sx = 2; sy += 30;
+        p.sprites.enemies.forEach(function (fr, i) { fr.forEach(function (f) { spr(f, p.enemyTypes[i].colour); }); });
+        spr(p.sprites.squash, 1);
+        sctx.drawImage(small, 0, 0, sc.width, sc.height);
+        put('sheetpng', sc.toDataURL('image/png').split(',')[1]);
+        out.push('OK');
+    } catch (e) {
+        out.push('ERROR ' + e.message);
+    }
+    put('out', out.join('\n'));
+})();
+</script>
+</body>
+</html>

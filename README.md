@@ -13,6 +13,7 @@ see [docs/editor.md](docs/editor.md)).
 | [docs/tutorial.md](docs/tutorial.md) | **Start here**: make your first game in the editor, step by step |
 | [docs/editor.md](docs/editor.md) | the editor, every tab and button; its tests |
 | [docs/level-format.md](docs/level-format.md) | the level block the editor writes and the engine reads |
+| [games/sundown-gulch](games/sundown-gulch/README.md) | Sundown Gulch, a western made with the engine (work in progress) |
 | [docs/roadmap.md](docs/roadmap.md) | known bugs and what to build next |
 | [docs/names.md](docs/names.md) | ideas for the engine's name |
 | this README | the engine: how it works, how to build and test it, what it was measured at |
@@ -111,6 +112,7 @@ From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` 
 .\tests\shoot.ps1         # the shots, frame by frame in VICE: firing, speed, walls, range, hits, NTSC, an editor-made level (after editor_roundtrip.ps1)
 .\tests\blocks.ps1        # blocks, frame by frame in VICE: a bump from below, the used tile, a coin, still used after scrolling away
 .\tests\pickups.ps1       # pickups, frame by frame in VICE: an item on top of its block, taken: a life (up to 9), the power-up (its colour, lost with a life), 1000 points; on the map; remembered; on NTSC; a game with a block made by the editor (after editor_roundtrip.ps1)
+.\tests\sundown.ps1       # Sundown Gulch (games\sundown-gulch) built and played in VICE: the title, jumps onto an awning and a roof, the jail door ends level 1
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC; -Level build\measure-long.bin: a long level; -Shoot: shooting on)
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work (-Ntsc too)
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
