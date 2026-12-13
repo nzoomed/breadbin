@@ -204,7 +204,8 @@ level_init:
         sta ph_negmax + 1
 
         ; --- character behaviour (256 bytes)
-        LV_PTR LF_OFS_ATTR, lv_src
+        ldy #LF_OFS_ATTR
+        jsr high_ptr
         ldy #0
 :       lda (lv_src),y
         sta char_attr,y
@@ -299,22 +300,26 @@ lv_magic: .byte "LVL", LF_VERSION
 
 ; The packed map to MAPDATA (stream.inc reads it there), then the tune
 ; (music.inc): both may lie above $4000 in the loaded file, so they are moved
-; before anything else is written there. Only once for each load, as both
-; offsets are cleared: when a level starts again without loading (GAME OVER on
-; level 1), the screens have overwritten what lay above $4000, but the map at
+; before anything else is written there. Everything from the map to the tune
+; goes to MAPDATA in one piece: after the map the characters, their behaviour
+; and the sprites, which setup copies on from there (high_ptr), so they take
+; no room below $4000. Only once for each load (LFF_MOVED; music_load clears
+; the tune's offset): when a level starts again without loading (GAME OVER on
+; level 1), the screens have overwritten what lay above $4000, but what is at
 ; MAPDATA is still good.
 .pushseg
 .segment "LOWCODE"                      ; (HICODE is full)
 level_move:
-        lda level_data + LF_OFS_MAP
-        ora level_data + LF_OFS_MAP + 1
-        beq @moved
+        lda level_data + LF_FLAGS
+        bmi @moved
+        ora #LFF_MOVED
+        sta level_data + LF_FLAGS
         LV_PTR LF_OFS_MAP, lv_src
         lda #<MAPDATA
         sta lv_dst
         lda #>MAPDATA
         sta lv_dst + 1
-        ldy #0                  ; MAP_DATA_MAX bytes: the map and whatever follows
+        ldy #0                  ; MAP_DATA_MAX bytes: all that can be there
         ldx #>MAP_DATA_MAX
 @mpage: lda (lv_src),y
         sta (lv_dst),y
@@ -329,10 +334,26 @@ level_move:
         iny
         cpy #<MAP_DATA_MAX
         bne @mrest
-        lda #0
-        sta level_data + LF_OFS_MAP
-        sta level_data + LF_OFS_MAP + 1
 @moved: jmp music_load
+
+; lv_src = where a section after the map (header offset Y) is now: MAPDATA + its
+; offset from the map. Keeps X.
+high_ptr:
+        lda level_data,y
+        sec
+        sbc level_data + LF_OFS_MAP
+        sta lv_src
+        lda level_data + 1,y
+        sbc level_data + LF_OFS_MAP + 1
+        sta lv_src + 1
+        lda lv_src
+        clc
+        adc #<MAPDATA
+        sta lv_src
+        lda lv_src + 1
+        adc #>MAPDATA
+        sta lv_src + 1
+        rts
 .popseg
 
 

@@ -109,8 +109,8 @@ touched, is where the player starts again after losing a life. The game:
 * **Size** changes the level's map: width 20-1000 tiles, height 12-25 (each level has its own). Choose
   where columns are added or taken away (right or left) and rows (top or bottom), then **Resize**. New
   columns and rows repeat the edge next to them; the player start and the enemies move with the map,
-  and enemies left outside it are taken away. Undo puts it back. A long map must fit its own room: packed,
-  at most 5760 bytes (the Memory bar shows both, the level after the engine and the packed map), so it
+  and enemies left outside it are taken away. Undo puts it back. A long map must fit: packed, and with
+  the level's characters and sprites, at most 5760 bytes (the Memory bar shows both, the level after the engine and these), so it
   should repeat its columns of tiles; the C64 unpacks only the part around the screen as it scrolls.
 * A level can have 48 enemies. The game moves 16 at a time, those starting near the screen: more than
   16 starting within 27 tiles of each other are warned about (some would not appear). Many on one

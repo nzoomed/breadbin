@@ -191,7 +191,7 @@ never needs the engine rebuilt. The format is described in [docs/level-format.md
 **Scrolling**
 * The level is 2x2 meta-tiles (80 x 25 tiles in the test level; 20-1000 x 12-25 allowed), packed by
   columns in the level block (`levels/test/map.s`, packed by `build.ps1`) and copied to `$A980` at the
-  start. Only 64 character columns around the camera are unpacked (`src/stream.inc`), into a character
+  start, with the characters and sprites. Only 64 character columns around the camera are unpacked (`src/stream.inc`), into a character
   strip (`$8000`) and a colour strip (`$9500`), one byte per 8x8 cell: map column c in place c & 63,
   places 0-39 again in 64-103 so any 40 columns read in one piece. As the camera moves, the column at
   the end it moves towards is unpacked into a buffer, then copied in by generated straight-line code
@@ -395,8 +395,8 @@ NTSC apart at start-up (`ntsc` in `src/main.s`) and plays the same game at the s
 * On NTSC the game logic can end as late as 2 lines before the flip in the busiest frames.
 * Rounding: on NTSC very small speeds (an enemy speed under 10) can be up to 5% off, and a flyer's bob
   is 5% quicker.
-* A packed map has room for 5760 bytes (`$A980-$BFFF`): a 1000-tile level must repeat its columns
-  (at most 256 different ones) enough to fit. At most 255 coins a level are remembered as taken.
+* A level's packed map, characters and sprites share 5760 bytes (`$A980-$BFFF`): a 1000-tile level must
+  repeat its columns (at most 256 different ones) enough to fit. At most 255 coins a level are remembered as taken.
 * A sprite only partly above the status strip isn't shown (it pops in/out at the strip edge, like
   at the sides).
 * Enemies far from the screen are frozen, not simulated.

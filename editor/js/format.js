@@ -1,11 +1,12 @@
-// format.js - the level block layout (format version 9).
+// format.js - the level block layout (format version 10).
 // Mirrors src/level_format.inc; docs/level-format.md describes it.
 var LF = {
-    VERSION: 9,
+    VERSION: 10,
     HEADER_SIZE: 82,
     // older blocks are still read: version 1 (one level, no title), 2 (no sounds), 3 (no music),
-    // 4 (maps of 80 x 25 tiles, row by row), 5 (no title picture), 6 (no shooting), 7 (no blocks), 8 (no hearts; blocks of 3 items)
-    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72, 5: 74, 6: 76, 7: 78, 8: 80, 9: 82 },
+    // 4 (maps of 80 x 25 tiles, row by row), 5 (no title picture), 6 (no shooting), 7 (no blocks), 8 (no hearts; blocks of 3 items),
+    // 9 (the sections in another order)
+    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72, 5: 74, 6: 76, 7: 78, 8: 80, 9: 82, 10: 82 },
 
     // header offsets
     MAGIC: 0, VER: 3, BORDER: 4, BG: 5, MC1: 6, MC2: 7, SPR_MC1: 8, SPR_MC2: 9,
@@ -81,7 +82,7 @@ var LF = {
     END_LIMIT: 0x4000,
     LEVEL_ADDR_AT: 0x0810,          // the engine keeps where the level blocks go here (src/main.s, start)
     GAME_VARS: 0x7e00,              // a game with a title picture must end below this (src/engine.inc)
-    MAP_DATA_MAX: 0xc000 - 0xa980,  // the packed map is copied to $A980-$BFFF at the start of a level
+    MAP_DATA_MAX: 0xc000 - 0xa980,  // the packed map, characters and sprites are copied to $A980-$BFFF at the start of a level
 
     // enemy type flags and behaviours
     ET_GRAV: 1, ET_LEDGE: 2, ET_STOMP: 4, ET_SHOOT: 8,     // (ET_SHOOT: version 9, with shooting on)

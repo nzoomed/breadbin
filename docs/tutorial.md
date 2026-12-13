@@ -169,10 +169,11 @@ next level.
 Look at the **Problems** panel before you share:
 
 * **Problems** stop an export, for example a level too big for the memory after the engine,
-  or a map that packs to more than its room.
+  or a map, characters and sprites too big for theirs.
 * **Warnings** don't stop it, but read them: a level with no goal, a player starting inside a wall, too many enemies
   together, a block with no room above it for its item.
-* **Memory** shows how much of the room after the engine the level uses. Long levels should repeat
+* **Memory** shows how much of the room after the engine the level uses, and how much of their own room its
+  map, characters and sprites take. Long levels should repeat
   their columns of tiles so the map packs small.
 
 ## 11. Save and share

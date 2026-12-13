@@ -443,7 +443,7 @@ var Editor = (function () {
             var what = several ? 'Level ' + (p.level + 1) : 'The level';
             text.textContent = f.errors.length ? what + ' ' + f.errors.join(' It ')
                 : what + ' uses ' + f.before + ' of the ' + f.room + ' bytes free after the engine (' + (f.room - f.before) +
-                  ' left); its map packs to ' + f.map + ' of ' + f.mapMax + ' bytes.';
+                  ' left); its map, characters and sprites ' + f.map + ' of ' + f.mapMax + ' bytes.';
             Levels.exportAll(p).forEach(function (b, i) {
                 LevelIO.fit(engine, b).errors.forEach(function (m) {
                     res.errors.push((several ? 'Level ' + (i + 1) + ' (' + p.levels[i].name + ')' : 'The level') + ' ' + m);

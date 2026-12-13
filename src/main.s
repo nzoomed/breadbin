@@ -1408,14 +1408,16 @@ init_sprites:
         inx
         bne @clr
         ; player: 4 frames = 256 bytes
-        LV_PTR LF_OFS_PLAYER, lv_src
+        ldy #LF_OFS_PLAYER
+        jsr high_ptr
         ldy #0
 @cp:    lda (lv_src),y
         sta SPR_PLAYER,y
         iny
         bne @cp
         ; enemies: 2 frames (128 bytes) per type
-        LV_PTR LF_OFS_ENEMY, lv_src
+        ldy #LF_OFS_ENEMY
+        jsr high_ptr
         lda #<SPR_ENEMY
         sta lv_dst
         lda #>SPR_ENEMY
@@ -1441,7 +1443,8 @@ init_sprites:
 :       dex
         bne @et
         ; squashed enemy: 64 bytes
-        LV_PTR LF_OFS_SQUASH, lv_src
+        ldy #LF_OFS_SQUASH
+        jsr high_ptr
         ldy #63
 @sq:    lda (lv_src),y
         sta SPR_SQUASH,y
@@ -1982,7 +1985,8 @@ init_charset:
         inx
         bne @clr
         ; copy NUM_CHARS x 8 bytes (0 = all 256)
-        LV_PTR LF_OFS_CHARS, lv_src
+        ldy #LF_OFS_CHARS
+        jsr high_ptr
         lda #<CHARSET
         sta lv_dst
         lda #>CHARSET

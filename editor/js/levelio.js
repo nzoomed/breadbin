@@ -439,10 +439,7 @@ var LevelIO = (function () {
         p.enemyTypes.forEach(function (e) { et.push(toBCD(e.score)); });
         ofs(LF.OFS_ETYPES, put(et));
 
-        var o = out.length;
-        p.chars.forEach(function (s) { put(unhex(s)); });
-        ofs(LF.OFS_CHARS, o);
-
+        var o;
         if (p.anims.length) {
             o = put([p.anims.length]);
             p.anims.forEach(function (a) {
@@ -454,20 +451,10 @@ var LevelIO = (function () {
             ofs(LF.OFS_ANIMS, 0);
         }
 
-        ofs(LF.OFS_ATTR, put(p.charAttr));
-
         o = out.length;
         for (var k = 0; k < 4; k++) p.tiles.forEach(function (t) { out.push(t.chars[k]); });
         for (k = 0; k < 4; k++) p.tiles.forEach(function (t) { out.push(t.colours[k]); });
         ofs(LF.OFS_TILES, o);
-
-        o = out.length;
-        p.sprites.player.forEach(function (s) { put(unhex(s)); });
-        ofs(LF.OFS_PLAYER, o);
-        o = out.length;
-        p.sprites.enemies.forEach(function (f) { f.forEach(function (s) { put(unhex(s)); }); });
-        ofs(LF.OFS_ENEMY, o);
-        ofs(LF.OFS_SQUASH, put(unhex(p.sprites.squash)));
 
         o = out.length;
         p.objects.forEach(function (ob) { out.push(ob.type, ob.x & 255, ob.x >> 8, ob.y); });
@@ -491,9 +478,22 @@ var LevelIO = (function () {
         var hl = p.health;
         ofs(LF.OFS_HEALTH, hl ? put([hl.hearts, toBcd(hl.ammo), toBcd(hl.ammoMax), toBcd(hl.ammoPickup)]) : 0);
 
-
-        // the map, packed by columns, after the rest and before the tune
+        // the map, packed by columns, after everything the engine reads in place; then what it
+        // copies on when a level starts: characters, their behaviour, sprites. All of these go
+        // to $A980 together first, so they take none of the room below $4000.
         ofs(LF.OFS_MAP, put(packMap(p.map)));
+        o = out.length;
+        p.chars.forEach(function (s) { put(unhex(s)); });
+        ofs(LF.OFS_CHARS, o);
+
+        ofs(LF.OFS_ATTR, put(p.charAttr));
+        o = out.length;
+        p.sprites.player.forEach(function (s) { put(unhex(s)); });
+        ofs(LF.OFS_PLAYER, o);
+        o = out.length;
+        p.sprites.enemies.forEach(function (f) { f.forEach(function (s) { put(unhex(s)); }); });
+        ofs(LF.OFS_ENEMY, o);
+        ofs(LF.OFS_SQUASH, put(unhex(p.sprites.squash)));
 
         var L = p.levels && p.levels[p.level || 0];
         out[LF.SONG] = (L && L.song) || 0;
@@ -532,16 +532,19 @@ var LevelIO = (function () {
         return m || t || levelBytes.length;
     }
     // How a level block fits next to the engine. Everything before its map must
-    // end below $4000 (screen memory); the map comes after it and may reach past
-    // $4000, as the engine copies it to $A980 first, so it must be at most
-    // MAP_DATA_MAX bytes. (The tune after the map is copied away next.)
+    // end below $4000 (screen memory); the map, characters and sprites come after
+    // it and may reach past $4000, as the engine copies them to $A980 first, so
+    // they must be at most MAP_DATA_MAX bytes together (f.map; the map alone:
+    // f.packed). (The tune after them is copied away next.)
     function fit(enginePrg, levelBytes) {
         var room = spaceFor(enginePrg), before = u16(levelBytes, LF.OFS_MAP);
         var f = { room: room, before: before, map: levelLength(levelBytes) - before, mapMax: LF.MAP_DATA_MAX, errors: [] };
-        if (before > room) f.errors.push('is ' + before + ' bytes without its map: ' + (before - room) +
+        f.packed = levelBytes[LF.VER] >= 10 ? u16(levelBytes, LF.OFS_CHARS) - before : f.map;
+        if (before > room) f.errors.push('is ' + before + ' bytes without its map, characters and sprites: ' + (before - room) +
             ' too many to fit after the engine (' + room + ' bytes free).');
-        if (f.map > f.mapMax) f.errors.push('has a map that packs to ' + f.map + ' bytes: ' + (f.map - f.mapMax) +
-            ' too many (at most ' + f.mapMax + '). Repeat some columns more often, or make the map narrower.');
+        if (f.map > f.mapMax) f.errors.push('has a map, characters and sprites of ' + f.map + ' bytes together: ' + (f.map - f.mapMax) +
+            ' too many (at most ' + f.mapMax + '). The map packs to ' + f.packed +
+            ': repeat some columns more often, make it narrower, or use fewer characters.');
         // the game variables at $7E00 are written before the title picture is shown,
         // so a block with one must end below them
         f.end = levelAt(enginePrg) + levelBytes.length;

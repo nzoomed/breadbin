@@ -1,14 +1,19 @@
 ; ---------------------------------------------------------------------------
-; level_format.inc - layout of a level block (format version 9)
+; level_format.inc - layout of a level block (format version 10)
 ;
 ; A level is one block of bytes. The game file is the engine followed directly
 ; by a level block, so a new level never needs the engine to be rebuilt:
 ;   game.prg = engine.prg + level.bin
 ; The block starts with this header. All offsets are counted from the start
 ; of the block; all 16-bit values are little-endian. See docs/level-format.md.
+;
+; The order (version 10): the map, then the sections marked (high), then the
+; music and the title picture come last. What lies before the map must end
+; below $4000; the map and the (high) sections are copied to MAPDATA together
+; when a level starts (level_move), so they cost a level none of that room.
 ; ---------------------------------------------------------------------------
 
-LF_VERSION      = 9
+LF_VERSION      = 10
 
 ; header
 LF_MAGIC        = 0     ; 3 bytes "LVL"
@@ -29,8 +34,8 @@ LF_COIN_COLOUR  = 16    ; and its colour RAM value
 LF_NUM_CHARS    = 17    ; characters in the set, 1-255 (0 = 256)
 LF_NUM_TILES    = 18    ; tiles, 1-255 (0 = 256)
 LF_NUM_ETYPES   = 19    ; enemy types, 1-MAX_ETYPES
-LF_OFS_CHARS    = 20    ; -> character set: NUM_CHARS x 8 bytes
-LF_OFS_ATTR     = 22    ; -> character behaviour: 256 bytes of ATTR_* bits
+LF_OFS_CHARS    = 20    ; -> character set: NUM_CHARS x 8 bytes (high)
+LF_OFS_ATTR     = 22    ; -> character behaviour: 256 bytes of ATTR_* bits (high)
 LF_OFS_TILES    = 24    ; -> tiles: 8 tables of NUM_TILES bytes each:
                         ;    chars top-left, top-right, bottom-left, bottom-right,
                         ;    then colour RAM values in the same order
@@ -38,11 +43,11 @@ LF_OFS_MAP      = 26    ; -> map, packed by columns (MP_* below)
 LF_OFS_OBJECTS  = 28    ; -> objects: (enemy type, tile column low, high, tile row) ..., $FF
 LF_OFS_ETYPES   = 30    ; -> enemy types: 5 tables of NUM_ETYPES bytes each:
                         ;    behaviour, flags, speed, colour, score (BCD)
-LF_OFS_PLAYER   = 32    ; -> player sprite frames: 4 x 64 bytes
+LF_OFS_PLAYER   = 32    ; -> player sprite frames: 4 x 64 bytes (high)
                         ;    (idle, run A, run B, jump; facing right)
-LF_OFS_ENEMY    = 34    ; -> enemy sprite frames: NUM_ETYPES x 2 x 64 bytes
+LF_OFS_ENEMY    = 34    ; -> enemy sprite frames: NUM_ETYPES x 2 x 64 bytes (high)
                         ;    (2 animation frames per type, facing right)
-LF_OFS_SQUASH   = 36    ; -> squashed enemy: 64 bytes
+LF_OFS_SQUASH   = 36    ; -> squashed enemy: 64 bytes (high)
 LF_OFS_PHYSICS  = 38    ; -> player physics (PH_* below)
 LF_OFS_ANIMS    = 40    ; -> animated characters (AN_* below); 0 = none
 ; version 2: games of several levels
@@ -94,6 +99,7 @@ MAP_MIN_H       = 12    ; map height in tiles (one screen)
 MAP_MAX_H       = 25
 
 LFF_PLAY        = 1     ; start playing at once, without the title screen (the editor's Play)
+LFF_MOVED       = $80   ; (set by the engine: the map and what follows are at MAPDATA; 0 in a file)
 TITLE_LEN       = 21
 
 ; physics block (velocities in 1/256 pixel per frame, signed 16-bit)

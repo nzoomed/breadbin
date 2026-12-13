@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; levels/test/level.s - the hand-made test level as a level block (format 9)
+; levels/test/level.s - the hand-made test level as a level block (format 10)
 ;
 ; Until the editor exists this file is how a level is written by hand.
 ; Build: assembled and linked on its own (levels/level.cfg) into
@@ -127,6 +127,7 @@ et_score: .byte $50,                         $50,                  $50,      $00
         CROW8 r15, 4
 .endmacro
 
+.segment "LEVHIGH"
 charset_data:
 ; 0  sky
         .byte 0,0,0,0,0,0,0,0
@@ -257,6 +258,7 @@ charset_end:
 
 ; --- animated characters ------------------------------------------------------
 
+.segment "LEVEL"
 anims:
         .byte 1                 ; one animation
         ; spinning coin: characters 11-14, 4 frames, a new frame every 6 game frames
@@ -271,6 +273,7 @@ anims:
         TILE16 "........", "........", "...bb...", "..bYYb..", "..bYYb..", "..bgYb..", "..bgYb..", "..bgYb..", "..bgYb..", "..bgYb..", "..bYYb..", "..bYYb..", "...bb...", "........", "........", "........"
 
 ; What each character does (ATTR_* in level_format.inc); characters not listed are empty
+.segment "LEVHIGH"
 char_attr:
         .byte 0, 0                                      ; 0-1   sky
         .byte ATTR_SOLID, ATTR_SOLID                    ; 2-3   grass, dirt
@@ -289,6 +292,7 @@ char_attr:
 
 
 ; Meta-tiles: 2x2 characters each.   sky speck grass dirt brick block cloud platf coin flag used bLife bPow bBon heart star diam
+.segment "LEVEL"
 tile_tl:  .byte                         0,   1,    2,   3,    4,    5,    6,   10,  11,  15,  4, 31,  32,  33,  19,  23,  27
 tile_tr:  .byte                         0,   0,    2,   3,    4,    5,    7,   10,  12,  16,  4, 31,  32,  33,  20,  24,  28
 tile_bl:  .byte                         0,   0,    3,   3,    4,    5,    8,    0,  13,  17,  4, 31,  32,  33,  21,  25,  29
@@ -345,6 +349,7 @@ tile_cbr: .byte                         9,   9,   13,  13,   10,   15,    9,    
         SROW "...KKKKKK..."
 .endmacro
 
+.segment "LEVHIGH"
 player_frames:
 ; 0 idle
         PLAYER_TOP
@@ -546,6 +551,7 @@ squash_frame:
 
 ; Objects: enemy type, tile X (2 bytes), tile Y (the tile the enemy stands in).
 ;   0 walker   1 hopper   2 flyer   3 chaser (can't be stomped)
+.segment "LEVEL"
 level_objects:
         .byte 0, 12, 0, 19      ; walker on the first stretch of ground
         .byte 1, 16, 0, 16      ; hopper on the first platform
@@ -606,11 +612,13 @@ health:
 .endif
 
 ; --- the map, packed by columns (build.ps1 makes it from map.s)
+.segment "LEVMAP"
 level_map:
         .incbin "test-map.bin"
 
 ; --- music: the test tune (music/test-tune.s, built into build/test-tune.sid)
 ; Only the game file's level holds the tune; the engine copies it to $5900.
+.segment "LEVMUSIC"
 music:
         .byte 2                 ; songs
         .word MUSIC_ADDR        ; made for

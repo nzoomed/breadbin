@@ -46,7 +46,7 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $8000-$944F  character map strip (RING_STRIDE x MAP_H)
 ; $9450-$94FF  HUDCODE: the status bar's setup (c64.cfg, main.s boot)
 ; $9500-$A94F  colour map strip      (under BASIC ROM, which is banked out)
-; $A980-$BFFF  the level's packed map, copied here at the start (MAPDATA)
+; $A980-$BFFF  the level's packed map, characters and sprites, copied here at the start (MAPDATA)
 ; $6700-$7D30  generated colour shift routine (camera moving left)
 ; $C000-$C07F  entry points of the generated colour shift rows
 ; $C080-$C0FF  HLCODE: hearts and ammunition (hearts.inc)

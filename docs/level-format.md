@@ -1,4 +1,4 @@
-# Level block format (version 9)
+# Level block format (version 10)
 
 A level is one block of bytes. The game file is the engine with the level block appended:
 
@@ -11,10 +11,12 @@ the code that only sets a level up (2.3 KB) to `$F6BB`-`$FFF9`, under the KERNAL
 the block down over that code's image to `level_data`, the address in the engine's word at `$0810`.
 It reads everything that belongs to the level from there. So an editor can make a playable game
 without an assembler: take the prebuilt engine and append its level block. The level up to its map
-must end below `$4000` (screen memory), counted from `level_data`. The map and the music after it
-may reach past `$4000`: at the start of a level the engine copies the map to `$A980` (it may be at
-most 5760 bytes) and the music to `$5900` before it writes there. `build.ps1` and the editor check
-this.
+must end below `$4000` (screen memory), counted from `level_data`. What comes from the map on may
+reach past `$4000`, in this order (version 10): the map; the characters, their behaviour and the
+sprites; the music; the title picture. When a level has been loaded the engine copies the map,
+characters, behaviour and sprites together to `$A980` (they may be at most 5760 bytes) and the music
+to `$5900` before it writes above `$4000`, so none of them takes any of the room after the engine.
+`build.ps1` and the editor check this.
 
 All 16-bit values are little-endian. Offsets are counted from the start of the block.
 The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is a complete example.
@@ -24,7 +26,7 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | Offset | Size | Meaning |
 |---|---|---|
 | 0 | 3 | `"LVL"` |
-| 3 | 1 | format version, 6 |
+| 3 | 1 | format version, 10 |
 | 4 | 1 | border colour |
 | 5 | 1 | background colour (`$D021`, character bit pair 00) |
 | 6 | 1 | shared multicolour 1 (`$D022`, bit pair 01) |
@@ -54,7 +56,7 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 40 | 2 | offset of the animated characters, or 0 for none |
 | 42 | 1 | this level's number in the game, 1-99 |
 | 43 | 1 | the number of levels in the game, 1-99 |
-| 44 | 1 | flags: 1 = start playing at once, without the title screen (the editor's Play) |
+| 44 | 1 | flags: 1 = start playing at once, without the title screen (the editor's Play); 128 is the engine's own (0 in a file) |
 | 45 | 21 | the game's name for the title screen, as status-bar glyph codes (below) |
 | 66 | 2 | offset of the sound effects, or 0 for none |
 | 68 | 2 | offset of the music, or 0 for none (keep the tune already in memory) |
@@ -67,15 +69,16 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 78 | 2 | offset of the blocks and pickups, or 0 for none (version 8) |
 | 80 | 2 | offset of the hearts and ammunition, or 0 for none (version 9) |
 
-If the block doesn't start with `"LVL"` and version 9, or its map is a size the engine can't play, the
+If the block doesn't start with `"LVL"` and version 10, or its map is a size the engine can't play, the
 engine stops with a red border. Version 1 was the same without bytes 42-79 (a game of one level, no
 title, no sounds), version 2 without bytes 66-79 (no sounds), version 3 without bytes 68-79 (no music),
 and version 4 without bytes 72-79, with every map 80 x 25 tiles stored row by row and objects of 3
 bytes, version 5 without bytes 74-79 (no title picture), version 6 without bytes 76-79 (no shooting), version
 7 without bytes 78-81 (no blocks), version 8 without bytes 80-81 (no hearts), with a blocks
-section of 5 bytes (3 item tiles) and a shooting section of 12 (enemies don't shoot). The editor still reads them all, giving the first two its first
+section of 5 bytes (3 item tiles) and a shooting section of 12 (enemies don't shoot), and version 9 the
+same as 10 with the characters, their behaviour and the sprites before the map. The editor still reads them all, giving the first two its first
 sound presets and the older ones the first presets of the sounds added since (shooting off, no
-blocks, no hearts), and writes version 9.
+blocks, no hearts), and writes version 10. The engine plays only version 10.
 
 **Glyph codes** (the status bar's font, `src/font.inc`): 0-9 the digits, 10 a heart, 11 a coin,
 12 a space, 13-38 A-Z, 39 `!`, 40 `.`, 41 `-`, 42 an empty heart, 43 a little man (the lives,

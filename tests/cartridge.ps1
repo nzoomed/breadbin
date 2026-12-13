@@ -34,11 +34,10 @@ function Test-Level($vm, [int]$n) {
     $f = $files[$n]
     $len = [Math]::Min($f.Length - 2, 0x4000 - $lbl['level_data'])
     $got = Get-Mem $vm $lbl['level_data'] $len
-    # (the map's offset, bytes 26-27, is cleared once the map is copied away: level_move)
-    if (-not $got[26] -and -not $got[27]) { $got[26] = $f[28]; $got[27] = $f[29] }
+    $got[44] = $got[44] -band 0x7f                                # (LFF_MOVED: set once the map is copied away)
     return [Convert]::ToBase64String($got) -eq [Convert]::ToBase64String([byte[]]$f[2..($len + 1)])
 }
-# The packed map, the end of the level file, copied to $A980
+# The packed map, characters and sprites, the end of the level file, copied to $A980
 function Test-Map($vm, [int]$n) {
     $f = $files[$n]
     $at = 2 + $f[28] + 256 * $f[29]; $len = $f.Length - $at

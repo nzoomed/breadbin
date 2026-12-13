@@ -161,25 +161,26 @@ other way to the same goal.
 Already done: each level can have a tile set of its own (the editor's **Own copy**), so a game
 of several levels no longer has to fit all its tiles into one level's room.
 
-Three leads, found on 14 December 2026, to be tried and measured in this order:
+Three leads, found on 14 December 2026:
 
-1. **Don't keep what is copied away.** All of a level but its map and music must fit between the engine
-   and `$4000` (2,897 bytes; the Hideout uses 2,843). But its characters (840 bytes there), their
-   behaviour (256) and its sprites (832) are copied elsewhere when the level starts, and not read there
-   again. The map and the music already lie after that limit and are moved first; if these three did
-   too, about 1.9 KB a level would be free, at no cost while playing. Needs: a waiting place they
-   don't overwrite, the same order of sections in the editor, `build.ps1` and the disk and cartridge
-   loaders, and a new level format version.
+1. **Don't keep what is copied away** - **done** (level format 10, not released yet). The characters,
+   their behaviour and the sprites are copied elsewhere when a level starts, but also stayed between
+   the engine and `$4000` all through it. Now they go to `$A980` with the map first. Room left in
+   Sundown Gulch's levels: from 162, 278, 342 and 54 bytes to 2,002, 2,094, 2,102 and 1,982. The map,
+   characters and sprites now share 5,760 bytes (Sundown Gulch uses 2,570-2,981). Games must be
+   exported again; the engine doesn't play older level files.
 2. **One colour for each character** instead of a colour map (see
    [study-sams-journey.md](study-sams-journey.md), the second look): about 5 KB at `$9500`, for a small
    cost in speed.
-
 3. **Room for the level's real height.** The unpacked strips (`$8000` and `$9500`) are laid out for the
    tallest map, 50 character rows of 104 bytes each, 10,400 bytes in all. A level 12 tiles tall uses
    4,992 of them and one 14 tall 5,824, so a limit of 14 tiles (Sundown Gulch's tallest) would free
    4,576 bytes. Dropping up and down scrolling altogether would add little to that: the routine that
    moves the colours down is the same one that moves them right. Width is cheap: a map is packed by
    columns, up to 1,000 tiles, and the strips hold 64 columns of it however wide it is.
+   **Decided: a choice for each game, not a limit for all.** A side-scroller picks low levels and gets
+   the memory; a game with more climbing picks tall ones. As the engine is built beforehand, this
+   means two or three engines for the editor to choose from (the first step of F14).
 
 Not a saving for today's levels: 32 x 32 blocks. With 16-byte blocks the four levels of Sundown Gulch
 would take 1,355-1,844 bytes for blocks and map, against 1,076-1,557 for tiles and packed map now.
@@ -268,6 +269,20 @@ What it costs:
 * **Controls:** the C64 joystick has one button. With a sword, fire swings and up jumps, as with
   shooting. A game with two weapons needs a way to switch (pickups that swap the weapon, or down
   plus fire).
+
+### F16. Doors to other places (L, engine and editor)
+
+A door the player opens (up, in front of it) that leads to another place: a house, a cave, a shop.
+In the editor: place a door, and choose the level and the door it leads to.
+
+* **The engine has some of it:** it can load any level, keeping lives, coins and score. Missing: starting
+  at a chosen door instead of the level's start, and remembering in each place what was taken and
+  beaten, so that going back doesn't give it all again.
+* **The wait:** each place is a level file, so a door means a load from the disk (none on a cartridge).
+  Small rooms kept in memory with their level would open at once; the room F11 frees makes that
+  possible. Places with their own tiles would still load.
+* **The look:** the door opens (a tile animation), the screen goes dark, and the new place appears.
+* Goes well with F5 (keys): a locked door.
 
 ## Smaller improvements
 

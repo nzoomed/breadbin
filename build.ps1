@@ -101,7 +101,8 @@ if ($LevelBin) {                    # a level block made by the editor instead
 $lvAt = $engine[2 + 0x0810 - 0x0801] + 256 * $engine[3 + 0x0810 - 0x0801]
 # The map (header bytes 26-27: its offset) and a tune after it (bytes 68-69)
 # are copied away at start-up (to $A980 and $5900), so only what comes before
-# the map must end below $4000, and the map must fit its $1680 bytes.
+# the map must end below $4000. With the map go the characters and sprites after
+# it; together they must fit the $1680 bytes there.
 $mapOfs = $lvl[26] + 256 * $lvl[27]
 $musOfs = $lvl[68] + 256 * $lvl[69]
 $lvlEnd = $lvAt + $mapOfs
@@ -111,7 +112,7 @@ if ($lvlEnd -gt 0x4000) {
     exit 1
 }
 if ($mapLen -gt 0xC000 - 0xA980) {
-    Write-Host ("The packed map is {0} bytes: {1} too many" -f $mapLen, ($mapLen - (0xC000 - 0xA980)))
+    Write-Host ("The packed map, characters and sprites are {0} bytes: {1} too many" -f $mapLen, ($mapLen - (0xC000 - 0xA980)))
     exit 1
 }
 [IO.File]::WriteAllBytes("$out\engine.prg", [byte[]]($engine + $lvl))

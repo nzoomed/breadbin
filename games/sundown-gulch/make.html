@@ -74,7 +74,7 @@
         Levels.exportAll(p).forEach(function (b, i) {
             var f = LevelIO.fit(engine, b);
             out.push('Level ' + (i + 1) + ' (' + p.levels[i].name + '): ' + f.before + ' of the ' + f.room +
-                ' bytes after the engine (' + (f.room - f.before) + ' left); the map packs to ' + f.map + ' of ' + f.mapMax);
+                ' bytes after the engine (' + (f.room - f.before) + ' left); map, characters and sprites ' + f.map + ' of ' + f.mapMax + ', the map packed to ' + f.packed);
         });
         // the game as the editor's Export disk makes it (packed), and the game file unpacked
         var game = LevelIO.buildGame(engine, LevelIO.exportLevel(Levels.view(p, 0)));

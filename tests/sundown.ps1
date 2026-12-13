@@ -124,7 +124,7 @@ try {
     $b = [IO.File]::ReadAllBytes((Join-Path $out 'level-1.prg'))
     $at = $b[$lvAt + 26] + 256 * $b[$lvAt + 27]; $n = $b[$lvAt + 68] + 256 * $b[$lvAt + 69] - $at
     $want = [Convert]::ToBase64String($b, $lvAt + $at, $n)
-    Check "the packed map is in place ($n bytes)" ([Convert]::ToBase64String((Get-Mem $vm 0xa980 $n)) -eq $want)
+    Check "the packed map, characters and sprites are in place ($n bytes)" ([Convert]::ToBase64String((Get-Mem $vm 0xa980 $n)) -eq $want)
     Set-Mem $vm $lbl['lives'] ([byte[]](1))
     Set-Mem $vm $lbl['py'] ([byte[]](0, 0x0f))                    # far below the map: falls out
     Check 'the last life lost: GAME OVER' (Wait-Mem $vm $lbl['gstate'] 3 10)
