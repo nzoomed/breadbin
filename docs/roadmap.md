@@ -161,7 +161,7 @@ other way to the same goal.
 Already done: each level can have a tile set of its own (the editor's **Own copy**), so a game
 of several levels no longer has to fit all its tiles into one level's room.
 
-Two leads, found on 14 December 2026, to be tried and measured in this order:
+Three leads, found on 14 December 2026, to be tried and measured in this order:
 
 1. **Don't keep what is copied away.** All of a level but its map and music must fit between the engine
    and `$4000` (2,897 bytes; the Hideout uses 2,843). But its characters (840 bytes there), their
@@ -173,6 +173,13 @@ Two leads, found on 14 December 2026, to be tried and measured in this order:
 2. **One colour for each character** instead of a colour map (see
    [study-sams-journey.md](study-sams-journey.md), the second look): about 5 KB at `$9500`, for a small
    cost in speed.
+
+3. **Room for the level's real height.** The unpacked strips (`$8000` and `$9500`) are laid out for the
+   tallest map, 50 character rows of 104 bytes each, 10,400 bytes in all. A level 12 tiles tall uses
+   4,992 of them and one 14 tall 5,824, so a limit of 14 tiles (Sundown Gulch's tallest) would free
+   4,576 bytes. Dropping up and down scrolling altogether would add little to that: the routine that
+   moves the colours down is the same one that moves them right. Width is cheap: a map is packed by
+   columns, up to 1,000 tiles, and the strips hold 64 columns of it however wide it is.
 
 Not a saving for today's levels: 32 x 32 blocks. With 16-byte blocks the four levels of Sundown Gulch
 would take 1,355-1,844 bytes for blocks and map, against 1,076-1,557 for tiles and packed map now.
