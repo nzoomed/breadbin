@@ -49,3 +49,43 @@ sprite multiplexing and other worlds were not covered.
    without colour RAM work, since the worst frames are already near the limit.
 4. **Overlay sprites:** let a sprite in the editor have an optional hires outline layer
    (uses two hardware sprites; the multiplexer has to keep the pair together).
+
+## Second look: how the levels are stored (14 December 2026)
+
+From one snapshot of memory in the first world, read with a disassembler. Checked by rebuilding the
+view from the map: all 780 cells in view came out the same as the game's own screen. One level only,
+so other worlds may differ. Again notes on technique only: no code, graphics or maps were taken.
+
+* **Big blocks.** The map is made of 32 x 32 pixel blocks (4 x 4 characters), one byte each. A block is
+  16 bytes: its characters, nothing else. The section looked at is 90 blocks wide, with about 105
+  different blocks in some 900 bytes of map.
+* **The map isn't packed or unpacked while playing.** A table gives the address of each map row, another
+  the address of each block, and the new row or column at the screen's edge is read straight from them.
+* **The colour belongs to the character, not to the cell.** One 256-byte table says each character's
+  colour. Colour RAM is written by looking up the characters on the screen, so there is no colour map.
+* **Nearly the whole character set is used:** about 230 characters in that section's blocks.
+* **Sharp and wide pixels are mixed.** About 66 of those characters are hires, for fine detail,
+  next to multicolour ones.
+* **Scrolling** copies one screen to the other, shifted by a character, with unrolled code, as ours does.
+
+### The same measurements on Sundown Gulch
+
+| | That section | Sundown Gulch's levels |
+|---|---|---|
+| Characters | about 230 | 84-105 |
+| The commonest tile or block covers | 19% of the map | 51-74% (empty sky or wall) |
+| Hires characters | about 66 | none |
+| Characters, blocks, map and colours | about 4.7 KB | 1.8-2.3 KB |
+
+So the plain look comes first from the art (one empty tile over most of the map, no hires cells), then
+from the room for it.
+
+### What it suggests for Breadbin
+
+1. **A colour for each character** instead of a colour map: the colour strip (`$9500`, 5,200 bytes) could
+   go, for a 256-byte table. In Sundown Gulch only 1-16 characters a level are used in more than one
+   colour; each would need a copy. Cost: a table lookup for each cell of colour written, to be measured.
+2. **Level data in the memory that frees**, above the engine, rather than only the 2.9 KB before `$4000`.
+3. **Optional 32 x 32 blocks** in the editor: made from the tiles drawn now, they would make richer
+   scenery cheap to repeat.
+4. **Art, possible today:** hires cells for edges and detail, and far fewer empty tiles.

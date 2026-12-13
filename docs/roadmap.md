@@ -161,6 +161,10 @@ other way to the same goal.
 Already done: each level can have a tile set of its own (the editor's **Own copy**), so a game
 of several levels no longer has to fit all its tiles into one level's room.
 
+A lead (see [study-sams-journey.md](study-sams-journey.md), the second look): one colour for each
+character instead of a colour map would free about 5 KB at `$9500`, for level data. To be tried and
+measured.
+
 ### F12. Two-sprite player (M)
 
 A hires outline sprite over the multicolour one (the trick noted in
