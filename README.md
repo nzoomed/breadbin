@@ -22,7 +22,7 @@ see [docs/editor.md](docs/editor.md)).
 
 ## Getting started
 
-**The easy way:** download `breadbin-0.2.0.zip` (or the latest) from
+**The easy way:** download `breadbin-0.2.1.zip` (or the latest) from
 [Releases](https://github.com/nzoomed/breadbin/releases), unzip it and double-click `editor.bat`. The
 zip has the engine already built, so only VICE is needed (step 2 below, to play). Releases also have
 demo games to try in any emulator, among them Sundown Gulch (`games\sundown-gulch`), a western in
@@ -366,7 +366,7 @@ there. The same level without enemies, and with 16 of the flyers on the right en
   About as before. The test level's enemies don't shoot (the autopilot isn't hurt, so they
   wouldn't matter), so these runs don't time enemy shots; each one is one more sprite, as a
   player's shot is.
-* After 0.2.0's first play-through: music in the frames the game misses, and a status bar that redraws
+* 0.2.1: music in the frames the game misses, and a status bar that redraws
   only the digits that change. `tests\speed.ps1`, 400 game frames fighting in each of Sundown Gulch's
   four ambushes (6-9 enemies near, shooting):
 
