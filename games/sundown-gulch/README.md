@@ -25,8 +25,8 @@ It was made in six steps, each adding to the engine what the game needed: Main S
 levels, music and a title picture; hearts and ammunition; enemies that shoot back; locked rescues
 and checkpoints; rapid fire and release 0.2.0. Tested in VICE on PAL and NTSC.
 
-**Known issue:** the game and its music slow down in the last level's ambush, where many enemies
-are on the screen at once.
+**Known issue:** the game slows down a little in the ambushes, where many enemies are on the screen
+at once (the music keeps its speed).
 
 ## Play it
 

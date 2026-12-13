@@ -17,6 +17,9 @@ HUD_SLOT_SCORE  = 15
 .pushseg
 .segment "BSS"
 hud_cols:   .res 7              ; each sprite's colour (read by hud_irq)
+.segment "BSS3"
+hud_g:      .res TITLE_LEN      ; the glyph each slot shows (cleared at each level's setup,
+                                ; then hud_init draws every slot)
 .popseg
 
 .pushseg
@@ -160,8 +163,12 @@ draw_bcd:
         and #$0f
         ; fall through
 
-; Glyph A into slot X
+; Glyph A into slot X (keeps X), unless it is there already: a shot changes one or
+; two of the status bar's digits, and drawing them all takes about 45 raster lines
 draw_glyph:
+        cmp hud_g,x
+        beq @same
+        sta hud_g,x
         sta fptr                ; fptr = font + A * 8
         lda #0
 .repeat 3
@@ -186,7 +193,7 @@ draw_glyph:
         ldy #r * 3
         sta (gptr2),y
 .endrepeat
-        rts
+@same:  rts
 
 hud_x:      .byte HUD_X, HUD_X + 24, HUD_X + 48, HUD_X + 72, HUD_X + 96, HUD_X + 120, HUD_X + 144
 hud_colour: .byte 10, 7, 7, 1, 1, 1, 1      ; light red, yellow, yellow, white...

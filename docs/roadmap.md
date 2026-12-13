@@ -8,23 +8,11 @@ Written 11 December 2026, after phase 10 (blocks and pickups). Every test passed
 
 ## Bugs
 
-### B1. A sprite glitch when an interrupt lands inside a decimal sum (S, engine)
+### B1. A sprite glitch when an interrupt lands inside a decimal sum - fixed
 
-The score, coins and lives are kept in decimal (BCD), so the code that changes them switches the
-6502 into decimal mode for a few instructions (`sed` ... `cld`). The places are `add_score` and
-`add_coin` and the lost life in `respawn` (`src/player.inc`), and the 1000-point bonus in
-`give_item` (`src/blocks.inc`). The raster interrupt at the flip (`flip_irq`, `src/mux.inc`) never
-switches decimal mode off, and it adds: `mux_end = mux_pos + m_count`. If the interrupt comes inside
-one of those few instructions, the sum is done in decimal. For example, 10 sprites (`$0A`) give 16
-instead of 10, and the interrupts then show 6 stale sprites for that frame (or worse, read past the
-list).
-
-* How likely: the window is about 10 cycles out of a frame's 19,656 (PAL), once per coin, stomp,
-  bonus or lost life, so about 1 in 2,000 of those events. Nobody has seen it yet, but it is real.
-* Fix: `cld` as the first instruction of `flip_irq` (and of `mux_irq` and `hud_irq`, in case they
-  ever add). Two cycles, no timing risk. Where the interrupt code lives there is no spare byte, so
-  something else has to move out, then run the tests and measurements again.
-* Test: in VICE, set the D flag at the flip and check `mux_end`.
+The score is added in decimal mode, and `flip_irq` (`src/mux.inc`) added without switching it off, so
+about 1 in 2,000 coins or stomps could show stale sprites for a frame. `flip_irq` now starts with
+`cld` (needed too since it may play the music). `mux_irq` and `hud_irq` don't add.
 
 ### B2. The score wraps from 999,999 to 0 (S, engine)
 
@@ -46,14 +34,18 @@ frames. It isn't a bug in an ordinary level, but it makes the measurement noisy.
 page-crossing branches or table reads that move with the layout, or report the crowd over a longer
 run (110 s gives a steadier number).
 
-### B5. The game and its music slow down in a crowd (M, engine)
+### B5. The game slows down in a crowd (M, engine)
 
-Seen in a play-through of Sundown Gulch: in the last level's ambush everything slows, the music too,
-though it stays playable. Many enemies at once make the engine miss frames (README, Measured: 16 on
-one screen miss 10% on PAL), and the music plays once a game frame (`music_frame` in `src/main.s`),
-so it slows with them. Not yet measured in that level. Options: play the music from a raster
-interrupt, so it keeps its speed whatever the game does; make crowded frames cheaper; or let fewer of
-the ambush's enemies move at a time.
+Seen in a play-through of Sundown Gulch: in the last level's ambush the game slows, though it stays
+playable. `tests\speed.ps1` fights in each ambush: with 6-9 enemies near, the game misses about 2-3% of
+frames on PAL and 2-7% on NTSC, in bursts.
+
+* Done: the music slowed with it; the flip interrupt now plays it in frames the game misses
+  (`music_miss`), so it keeps its speed. Each shot redrew the whole status bar (about 45 raster lines);
+  now only the digits that change.
+* Tried, not worth it: putting off the enemies' second move after a scroll (2.9% instead of 3.1%).
+* Left: those frames are the sum of everything (the player, shots, enemies, drawing and sorting 10 or
+  more sprites, a scroll). Fewer of the ambush's enemies moving at a time would help most.
 
 ### Fixed while writing this
 

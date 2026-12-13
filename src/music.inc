@@ -10,9 +10,12 @@
 ;
 ; The tune's play routine runs once a frame from the main loop, after the
 ; game logic (so a slow frame of the tune delays only the next frame's
-; preparation, which has time to spare), then the sound effects (sfx.inc) -
-; after the music, so an effect wins voice 3 if the tune uses it too. A tune should leave voice 3 to
-; the effects, keep to MUSIC_ADDR-MUSIC_END and zero page $F0-$FF, and be
+; preparation, which has time to spare), then the sound effects (sfx.inc).
+; When the game misses a frame (the logic was not done at the flip), the flip
+; interrupt plays them for it (music_miss), so the music keeps its speed when
+; the game slows down. The next raster interrupt is a good 60 lines away then;
+; the tune takes far less. The effects come after the music, so an effect wins
+; voice 3 if the tune uses it too. A tune should leave voice 3 to the effects, keep to MUSIC_ADDR-MUSIC_END and zero page $F0-$FF, and be
 ; played once a frame (not by a timer).
 ; ---------------------------------------------------------------------------
 
@@ -23,6 +26,8 @@ g_mplay         = GV_PLAY       ; high byte of play 0: no tune
 .segment "BSS"
 m_on:       .res 1              ; a song is playing
 m_skip:     .res 1              ; NTSC: frames until one is left out
+m_miss:     .res 1              ; flip_irq: the game missed this frame
+m_busy:     .res 1              ; the main loop is in music_frame
 .popseg
 
 ; From level_init: if the level holds a tune, copy it into place.
@@ -137,9 +142,30 @@ music_stop:
         sta $d418
         rts
 
+.pushseg
+.segment "LOWCODE"
+
 ; Once a frame, from the main loop: the music, then the sound effects. On
 ; NTSC (60 frames a second) every sixth frame is left out, so tunes and
 ; effects keep the speed they have on PAL.
+music_main:
+        inc m_busy
+        jsr music_frame
+        dec m_busy
+        rts
+
+; The end of flip_irq in a frame the game missed: the same, from the interrupt
+; (unless it came while the main loop was playing: the tune can't be entered twice)
+music_miss:
+        lda #$ff                ; (acknowledged first: the next one may come meanwhile)
+        sta $d019
+        lda #0
+        sta m_miss
+        lda m_busy
+        bne :+
+        jsr music_frame
+:       jmp irq_exit
+
 music_frame:
         lda ntsc
         beq @on
@@ -153,3 +179,5 @@ music_frame:
         jsr @play
 :       jmp sfx_update
 @play:  jmp (g_mplay)
+
+.popseg

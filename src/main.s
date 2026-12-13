@@ -570,7 +570,7 @@ main_loop:
         lda #4
         sta $d020
 .endif
-        jsr music_frame
+        jsr music_main
 .ifdef DEBUG
         lda #5
         sta $d020

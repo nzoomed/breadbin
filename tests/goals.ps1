@@ -59,6 +59,22 @@ function Start-Play($vm) {
     Steps $vm 10
 }
 
+# Whether every pixel of the status bar's sprites (SPR_HUD, 21 glyphs of 8x8) is
+# what the lives, coins and score make it (draw_glyph draws only what changes)
+function Test-Bar($vm) {
+    $d = { param($v) ($v -shr 4), ($v -band 15) }                   # BCD: two digits
+    $want = @(10, ((Get-B $vm 'lives') -band 15), 12, 12, 11) + (& $d (Get-B $vm 'coins')) + (,12 * 8)     # 10 heart, 11 coin, 12 space
+    foreach ($i in 2, 1, 0) { $want += & $d (Get-B $vm 'score' $i) }
+    $font = Get-Mem $vm $lbl['font'] 104 -Hold
+    $bar = Get-Mem $vm 0x5200 448 -Hold
+    for ($k = 0; $k -lt 21; $k++) {
+        for ($r = 0; $r -lt 8; $r++) {
+            if ($bar[[math]::Floor($k / 3) * 64 + $k % 3 + $r * 3] -ne $font[$want[$k] * 8 + $r]) { return $false }
+        }
+    }
+    return $true
+}
+
 $vm = Start-ViceMon "-autostartprgmode 1 -autostart `"$build\engine.prg`"" $Port
 try {
     Check 'the title shows' (Wait-Mem $vm $lbl['gstate'] 1 30)
@@ -67,6 +83,7 @@ try {
     Set-Flag $vm 0x48
     Start-Play $vm
     $near = Near $vm
+    Check 'the status bar shows the lives, coins and score' (Test-Bar $vm)
     Go-Flag $vm
     Check "enemies start within 20 tiles of the flag: $($near.Count)" ($near.Count -gt 0)
     $over = $false
@@ -86,6 +103,7 @@ try {
     Save-Shot $vm "$build\goals-locked.png"
     for ($i = 0; $i -lt 70; $i++) { Put-Player $vm $FX ($FY - 60); Put $vm $lbl['e_state'] ([byte[]](,0 * 16)); Step $vm 0 }
     Check "and away from the flag shows the lives and score again (colour $(Get-B $vm 'hud_cols' 0))" ((Get-B $vm 'gl_msg') -eq 0 -and (Get-B $vm 'hud_cols' 0) -eq 10 -and (Get-B $vm 'hud_dirty') -eq 0)
+    Check "every pixel of them right, with the coin picked up on the way ($(Get-B $vm 'coins'))" ((Get-B $vm 'coins') -eq 1 -and (Test-Bar $vm))
     Set-B $vm 'ob_st' $near[0] 2
     $done = $false
     for ($i = 0; $i -lt 10 -and -not $done; $i++) { Put-Player $vm $FX $FY; Step $vm 0; $done = (Get-B $vm 'gstate') -eq 4 }
@@ -96,6 +114,7 @@ try {
     Check 'then the title again' (Wait-Mem $vm $lbl['gstate'] 1 15)
     Set-Flag $vm 0x28
     Start-Play $vm
+    Check 'a new game: no coins, and the status bar shows it' ((Get-B $vm 'coins') -eq 0 -and (Test-Bar $vm))
     $sx = Get-W $vm 'lv_start_x'; $sy = Get-W $vm 'lv_start_y'
     Go-Flag $vm
     Check "above the checkpoint, not touching it: no change ($(Get-W $vm 'lv_start_x'))" ((Get-W $vm 'lv_start_x') -eq $sx)

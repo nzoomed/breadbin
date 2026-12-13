@@ -140,6 +140,7 @@ From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` 
 .\tests\eshots.ps1        # enemies that shoot back, frame by frame in VICE: facing the player at its height, half speed, a heart lost; how often; facing away, the player above, a jump over it: no hit; waiting when it comes on screen
 .\tests\goals.ps1         # checkpoints and locked goals, frame by frame in VICE: locked while enemies near it are not beaten, open once they are; a checkpoint becomes the start, a life lost starts there
 .\tests\sundown.ps1       # Sundown Gulch (games\sundown-gulch) built and played in VICE: the title picture and song, hearts and shots, gunmen that shoot, a jump in each of the 4 levels, a chasm, each level's goal locked until the ambush is beaten, a lamp post (checkpoint)
+.\tests\speed.ps1         # Sundown Gulch's ambushes (after make.ps1), the sheriff fighting in them: the frames the game misses; the music must not miss any
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC; -Level build\measure-long.bin: a long level; -Shoot: shooting on)
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work (-Ntsc too)
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
@@ -365,6 +366,16 @@ there. The same level without enemies, and with 16 of the flyers on the right en
   About as before. The test level's enemies don't shoot (the autopilot isn't hurt, so they
   wouldn't matter), so these runs don't time enemy shots; each one is one more sprite, as a
   player's shot is.
+* After 0.2.0's first play-through: music in the frames the game misses, and a status bar that redraws
+  only the digits that change. `tests\speed.ps1`, 400 game frames fighting in each of Sundown Gulch's
+  four ambushes (6-9 enemies near, shooting):
+
+  | Frames the game misses | PAL | NTSC |
+  |---|---|---|
+  | Before | 1.7%, 3.4%, 3.6%, 3.4% | 2%, 5.4%, 7.6%, 8% |
+  | After | 1.7%, 2.7%, 2.9%, 3.1% | 2%, 4.8%, 5.9%, 7% |
+
+  The music missed the same frames before, and none now.
 
 **NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and
 less time in the bottom border before the beam reaches the top of the screen. The engine tells PAL and

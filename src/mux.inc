@@ -210,6 +210,7 @@ flip_irq:
         sta irq_a
         stx irq_x
         sty irq_y
+        cld                     ; (it may land inside a decimal sum: the score)
         lda frame_ready
         beq @skip
         lda next_d016
@@ -232,7 +233,8 @@ flip_irq:
         inc dbg_frames+1
 .endif
         jmp @spr
-@skip:  lda $d011               ; same scroll, but end the blank status strip
+@skip:  inc m_miss              ; (music_miss plays the music for it)
+        lda $d011               ; same scroll, but end the blank status strip
         and #$3f
         sta $d011
 .ifdef DEBUG
@@ -280,13 +282,16 @@ flip_irq:
         sta $fffe
         lda #>mux_irq
         sta $ffff
-        jmp irq_ack
+        bne @end                ; (always)
 @hud:   lda #HUD_IRQ_LINE
         sta $d012
         lda #<hud_irq
         sta $fffe
         lda #>hud_irq
         sta $ffff
+@end:   lda m_miss
+        beq irq_ack
+        jmp music_miss
 irq_ack:
         lda #$ff
         sta $d019
