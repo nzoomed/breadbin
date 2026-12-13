@@ -208,6 +208,27 @@ foreach ($a in @(@(1, 4, 9), @(1, 135, 9), @(2, 25, 10), @(2, 139, 10), @(3, 96,
     } finally { Stop-ViceMon $vm }
 }
 
+# Red Rock Canyon's high places (once out of reach: reach.js checks them all when
+# the game is made): the cartridges over the rope bridge, and those on the top ledge
+$vm = Start-Game (New-GameAt 2 24 10 'sky' -NoEnemies)
+try {
+    Hold $vm 0 20
+    $r = Jump $vm
+    $n = (Get-Mem $vm $lbl['ammo'] 1 -Hold)[0]
+    Check ("Red Rock Canyon: a jump from the rope bridge gets the cartridges over it ({0:x2} shots)" -f $n) ($n -eq 0x35)
+} finally { Stop-ViceMon $vm }
+$vm = Start-Game (New-GameAt 2 103 10 'ledges' -NoEnemies)
+try {
+    Hold $vm 0 20
+    $r1 = Jump $vm
+    $r2 = Jump $vm 8 30
+    Save-Shot $vm "$out\shot-2-ledge.png"
+    Hold $vm 8 30
+    $n = (Get-Mem $vm $lbl['ammo'] 1 -Hold)[0]
+    Check ("Red Rock Canyon: from the ground to a ledge (row $r1), to the top ledge (row $r2), and its cartridges ({0:x2} shots)" -f $n) (
+        $r1 -eq 7 -and $r2 -eq 4 -and $n -ge 0x35)
+} finally { Stop-ViceMon $vm }
+
 # a look at a few places in each level
 foreach ($s in @(@(1, 2, 9, 'start'), @(1, 146, 9, 'ambush'), @(2, 2, 10, 'canyon'), @(2, 84, 10, 'bridge'),
                  @(3, 2, 10, 'mine'), @(3, 98, 10, 'hall'), @(4, 2, 10, 'trail'), @(4, 150, 10, 'hideout'))) {

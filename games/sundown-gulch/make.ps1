@@ -41,7 +41,7 @@ $profile = Join-Path $env:TEMP 'c64-editor-make-profile'
 $page = 'file:///' + ("$here\make.html" -replace '\\', '/')
 $ErrorActionPreference = 'Continue'           # (Edge logs harmless messages to stderr)
 $dom = & $edge --headless=new --disable-gpu --no-first-run --user-data-dir="$profile" `
-    --allow-file-access-from-files --virtual-time-budget=10000 --dump-dom $page 2>$null | Out-String
+    --allow-file-access-from-files --virtual-time-budget=60000 --dump-dom $page 2>$null | Out-String
 $ErrorActionPreference = 'Stop'
 
 function Get-Pre([string]$id) {

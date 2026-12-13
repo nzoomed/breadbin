@@ -13,11 +13,13 @@ clear them out, and free the people they've locked up. Each level ends with an a
 All four levels can be played, with music, sounds and a title picture. The sheriff has 3 hearts a
 life and counts his shots: 20 to start each life, at most 50, 15 more from each box of cartridges.
 A heart lying about gives one back. Gunmen shoot back when they face the sheriff at his height:
-jump over their bullets. The deputy, the stagecoach, the mine's gate and the
-banker stay locked until the gang waiting there is beaten (touch the door to see how many are left;
-once they are, walk into it to finish the level), and lamp
-posts along the way are checkpoints: after a life lost the sheriff starts again at the last one.
-A star in a strongbox gives rapid fire (hold fire) until a life is lost.
+jump over their bullets.
+
+Each level ends at the place under the yellow arrow sign: the jail's door, the stagecoach, the mine's
+gate, the cabin's door. (The other doors are only painted on.) It is locked until the gang waiting
+there is beaten: touch it to see how many are left, and once they are, walk into it to finish the
+level. Lamp posts along the way are checkpoints: after a life lost the sheriff starts again at the
+last one. A star in a strongbox gives rapid fire (hold fire) until a life is lost.
 
 It was made in six steps, each adding to the engine what the game needed: Main Street; the other
 levels, music and a title picture; hearts and ammunition; enemies that shoot back; locked rescues
@@ -35,6 +37,9 @@ onto VICE to try that level.
 Controls: joystick in port 2. Left and right to walk, up to jump, fire to shoot.
 
 ## Change it
+
+Making the game also checks that the sheriff can get to every coin, pickup, box, gunman and bandit
+(`reach.js`), and stops with a list of what is out of reach.
 
 Open `sundown-gulch.c64proj` in the editor (`editor.bat`, then Open). Everything can be
 changed there. But that file is made from the sources here, so the next `make.bat` overwrites

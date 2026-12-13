@@ -37,6 +37,9 @@ SG.parts = (function () {
     // a lamp post: a checkpoint (touched, the sheriff starts here again after a life)
     var LAMP = ['..kkkk..', '.kYYYYk.', '.kYbbYk.', '.kYbbYk.', '.kYYYYk.', '..kkkk..', '...kk...', '...kk...',
                 '...kk...', '...kk...', '...kk...', '...kk...', '...kk...', '...kk...', '..kkkk..', '.kkkkkk.'];
+    // a sign with an arrow, over each level's way out (the other doors are only painted)
+    var EXIT = ['YYYYYYYY', 'YYYYYYYY', 'YYYkkYYY', 'YYYkkYYY', 'YYYkkYYY', 'YYYkkYYY', 'YYYkkYYY', 'YYYkkYYY',
+                'kkYkkYkk', 'YkkkkkkY', 'YYkkkkYY', 'YYYkkYYY', 'YYYYYYYY', 'YYYYYYYY', 'kkkkkkkk', 'kkkkkkkk'];
     var CACTUS = ['...kk...', '..kYYk..', '..kYYk..', '.kkYYk..', 'kYkYYk..', 'kYkYYkk.', 'kYkYYkYk', 'kYYYYkYk',
                   '.kkYYYYk', '..kYYkk.', '..kYYk..', '..kYYk..', '..kYYk..', '..kYYk..', '..kYYk..', '..kYYk..'];
 
@@ -58,14 +61,15 @@ SG.parts = (function () {
             { name: 'money bag', colour: c.bag, attr: 'pickup:bonus', rows: MONEY_BAG },
             { name: 'heart', colour: c.heart === undefined ? C.RED : c.heart, attr: 'pickup:heart', rows: HEART },
             { name: 'cartridges', colour: c.ammo === undefined ? C.YELLOW : c.ammo, attr: 'pickup:ammo', rows: AMMO },
-            { name: 'lamp post', colour: c.lamp === undefined ? C.YELLOW : c.lamp, attr: 'checkpoint', rows: LAMP }
+            { name: 'lamp post', colour: c.lamp === undefined ? C.YELLOW : c.lamp, attr: 'checkpoint', rows: LAMP },
+            { name: 'exit sign', colour: C.YELLOW, attr: '', rows: EXIT }
         ];
     }
     // the symbols of those tiles in every set's maps
     var BASIC_SYMBOLS = {
         '$': 'coin', '?': 'box', '+': 'box life', '^': 'box power', '%': 'box bonus',
         'c': 'canteen', '*': 'star', 'm': 'money bag',
-        '!': 'box heart', '&': 'box ammo', 'h': 'heart', 'a': 'cartridges', 'q': 'lamp post'
+        '!': 'box heart', '&': 'box ammo', 'h': 'heart', 'a': 'cartridges', 'q': 'lamp post', 'Z': 'exit sign'
     };
     var BLOCKS = { used: 'box used', items: ['canteen', 'star', 'money bag', 'heart', 'cartridges'], powerShoot: false,
                    powerRapid: true };   // the star: rapid fire (hold fire) until a life is lost

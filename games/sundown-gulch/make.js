@@ -221,6 +221,13 @@ SG.make = function () {
 
     var res = Levels.check(p);
     if (res.errors.length) throw new Error(res.errors.join('\n'));
+    // everything in each level within reach (reach.js)
+    var far = [];
+    p.levels.forEach(function (L, i) {
+        SG.unreachable(Levels.view(p, i)).forEach(function (m) { far.push(L.name + ': out of reach: ' + m); });
+    });
+    if (far.length) throw new Error(far.join('\n'));
+    notes.push('Every coin, pickup, box, gunman, bandit and goal is within reach');
     notes = notes.concat(res.warnings.map(function (m) { return 'warning: ' + m; }));
     return { project: p, notes: notes };
 };
