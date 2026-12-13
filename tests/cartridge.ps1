@@ -34,7 +34,16 @@ function Test-Level($vm, [int]$n) {
     $f = $files[$n]
     $len = [Math]::Min($f.Length - 2, 0x4000 - $lbl['level_data'])
     $got = Get-Mem $vm $lbl['level_data'] $len
+    # (the map's offset, bytes 26-27, is cleared once the map is copied away: level_move)
+    if (-not $got[26] -and -not $got[27]) { $got[26] = $f[28]; $got[27] = $f[29] }
     return [Convert]::ToBase64String($got) -eq [Convert]::ToBase64String([byte[]]$f[2..($len + 1)])
+}
+# The packed map, the end of the level file, copied to $A980
+function Test-Map($vm, [int]$n) {
+    $f = $files[$n]
+    $at = 2 + $f[28] + 256 * $f[29]; $len = $f.Length - $at
+    $got = Get-Mem $vm 0xa980 $len
+    return [Convert]::ToBase64String($got) -eq [Convert]::ToBase64String($f, $at, $len)
 }
 
 $GOAL_X = 77; $GOAL_Y = 18; $LEVEL_NUM = 42                       # the test level's flag
@@ -61,6 +70,7 @@ try {
     Check 'level 2 in memory, byte for byte' (Test-Level $vm 2)
     # (the level is set up once its song starts: lives and all)
     Check 'the level plays its song' (Wait-Mem $vm $lbl['m_on'] 1 10)
+    Check 'and its map is in place' (Test-Map $vm 2)
     Start-Sleep -Milliseconds 500
     Save-Shot $vm "$build\cart-level2.png"
 
@@ -69,6 +79,7 @@ try {
     Check 'the last life lost: GAME OVER' (Wait-Mem $vm $lbl['gstate'] 3 5)
     Check 'then the title, with LEVEL 01 copied in again' (Wait-Mem $vm $lbl['gstate'] 1 10)
     Check 'level 1 in memory, byte for byte' (Test-Level $vm 1)
+    Check 'and its map is in place' (Test-Map $vm 1)
     Check 'the title plays its song again' ((Get-Mem $vm $lbl['m_on'] 1)[0] -eq 1)
 } finally { Stop-ViceMon $vm }
 

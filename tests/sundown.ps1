@@ -116,6 +116,24 @@ try {
     Check "Main Street: a jump from the awning lands on its roof (row $r)" ($r -eq 3)
 } finally { Stop-ViceMon $vm }
 
+# GAME OVER on level 1: it is still in memory, so it starts again without loading.
+# Its packed map reached past $4000 in the file, where the screens are by then, so
+# it must not be copied from there a second time (0.2.1 did: the level came back empty)
+$vm = Start-Game (New-GameAt 1 2 9 'again')
+try {
+    $b = [IO.File]::ReadAllBytes((Join-Path $out 'level-1.prg'))
+    $at = $b[$lvAt + 26] + 256 * $b[$lvAt + 27]; $n = $b[$lvAt + 68] + 256 * $b[$lvAt + 69] - $at
+    $want = [Convert]::ToBase64String($b, $lvAt + $at, $n)
+    Check "the packed map is in place ($n bytes)" ([Convert]::ToBase64String((Get-Mem $vm 0xa980 $n)) -eq $want)
+    Set-Mem $vm $lbl['lives'] ([byte[]](1))
+    Set-Mem $vm $lbl['py'] ([byte[]](0, 0x0f))                    # far below the map: falls out
+    Check 'the last life lost: GAME OVER' (Wait-Mem $vm $lbl['gstate'] 3 10)
+    Check 'then the title again' (Wait-Mem $vm $lbl['gstate'] 1 30)
+    Start-Sleep -Milliseconds 500
+    Check 'with the level still whole behind it' ([Convert]::ToBase64String((Get-Mem $vm 0xa980 $n)) -eq $want)
+    Save-Shot $vm "$out\shot-again.png"
+} finally { Stop-ViceMon $vm }
+
 # Level 2, Red Rock Canyon (level2.js; its segments start at columns 0, 18, 32,
 # 52, 67, 83, 101, 123, 139): the cliff's ledge is columns 36-38 in row 8 and
 # its top columns 41-51 in row 5; a chasm at columns 54-55

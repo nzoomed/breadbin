@@ -299,11 +299,16 @@ lv_magic: .byte "LVL", LF_VERSION
 
 ; The packed map to MAPDATA (stream.inc reads it there), then the tune
 ; (music.inc): both may lie above $4000 in the loaded file, so they are moved
-; before anything else is written there. A title picture (game.inc) moves
-; them before setup does; doing it twice is harmless: the map lies below
-; $4000 + MAP_DATA_MAX, under the tune's place, so it is still there, and the
-; tune is copied only once.
+; before anything else is written there. Only once for each load, as both
+; offsets are cleared: when a level starts again without loading (GAME OVER on
+; level 1), the screens have overwritten what lay above $4000, but the map at
+; MAPDATA is still good.
+.pushseg
+.segment "LOWCODE"                      ; (HICODE is full)
 level_move:
+        lda level_data + LF_OFS_MAP
+        ora level_data + LF_OFS_MAP + 1
+        beq @moved
         LV_PTR LF_OFS_MAP, lv_src
         lda #<MAPDATA
         sta lv_dst
@@ -324,7 +329,11 @@ level_move:
         iny
         cpy #<MAP_DATA_MAX
         bne @mrest
-        jmp music_load
+        lda #0
+        sta level_data + LF_OFS_MAP
+        sta level_data + LF_OFS_MAP + 1
+@moved: jmp music_load
+.popseg
 
 
 ; ---------------------------------------------------------------------------
