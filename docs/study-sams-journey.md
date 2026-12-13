@@ -86,6 +86,6 @@ from the room for it.
    go, for a 256-byte table. In Sundown Gulch only 1-16 characters a level are used in more than one
    colour; each would need a copy. Cost: a table lookup for each cell of colour written, to be measured.
 2. **Level data in the memory that frees**, above the engine, rather than only the 2.9 KB before `$4000`.
-3. **Optional 32 x 32 blocks** in the editor: made from the tiles drawn now, they would make richer
-   scenery cheap to repeat.
+3. **Optional 32 x 32 blocks** in the editor, for richer scenery. For today's plain levels they would take
+   more memory than the packed map, not less (roadmap, F11).
 4. **Art, possible today:** hires cells for edges and detail, and far fewer empty tiles.

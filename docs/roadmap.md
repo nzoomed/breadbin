@@ -161,9 +161,22 @@ other way to the same goal.
 Already done: each level can have a tile set of its own (the editor's **Own copy**), so a game
 of several levels no longer has to fit all its tiles into one level's room.
 
-A lead (see [study-sams-journey.md](study-sams-journey.md), the second look): one colour for each
-character instead of a colour map would free about 5 KB at `$9500`, for level data. To be tried and
-measured.
+Two leads, found on 14 December 2026, to be tried and measured in this order:
+
+1. **Don't keep what is copied away.** All of a level but its map and music must fit between the engine
+   and `$4000` (2,897 bytes; the Hideout uses 2,843). But its characters (840 bytes there), their
+   behaviour (256) and its sprites (832) are copied elsewhere when the level starts, and not read there
+   again. The map and the music already lie after that limit and are moved first; if these three did
+   too, about 1.9 KB a level would be free, at no cost while playing. Needs: a waiting place they
+   don't overwrite, the same order of sections in the editor, `build.ps1` and the disk and cartridge
+   loaders, and a new level format version.
+2. **One colour for each character** instead of a colour map (see
+   [study-sams-journey.md](study-sams-journey.md), the second look): about 5 KB at `$9500`, for a small
+   cost in speed.
+
+Not a saving for today's levels: 32 x 32 blocks. With 16-byte blocks the four levels of Sundown Gulch
+would take 1,355-1,844 bytes for blocks and map, against 1,076-1,557 for tiles and packed map now.
+They pay off only in levels rich enough to repeat big pieces of scenery.
 
 ### F12. Two-sprite player (M)
 
