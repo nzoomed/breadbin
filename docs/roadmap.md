@@ -46,6 +46,15 @@ frames. It isn't a bug in an ordinary level, but it makes the measurement noisy.
 page-crossing branches or table reads that move with the layout, or report the crowd over a longer
 run (110 s gives a steadier number).
 
+### B5. The game and its music slow down in a crowd (M, engine)
+
+Seen in a play-through of Sundown Gulch: in the last level's ambush everything slows, the music too,
+though it stays playable. Many enemies at once make the engine miss frames (README, Measured: 16 on
+one screen miss 10% on PAL), and the music plays once a game frame (`music_frame` in `src/main.s`),
+so it slows with them. Not yet measured in that level. Options: play the music from a raster
+interrupt, so it keeps its speed whatever the game does; make crowded frames cheaper; or let fewer of
+the ambush's enemies move at a time.
+
 ### Fixed while writing this
 
 * PowerShell refused to run `.\build.ps1` on a PC with default settings ("running scripts is

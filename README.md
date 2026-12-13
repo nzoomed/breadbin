@@ -24,7 +24,7 @@ see [docs/editor.md](docs/editor.md)).
 [Releases](https://github.com/nzoomed/breadbin/releases), unzip it and double-click `editor.bat`. The
 zip has the engine already built, so only VICE is needed (step 2 below, to play). Releases also have
 demo games to try in any emulator, among them Sundown Gulch (`games\sundown-gulch`), a western in
-four levels made with the engine.
+four levels made with the engine (a work in progress).
 
 **From the repository** (to change the engine too), you need Windows, and two free tools in `tools\`
 (they are not in git: about 200 MB):

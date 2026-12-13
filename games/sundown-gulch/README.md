@@ -10,7 +10,7 @@ clear them out, and free the people they've locked up. Each level ends with an a
 3. **The Silver Mine**: go down into the mine, over its shafts, and free the miners.
 4. **The Hideout**: the gang's camp in the hills at sundown, where they hold the town's banker.
 
-All four levels can be played, with music, sounds and a title picture. The sheriff has 3 hearts a
+**Work in progress.** This is its first release. All four levels can be played, with music, sounds and a title picture. The sheriff has 3 hearts a
 life and counts his shots: 20 to start each life, at most 50, 15 more from each box of cartridges.
 A heart lying about gives one back. Gunmen shoot back when they face the sheriff at his height:
 jump over their bullets.
@@ -24,6 +24,9 @@ last one. A star in a strongbox gives rapid fire (hold fire) until a life is los
 It was made in six steps, each adding to the engine what the game needed: Main Street; the other
 levels, music and a title picture; hearts and ammunition; enemies that shoot back; locked rescues
 and checkpoints; rapid fire and release 0.2.0. Tested in VICE on PAL and NTSC.
+
+**Known issue:** the game and its music slow down in the last level's ambush, where many enemies
+are on the screen at once.
 
 ## Play it
 
