@@ -102,7 +102,6 @@ SG.make = function () {
             tileIndex[t.name] = def.tiles.indexOf(t);
             tiles[def.tiles.indexOf(t)] = tile;
         });
-        if (chars.length > 256) throw new Error(def.name + ': ' + chars.length + ' characters, at most 256');
         var charAttr = attrs.slice();
         while (charAttr.length < 256) charAttr.push(0);
         function tileNamed(n) {
@@ -137,13 +136,49 @@ SG.make = function () {
                 tile.chars.push(addChar(quarter(rows, k & 1, key), attrOf(fa[k] || '')));
                 tile.colours.push(8 + (own ? fc[k] : bc[k]));
             }
-            if (chars.length > 256) throw new Error(def.name + ': more than 256 characters (at ' + key + ')');
             attrs.forEach(function (v, i) { charAttr[i] = v; });
             tiles.push(tile);
             return made[key] = tiles.length - 1;
         }
+        // Once every map is made (their rows, changed here to the new numbers): only the tiles they use
+        // stay, with the items their blocks and pickups give, and only the characters of those
+        // (character 0, left by a taken coin, stays first).
+        function compact(maps) {
+            var S = this.stored, use = { 0: true }, gives = {}, newTile = {}, newChar = { 0: 0 }, keptTiles = [], keptChars = [S.chars[0]], keptAttr = [S.charAttr[0]], keptAnims = [];
+            function take(t) {
+                use[t] = true;
+                S.tiles[t].chars.forEach(function (c) { var a = S.charAttr[c]; if (a & (LF.ATTR_BLOCK | LF.ATTR_COIN)) gives[(a & LF.ATTR_GIVES) >> 5] = true; });
+            }
+            function char(c) { if (!(c in newChar)) { newChar[c] = keptChars.length; keptChars.push(S.chars[c]); keptAttr.push(S.charAttr[c]); } return newChar[c]; }
+            maps.forEach(function (rows) { rows.forEach(function (r) { r.forEach(function (t) { if (!use[t]) take(t); }); }); });
+            if (S.blocks) {
+                take(S.blocks.used);
+                S.blocks.items.forEach(function (t, i) { if (gives[i + 1]) use[t] = true; });
+            }
+            // (an animation's characters must stay in a row: these first)
+            S.anims.forEach(function (a) {
+                if (!S.tiles.some(function (t, i) { return use[i] && t.chars.some(function (c) { return c >= a.firstChar && c < a.firstChar + a.numChars; }); })) return;
+                for (var c = a.firstChar; c < a.firstChar + a.numChars; c++) char(c);
+                a.firstChar = newChar[a.firstChar];
+                keptAnims.push(a);
+            });
+            S.tiles.forEach(function (t, i) {
+                if (!use[i]) return;
+                newTile[i] = keptTiles.length;
+                keptTiles.push({ chars: t.chars.map(char), colours: t.colours });
+            });
+            if (keptChars.length > 256 || keptTiles.length > 256) throw new Error(def.name + ': ' + keptChars.length + ' characters and ' + keptTiles.length + ' tiles, at most 256 of each');
+            while (keptAttr.length < 256) keptAttr.push(0);
+            maps.forEach(function (rows) { rows.forEach(function (r) { r.forEach(function (t, x) { r[x] = newTile[t]; }); }); });
+            if (S.blocks) {
+                S.blocks.used = newTile[S.blocks.used];
+                S.blocks.items = S.blocks.items.map(function (t) { return t in newTile ? newTile[t] : S.blocks.used; });
+            }
+            S.chars = keptChars; S.charAttr = keptAttr; S.tiles = keptTiles; S.anims = keptAnims;
+        }
         return {
-            describe: function () { return 'Tile set ' + def.name + ': ' + chars.length + ' characters, ' + tiles.length + ' tiles, ' + anims.length + ' animation(s)'; },
+            compact: compact,
+            describe: function () { return 'Tile set ' + def.name + ': ' + this.stored.chars.length + ' characters, ' + this.stored.tiles.length + ' tiles, ' + this.stored.anims.length + ' animation(s)'; },
             inFront: inFront,
             stored: {
                 name: def.name, chars: chars, charAttr: charAttr, tiles: tiles, anims: anims,
@@ -251,6 +286,7 @@ SG.make = function () {
     p.picture = SG.titlePicture ? LevelIO.hex(SG.titlePicture(notes)) : null;      // (title.js)
     delete p.map; delete p.objects; delete p.start;
     p.levels = SG.levels.map(level);
+    sets.forEach(function (s, i) { s.compact(p.levels.filter(function (L) { return L.tileSet === i; }).map(function (L) { return L.map.rows; })); });
     sets.forEach(function (s) { notes.push(s.describe()); });
     p.level = 0;
     p = Levels.adopt(p);

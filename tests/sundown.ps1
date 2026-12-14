@@ -159,12 +159,12 @@ try {
 } finally { Stop-ViceMon $vm }
 
 # Level 3, the Silver Mine (level3.js; segments at 0, 20, 36, 58, 76, 96, 120):
-# a shaft at columns 22-33 with beams in row 8 at columns 22-25 and 30-33
+# a shaft at columns 22-33 with trestles, their decks in row 8, at columns 22-25 and 30-33
 $vm = Start-Game (New-GameAt 3 21 10 'beam')
 try {
     Hold $vm 0 20
     $r = Jump $vm 8 30
-    Check "the Silver Mine: a jump lands on the beam over the shaft (row $r)" ($r -eq 7)
+    Check "the Silver Mine: a jump lands on the trestle in the shaft (row $r)" ($r -eq 7)
     Save-Shot $vm "$out\shot-3-beam.png"
 } finally { Stop-ViceMon $vm }
 
@@ -311,7 +311,8 @@ try {
 
 # a look at a few places in each level
 foreach ($s in @(@(1, 2, 11, 'start'), @(1, 146, 11, 'ambush'), @(1, 28, 11, 'alley'), @(1, 60, 11, 'bank'), @(1, 90, 11, 'hotel'), @(1, 124, 11, 'tower'), @(1, 160, 11, 'jail'), @(2, 2, 10, 'canyon'), @(2, 23, 7, 'bridge'), @(2, 72, 10, 'pillars'), @(2, 98, 10, 'wagon'), @(2, 157, 10, 'lookout'),
-                 @(3, 2, 10, 'mine'), @(3, 98, 10, 'hall'), @(4, 2, 10, 'trail'), @(4, 150, 10, 'hideout'))) {
+                 @(3, 2, 10, 'mine'), @(3, 18, 10, 'shaft'), @(3, 46, 10, 'rails'), @(3, 64, 10, 'tunnel'), @(3, 98, 10, 'hall'), @(3, 136, 10, 'gate'),
+                 @(4, 2, 10, 'trail'), @(4, 24, 10, 'ravine'), @(4, 56, 10, 'cabin'), @(4, 76, 10, 'tower'), @(4, 100, 10, 'hoist'), @(4, 150, 10, 'hideout'))) {
     $vm = Start-Game (New-GameAt $s[0] $s[1] $s[2] $s[3])
     try {
         Start-Sleep -Milliseconds 1200

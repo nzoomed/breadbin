@@ -1,7 +1,8 @@
-// mine.js - Sundown Gulch: the Mine tile set (the Silver Mine): earth and silver
-// veins, timber props and beams, rails and ore carts, lanterns, and the gate the
-// miners are held behind. make.js turns it into one of the project's tile sets.
-// 16 rows of 8 double-wide pixels:  .  the tunnel (dark grey)   b  brown   k  black
+// mine.js - Sundown Gulch: the Mine tile set (the Silver Mine): tunnels cut through
+// stone with silver in it, trestles over deep shafts, rails and ore carts, lanterns, hoists
+// on chains, and the gate the miners are held behind. Behind it all the cave goes on into
+// the dark. make.js turns it into one of the project's tile sets (see its notes).
+// 16 rows of 8 double-wide pixels:  .  the cave (dark grey)   b  orange   k  black
 //   Y  the tile's own colour
 var SG = window.SG || (window.SG = {});
 SG.tileSets = SG.tileSets || [];
@@ -10,108 +11,116 @@ SG.tileSets = SG.tileSets || [];
 var P = SG.parts, rep = P.rep, flip = P.flip;
 var RED = P.C.RED, WHITE = P.C.WHITE, YELLOW = P.C.YELLOW, CYAN = P.C.CYAN;
 
-// earth: brown with black grains and red stones, 8 rows
-var EARTH = [
-    'bbbbbbbb',
-    'bkbbbbbb',
-    'bbbbbkbb',
-    'bbYbbbbb',
-    'bbbbbbbb',
-    'bbbbbbkb',
-    'kbbbbbbb',
-    'bbbkbYbb'
-];
-var EARTH16 = EARTH.concat(EARTH);
-var TOP = ['kkkkkkkk', 'bbbbbbbb'].concat(EARTH.slice(2));
-function leftEdge(rows) { return rows.map(function (r) { return 'k' + r.substr(1); }); }
-function rightEdge(rows) { return rows.map(function (r) { return r.substr(0, 7) + 'k'; }); }
-var TOP_LEFT = ['.kkkkkkk', 'kbbbbbbb'].concat(leftEdge(EARTH.slice(2)));
-// silver in the rock
-var SILVER = ['bbbbbbbb', 'bkbbYbbb', 'bbbYYYbb', 'bbbbYbkb', 'bbbbbbbb', 'bYbbbbbb', 'kYYbbbbb', 'bbYkbbbb'];
-// a timber beam (to stand on) and a prop
-var BEAM = ['kkkkkkkk', 'bbbbbbbb', 'bYbbbYbb', 'bbbbbbbb', 'kkkkkkkk'];
-var PROP = '..kbYk..';
-var LANTERN = ['...kk...', '...kk...', '...kk...', '..kkkk..'];
-var BARS = 'bk.kk.kb';
+// ---- the rock, and the trodden floor on it ---------------------------------------------
+var stone = P.stones(32, 32, [[4, 5], [13, 2], [17, 7], [25, 4], [30, 13], [9, 12], [20, 15], [2, 20], [13, 20], [26, 22], [7, 28], [18, 27], [21, 23], [31, 29]]);
+var ROCK = P.terrain({
+    pixel: stone, colour: RED, crustColour: YELLOW, solid: '#S',
+    crust: function (x, y) {
+        var deep = 2 + [0, 0, 1, 1, 0, 1, 0, 0][x & 7];
+        return y < deep ? ((x * 3 + y * 5) % 11 === 0 ? 'b' : 'Y') : y === deep ? 'b' : y === deep + 1 ? 'k' : null;
+    }
+});
+// silver in the rock, glinting now and then
+function silver(glint) {
+    var vein = [[1, 2], [2, 2], [2, 3], [3, 3], [3, 4], [4, 4], [5, 4], [4, 5], [5, 5], [5, 6], [6, 6], [6, 7], [2, 9], [3, 9], [3, 10], [4, 10], [4, 11], [5, 11], [5, 12], [1, 11], [1, 12], [2, 12], [2, 13], [6, 2], [6, 1]], rows = [];
+    for (var y = 0; y < 16; y++) {
+        var s = '';
+        for (var x = 0; x < 8; x++) {
+            var on = vein.some(function (v) { return v[0] === x && v[1] === y; }), c = stone(x, y);
+            if (glint && ((x === 4 && y > 1 && y < 8) || (y === 4 && x > 1 && x < 7))) on = true;
+            s += on ? 'Y' : c === 'Y' ? 'b' : c;
+        }
+        rows.push(s);
+    }
+    return rows;
+}
+
+// ---- behind: the cave's far walls, black on dark grey ------------------------------------
+// (black and dark grey only, so anything can stand in front of it)
+var CAVE_W = 8;
+var roof = [34, 31, 30, 34, 38, 44, 52, 61, 50, 41, 37, 33, 30, 31, 33, 32, 35, 40, 43, 39, 35, 31, 29, 28, 30, 33, 39, 47, 55, 64, 70, 60,
+            49, 42, 36, 33, 31, 30, 33, 36, 34, 31, 29, 30, 32, 37, 45, 51, 44, 38, 34, 32, 31, 33, 36, 42, 48, 57, 49, 43, 38, 36, 35, 34];
+// cracks in the far wall: x, y, then steps down of (dx)
+var CRACK = {};
+[[18, 84, '0101-10110'], [23, 88, '1-1011'], [50, 98, '10110-1011'], [46, 103, '-101']].forEach(function (c) {
+    var x = c[0], y = c[1];
+    (c[2].match(/-?\d/g) || []).forEach(function (d) { CRACK[x + ',' + y] = CRACK[x + ',' + (y + 1)] = true; x += +d; y += 2; });
+});
+var CAVE = P.picture('cave', CAVE_W, 11, RED, 'cave', function (x, y) {      // (from row 3 down)
+    var r = roof[x] - 28, up = y - Math.round(16 + (r < 16 ? r * 0.55 : 9 + (r - 16) * 1.1));
+    if (y >= 128) return y >= 144 || (y >= 136 ? ((x + (y >> 1)) & 3) || (y & 1) : (x + y) & 1) ? 'k' : '.';
+    if (up <= 0) return 'k';                // (nothing dark low down: who stands there has black boots)
+    if (up <= 2 && ((x + y) & 1) || CRACK[x + ',' + y]) return 'k';
+    return '.';
+});
+
+// ---- timber and iron -----------------------------------------------------------------------
+var SHELF = ['oneway', 'oneway', '', ''];
+var DECK = ['YYYYYYYY', 'YbbYbbbb', 'bbbkbbbb', 'kkkkkkkk'];
+var POST = '..kYbk..';
+var CHAIN = ['...bk...', '..b..k..', '..b..k..', '...bk...'];
+var LANTERN = ['kkkbbkkk', 'kkkbbkkk', 'kkbkkbkk', 'kkkbbkkk', 'kkbbbbkk'];
+var LIGHT = ['kkbYYbkk', 'kbYYYYbk', 'kbYYYYbk', 'kkbYYbkk', 'kkbbbbkk'];
+var CART = [
+    '........', '.....YY.', '...YYbYY', '..YYYYYY', 'kkkkkkkk', 'kYYYYYYY', 'kbbbbbbb', 'kbkbbbbb',
+    '.kbbbbbb', '.kbkbbbb', '.kbbbbbb', '..kkkkkk', '..kbbk..', '.kbYYbk.', '.kbYYbk.', '..kbbk..'].map(function (r, y) { return y < 4 ? r : r.replace(/\./g, 'k'); });
+var BARS = 'bYk.bYk.';
+var CRATE = ['kkkkkkkk', 'kbbbbbbk', 'kYYYYYYk', 'kYYYYYYk', 'kkkkkkkk', 'kbbbbbbk', 'kkkbkbkk', 'kbkbkkbk',
+             'kbkbkkbk', 'kbkbkbbk', 'kbbbbbbk', 'kkkkkkkk', 'kYYYYYYk', 'kYYYYYYk', 'kbbbbbbk', 'kkkkkkkk'];
 
 var TILES = [
-    { name: 'tunnel', colour: 0, rows: P.EMPTY },
-    { name: 'earth', colour: RED, attr: 'solid', rows: EARTH16 },
-    { name: 'earth top', colour: RED, attr: 'solid', rows: TOP.concat(EARTH) },
-    { name: 'earth top left', colour: RED, attr: 'solid', rows: TOP_LEFT.concat(leftEdge(EARTH)) },
-    { name: 'earth top right', colour: RED, attr: 'solid', rows: flip(TOP_LEFT).concat(rightEdge(EARTH)) },
-    { name: 'earth left', colour: RED, attr: 'solid', rows: leftEdge(EARTH16) },
-    { name: 'earth right', colour: RED, attr: 'solid', rows: rightEdge(EARTH16) },
-    // the tunnel's roof: earth with its lower edge
-    { name: 'roof', colour: RED, attr: 'solid', rows: EARTH.concat(EARTH.slice(0, 6), ['bkbbbbkb', 'kkkkkkkk']) },
-    { name: 'silver', colour: WHITE, attr: 'solid', rows: SILVER.concat(EARTH) },
-    // drips of rock hanging from the roof
-    { name: 'drips', colour: RED, rows: ['bbbbbbbb', 'kbbkkbbk', '.kbk.kb.', '.kb..kb.', '.kb...k.', '..k...k.', '..k.....', '........'].concat(rep('........', 8)) },
-    { name: 'beam', colour: YELLOW, attr: ['oneway', 'oneway', '', ''], rows: BEAM.concat(rep('........', 11)) },
-    { name: 'beam on prop', colour: YELLOW, attr: ['oneway', 'oneway', '', ''], rows: BEAM.concat(rep(PROP, 11)) },
-    { name: 'prop', colour: YELLOW, rows: rep(PROP, 16) },
-    { name: 'rails', colour: WHITE, rows: rep('........', 12).concat(['YYYYYYYY', 'kbkkkbkk', '.b...b..', '........']) },
+    { name: 'cave', colour: RED, rows: P.EMPTY }
+].concat(ROCK.tiles, [
+    { name: 'silver', colour: WHITE, attr: 'solid', delay: 28, frames: [silver(false), silver(false), silver(false), silver(true)] }
+], CAVE.tiles, [
+    // a trestle over a shaft: its deck, to stand on, the posts under it and the braces between them
+    { name: 'deck', colour: YELLOW, attr: SHELF, rows: DECK.concat(['bk....bk', '.bk..bk.', '..bkbk..', '...bk...', '..bkbk..', '.bk..bk.', 'bk....bk', 'k......b'], rep('........', 4)) },
+    { name: 'deck on post', colour: YELLOW, attr: SHELF, rows: DECK.concat(rep(POST, 12)) },
+    { name: 'post', colour: YELLOW, rows: rep(POST, 16) },
+    { name: 'brace', colour: YELLOW, rows: ['kkkkkkkk', 'bbbbbbbb', 'kkkkkkkk', 'bk....bk', '.bk..bk.', '..bkbk..', '...bk...', '..bkbk..', '.bk..bk.', 'bk....bk'].concat(rep('........', 6)) },
+    // the tunnel's props and the beam they hold up, under the roof
+    { name: 'lintel', colour: YELLOW, rows: ['YYYYYYYY', 'bbbYbbbb', 'bbbbbbYb', 'kkkkkkkk'].concat(rep('........', 12)) },
+    { name: 'lintel on post', colour: YELLOW, rows: ['YYYYYYYY', 'bbbYbbbb', 'bbbbbbYb', 'kkkkkkkk', '.kkYbkk.'].concat(rep(POST, 11)) },
+    { name: 'chain', colour: YELLOW, rows: CHAIN.concat(CHAIN, CHAIN, CHAIN) },
+    { name: 'rails', colour: WHITE, rows: rep('........', 11).concat(['YYYYYYYY', 'kkkkkkkk', 'bbb.bbb.', 'kkk.kkk.', '........']) },
     // an ore cart full of silver, 2 tiles wide
-    { name: 'cart left', colour: WHITE, attr: 'solid', rows: [
-        '........',
-        '........',
-        '....YY.Y',
-        '..YYYYYY',
-        'kkkkkkkk',
-        'kbbbbbbb',
-        'kbkbbbbb',
-        'kbbbbbbb',
-        'kkkkkkkk',
-        'kbbbbbbb',
-        'kbkbbbbb',
-        'kkkkkkkk',
-        '..kYYk..',
-        '.kY..Yk.',
-        '.kY..Yk.',
-        '..kYYk..'] },
-    { name: 'cart right', colour: WHITE, attr: 'solid', rows: null },
+    { name: 'cart left', colour: WHITE, attr: 'solid', rows: CART },
+    { name: 'cart right', colour: WHITE, attr: 'solid', rows: flip(CART) },
     // a lantern on the roof, flickering
     { name: 'lantern', colour: YELLOW, delay: 9, frames: [
-        LANTERN.concat(['.kYYYYk.', '.kYbYYk.', '.kYYYYk.', '..kkkk..'], rep('........', 8)),
-        LANTERN.concat(['YkYYYYkY', '.kYYbYk.', 'YkYYYYkY', '..kkkk..'], rep('........', 8))] },
-    { name: 'crate', colour: RED, attr: 'solid', rows: [
-        'kkkkkkkk',
-        'kYYYYYYk',
-        'kkkkkkkk',
-        'kbbbbbbk',
-        'kbYYYYbk',
-        'kbbYYbbk',
-        'kbbYYbbk',
-        'kbbYYbbk',
-        'kbbYYbbk',
-        'kbbbbbbk',
-        'kbbbbbbk',
-        'kkkkkkkk',
-        'kYYYYYYk',
-        'kkkkkkkk',
-        'kYYYYYYk',
-        'kkkkkkkk'] },
+        LANTERN.concat(LIGHT, ['bkkkkkkb', 'kkbkkbkk', 'kbkkkkbk', '.k.kk.k.', 'k.k..k.k', '.k....k.']),
+        LANTERN.concat(['kkbYYbkk', 'kbYbYYbk', 'kbYYbYbk', 'kkbYYbkk', 'kkbbbbkk'], ['kbkkkkbk', 'bkkbbkkb', 'kkkkkkkk', '.k.kk.k.', 'k.k..k.k', '.k....k.'])] },
+    // dynamite
+    { name: 'crate', colour: RED, attr: 'solid', rows: CRATE },
+    { name: 'stones', colour: RED, rows: rep('........', 9).concat(['...kk...', '..kbbk..', '.kbbYbk.', '.kbYYkkk', 'kkkkkbbk', 'kbbkbbYk', 'kYYkbYYk']) },
     // the gate the miners are held behind: reaching it frees them and ends the level
-    { name: 'gate top', colour: YELLOW, attr: 'locked', rows: ['kkkkkkkk', 'bbbbbbbb', 'bYbbbbYb', 'bbbbbbbb', 'kkkkkkkk'].concat(rep(BARS, 11)) },
-    { name: 'gate', colour: YELLOW, attr: 'locked', rows: rep(BARS, 6).concat(['bkkkkkkb', 'bbbbbbbb'], rep(BARS, 6), ['kkkkkkkk', 'bbbbbbbb']) }
-].concat(P.basics({ coin: YELLOW, box: YELLOW, canteen: CYAN, star: YELLOW, bag: WHITE }));
-TILES.forEach(function (t, i) { if (t.rows === null) t.rows = flip(TILES[i - 1].rows); });
+    { name: 'gate top', colour: WHITE, attr: 'locked', rows: ['kkkkkkkk', 'bbbbbbbb', 'bbbbbbbb', 'kkkkkkkk'].concat(rep(BARS.replace(/\./g, 'k'), 12)) },
+    { name: 'gate', colour: WHITE, attr: 'locked', rows: rep(BARS.replace(/\./g, 'k'), 4).concat(['YYYYYYYY', 'bbbbbbbb', 'kkkkkkkk'], rep(BARS.replace(/\./g, 'k'), 7), ['YYYYYYYY', 'kkkkkkkk']) }
+], P.basics({ coin: YELLOW, box: YELLOW, canteen: CYAN, star: YELLOW, bag: WHITE, heart: WHITE }).filter(function (t) { return !/^box( bonus| heart)?$/.test(t.name); }));
+
+// ---- the level's parts in their places ---------------------------------------------------
+SG.mine = {
+    place: ROCK.place,          // (each '#' the right tile of rock)
+    backdrop: function (x, y) { return y < 3 ? 'cave dark' : CAVE.at(x % CAVE_W, y - 3); }
+};
+TILES.push({ name: 'cave dark', colour: RED, rows: rep('kkkkkkkk', 16) });
+
+var symbols = SG.symbolsFor({
+    '.': 'cave', 'S': 'silver', '_': 'deck', 'T': 'deck on post', '|': 'post', '=': 'brace', '-': 'lintel', 'Y': 'lintel on post',
+    '/': 'chain', 'r': 'rails', 'C': 'cart left', 'D': 'cart right', 'l': 'lantern', 'X': 'crate', 'o': 'stones', 'G': 'gate top', 'H': 'gate'
+});
+Object.keys(ROCK.symbols).forEach(function (k) { symbols[k] = ROCK.symbols[k]; });
 
 SG.tileSets.push({
     name: 'Mine',
     colours: {
         border: 0,          // black
-        background: 11,     // dark grey: the tunnels
-        mc1: 9,             // b  brown: earth, timber
-        mc2: 0              // k  black: outlines
+        background: 11,     // dark grey: the cave
+        mc1: 8,             // b  orange: stone and timber in the lanterns' light
+        mc2: 0              // k  black: cracks, outlines, the dark
     },
     tiles: TILES,
     blocks: P.BLOCKS,
-    symbols: SG.symbolsFor({
-        '.': 'tunnel', '#': 'earth', '=': 'earth top', '<': 'earth top left', '>': 'earth top right',
-        '[': 'earth left', ']': 'earth right', '-': 'roof', 'S': 'silver', 'V': 'drips',
-        '_': 'beam', 'T': 'beam on prop', '|': 'prop', 'r': 'rails', 'C': 'cart left', 'D': 'cart right',
-        'l': 'lantern', 'X': 'crate', 'G': 'gate top', 'H': 'gate'
-    })
+    symbols: symbols
 });
 })();

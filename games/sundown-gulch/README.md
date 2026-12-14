@@ -8,7 +8,7 @@ clear them out, and free the people they've locked up. Each level ends with an a
 1. **Main Street**: free the deputy from the jail at the far end of town. It's locked: the key is upstairs in the saloon.
 2. **Red Rock Canyon**: cross the chasms and cliffs to the stolen stagecoach and its driver.
 3. **The Silver Mine**: go down into the mine, over its shafts, and free the miners.
-4. **The Hideout**: the gang's camp in the hills at sundown, where they hold the town's banker.
+4. **The Hideout**: the gang's camp in the hills at nightfall, where they hold the town's banker.
 
 **Work in progress.** This is its first release. All four levels can be played, with music, sounds and a title picture. The sheriff has 3 hearts a
 life and counts his shots: 20 to start each life, at most 50, 15 more from each box of cartridges.

@@ -1,118 +1,183 @@
-// hideout.js - Sundown Gulch: the Hideout tile set (the gang's hideout, at
-// sundown): grass and earth, log cabins with lit windows, a watchtower,
-// campfires, barrels, and the cabin where the banker is held. make.js turns it
-// into one of the project's tile sets.
-// 16 rows of 8 double-wide pixels:  .  sky (red)   b  brown   k  black
+// hideout.js - Sundown Gulch: the Hideout tile set (the gang's camp in the hills, as night
+// falls): a moon and stars over the last red light, black pines on the hills, log cabins with
+// lit windows, watchtowers, campfires, and the cabin where the banker is held.
+// make.js turns it into one of the project's tile sets (see its notes).
+// 16 rows of 8 double-wide pixels:  .  sky (red)   b  orange   k  black
 //   Y  the tile's own colour
 var SG = window.SG || (window.SG = {});
 SG.tileSets = SG.tileSets || [];
 
 (function () {
 var P = SG.parts, rep = P.rep, flip = P.flip;
-var RED = P.C.RED, WHITE = P.C.WHITE, YELLOW = P.C.YELLOW, CYAN = P.C.CYAN, PURPLE = P.C.PURPLE, GREEN = P.C.GREEN;
+var BLACK = P.C.BLACK, RED = P.C.RED, WHITE = P.C.WHITE, YELLOW = P.C.YELLOW, CYAN = P.C.CYAN, PURPLE = P.C.PURPLE, GREEN = P.C.GREEN, BLUE = P.C.BLUE;
 
-var EARTH = ['bbbbbbbb', 'bkbbbbbb', 'bbbbbkbb', 'bbbbbbbb', 'bbbkbbbb', 'bbbbbbbb', 'kbbbbbkb', 'bbbbbbbb'];
-var GRASS = ['.Y...Y..', 'YY.Y.YY.', 'YYYYYYYY', 'YkYYYkYY', 'bbkbbbbb', 'bbbbbbkb', 'bbbbbbbb', 'bkbbbbbb'];
-function leftEdge(rows) { return rows.map(function (r) { return 'k' + r.substr(1); }); }
-function rightEdge(rows) { return rows.map(function (r) { return r.substr(0, 7) + 'k'; }); }
-var GRASS_LEFT = ['........', '.Y.Y.YY.', 'kYYYYYYY', 'kkYYYkYY', 'kbkbbbbb', 'kbbbbbkb', 'kbbbbbbb', 'kkbbbbbb'];
-var GROUND = [GREEN, GREEN, RED, RED];
-// logs, four rows each
-var LOGS = rep(['bbbbbbbb', 'bbbYbbbb', 'bbbbbbbb', 'kkkkkkkk'], 4).reduce(function (a, b) { return a.concat(b); }, []);
-var WINDOW = ['bbbbbbbb', 'bbbYbbbb', 'kkkkkkkk', 'kYYkYYkb', 'kYYkYYkb', 'kkkkkkkb', 'kYYkYYkb', 'kYYkYYkb',
-              'kkkkkkkk', 'bbbbbbbb', 'bbbbbYbb', 'bbbbbbbb', 'kkkkkkkk', 'bbbbbbbb', 'bYbbbbbb', 'kkkkkkkk'];
-// a roof of shingles to stand on
-var ROOF = ['kkkkkkkk', 'bkbbkbbk', 'kbbkbbkb', 'kkkkkkkk', 'bbkbbkbb', 'kkkkkkkk'];
-var ROOF_LEFT = ['..kkkkkk', '.kbbkbbk', 'kbbkbbkb', 'kkkkkkkk', '..kbbkbb', '...kkkkk'];
-var DOOR_TOP = ['bbbbbbbb', 'bbbYbbbb', 'kkkkkkkk'].concat(rep('kbbkbbbk', 13));
-var DOOR = rep('kbbkbbbk', 6).concat(['kbbkbYYk', 'kbbkbYYk'], rep('kbbkbbbk', 7), ['kkkkkkkk']);
-var FIRE = [
-    rep('........', 4).concat(['...Y....', '..YY..Y.', '..YYY.Y.', '.YYYYYY.', '.YYbYYY.', '.YbbbYY.', 'kbYbbYbk', 'bkbkkbkb', '.bkbbkb.', '........', '........', '........']),
-    rep('........', 4).concat(['....Y...', '.Y..YY..', '.Y.YYY..', '.YYYYYY.', '.YYYbYY.', '.YYbbbY.', 'kbYbbYbk', 'bkbkkbkb', '.bkbbkb.', '........', '........', '........'])
-];
-// the sun going down behind the hills, 2 tiles wide
-var SUN = [];
-for (var r = 0; r < 16; r++) {
-    var w = Math.round(Math.sqrt(Math.max(0, 64 - Math.pow(16 - r - 0.5, 2) / 4)));
-    var row = rep('.', 8 - w).join('') + rep('Y', w).join('');
-    if (r === 9 || r === 12 || r === 14) row = '........';
-    SUN.push(row);
+// ---- the hills' ground: earth full of stones, and grass on it ------------------------------
+var EARTH = P.terrain({
+    pixel: function (x, y) {
+        x &= 15; y &= 31;
+        var stones = [[3, 5, 2], [12, 12, 3], [5, 21, 3], [12, 27, 2]];
+        for (var i = 0; i < stones.length; i++) {
+            var dx = (x - stones[i][0]) * 1.6, dy = y - stones[i][1], r = stones[i][2] + 0.6, d = dx * dx + dy * dy;
+            if (d < r * r) return d > (r - 1.2) * (r - 1.2) && dx + dy > 0 ? 'k' : dx + dy < -1 ? 'b' : 'Y';
+            if (d < (r + 1) * (r + 1) && dy > 0) return 'k';
+        }
+        var h = (x * 13 + y * 29 + ((x * y) % 7) * 5) % 41;
+        return h < 5 ? 'k' : h < 9 ? 'b' : 'Y';
+    },
+    colour: RED, crustColour: GREEN, noRoof: true,
+    crust: function (x, y) {
+        var blade = [0, 2, 1, 0, 1, 3, 0, 1][x & 7], deep = 3 + [1, 0, 2, 1, 0, 1, 2, 0][(x * 3) & 7];
+        return y < blade ? 'k' : y < deep ? ((x + y * 3) % 7 === 0 ? 'k' : 'Y') : y === deep ? 'k' : null;
+    }
+});
+
+// ---- behind: the night, the last light, and pines on the hills ---------------------------------
+// The background is black above character row 11 and red below it (skyRow, below).
+function bands(pairs) { return pairs.split(' ').map(function (p) { return rep(p, 4).join(''); }); }
+function stars(list) {
+    return rep(0, 16).map(function (z, y) { return rep(0, 8).map(function (q, x) { return list.some(function (s) { return s[0] === x && s[1] === y; }) ? 'Y' : '.'; }).join(''); });
 }
+var BACK = [
+    { name: 'stars 0', colour: [WHITE, BLUE, YELLOW, WHITE], rows: stars([[1, 3], [6, 12]]) },
+    { name: 'stars 1', colour: [BLUE, WHITE, WHITE, BLUE], rows: stars([[6, 4], [2, 10]]) },
+    { name: 'dusk 1', colour: BLUE, rows: bands('.. .. .. .. .Y .. .. Y. .. .Y .. Y. .Y Y. .Y Y.') },
+    { name: 'dusk 2', colour: [BLUE, BLUE, PURPLE, PURPLE], rows: bands('YY .Y YY Y. YY YY YY YY YY YY YY YY YY YY YY YY') },
+    { name: 'dusk 3', colour: PURPLE, rows: bands('YY .Y YY Y. .Y Y. .Y Y. .. .. .. .. .. .. .. ..') }
+];
+// the moon, 2 tiles each way (black behind it)
+function moon(x, y) {
+    var dx = (x - 7.5) * 2, dy = y - 15.5, d = dx * dx + dy * dy;
+    if (d > 169) return '.';
+    if ([[4.5, 11, 2.6], [9.5, 8, 1.6], [10, 19, 3.2], [5, 21, 1.6]].some(function (c) { var a = (x - c[0]) * 2, b = y - c[1]; return a * a + b * b < c[2] * c[2] * 1.7; })) return 'b';
+    return 'Y';
+}
+var MOON = P.picture('moon', 2, 2, WHITE, 'sky', moon);
+// the hills: a far purple ridge, and black ones with pines on them (x in pixels, y down from row 7);
+// at their feet the fires' red haze, so that whoever stands there shows
+var HILLS_W = 8;
+var far = P.outline([[0, 12], [7, 4], [12, 7], [19, 1], [27, 11], [36, 13], [46, 5], [52, 8], [58, 6], [64, 12]], rep(60, 8));
+var near = P.outline([[0, 13], [10, 15], [22, 12], [32, 15], [44, 15], [54, 12], [64, 13]], rep(60, 8));
+var PINES = [[4, 5], [13, 3], [30, 4], [35, 8], [42, 2], [61, 6]];       // x, top
+var HILLS = P.picture('hills', HILLS_W, 1, PURPLE, 'sky', function (x, y) {
+    if (y >= near(x)) return 'k';
+    if (PINES.some(function (p) { var dy = y - p[1]; return dy >= 0 && Math.abs(x - p[0]) <= (dy < 2 ? 0 : 1 + (dy > 5) - (dy % 4 === 1)); })) return 'k';
+    return y >= far(x) ? 'Y' : '.';
+});
+
+// ---- the cabins ------------------------------------------------------------------------------
+// logs, four rows each, their round ends at the corners
+var LOG = ['bbbbbbbb', 'bbYbbbbb', 'YYYYbYYY', 'kkkkkkkk'], LOGS = LOG.concat(LOG, LOG, LOG);
+function end(r, y) { return ['kbbk', 'bYYb', 'bYYb', 'kbbk'][y & 3] + r.substr(4); }
+var LOGS_LEFT = LOGS.map(end), LOGS_RIGHT = flip(LOGS_LEFT);
+var WINDOW = ['bbbbbbbb', 'kkkkkkkk', 'kYYkkYYk', 'kYbkkYbk', 'kYYkkYYk', 'kYbkkYbk', 'kkkkkkkk', 'kYYkkYYk', 'kYbkkYbk', 'kYYkkYYk', 'kYbkkYbk', 'kkkkkkkk', 'bbbbbbbb', 'kkkkkkkk', 'bbbbbbbb', 'kkkkkkkk'];
+// a roof of shingles to stand on, with its eaves
+var SHINGLES = ['bbbbbbbb', 'YYYkYYYk', 'YYYkYYYk', 'kkkkkkkk', 'bYbbbYbb', 'YkYYYkYY', 'YkYYYkYY', 'kkkkkkkk', 'bbbbbbbb', 'YYYkYYYk', 'YYYkYYYk', 'kkkkkkkk', 'bbbbbbbb', 'bbbbbbbb', 'kkkkkkkk', 'kkkkkkkk'];
+var EAVE = ['......bb', '.....bYk', '.....kYk', '....kkkk', '....bYbb', '...bkYYY', '...kkYYY', '..kkkkkk', '..bbbbbb', '.bYkYYYk', '.kYkYYYk', 'kkkkkkkk', 'kbbbbbbb', 'kbbbbbbb', 'kkkkkkkk', '........'];
+var DOOR_TOP = ['bbbbbbbb', 'kkkkkkkk', 'kbbbbbbk', 'kbYYkYYk', 'kbYYkYYk', 'kbkkkkkk', 'kbYYkYYk', 'kbYYkYYk', 'kbkkkkkk'].concat(rep('kbbkbbkk', 7));
+var DOOR = rep('kbbkbbkk', 4).concat(['kbbkYYkk', 'kbbkYYkk'], rep('kbbkbbkk', 5), ['kkkkkkkk', 'kbbbbbbk', 'kbbbbbbk', 'kkkkkkkk', 'bbbbbbbb']);
+var CHIMNEY = rep('........', 4).concat(['kkkkkkkk', 'kbbYbbYk', 'kkkkkkkk', '.kYYkbk.', '.kkkkkk.', '.kbkYYk.', '.kkkkkk.', '.kYYkbk.', '.kkkkkk.', '.kbkYYk.', '.kkkkkk.', '.kYYkbk.']);
+
+// ---- the camp ------------------------------------------------------------------------------------
+var SHELF = ['oneway', 'oneway', '', ''];
+var LEG = '..kbbk..';
+var FIRE = [
+    ['...Y....', '...Y....', '..YY.Y..', '..YYYY..', '.YYbYY..', '.YYbbYY.', '.YbbbbY.', '.YYbbYY.', 'k.YbbY.k', '.kkbbkk.', 'kkbkkbkk'],
+    ['........', '....Y...', '.Y.YY...', '.YYYY...', '..YbYYY.', '.YYbbYY.', '.YbbbbY.', '.YYbbYY.', 'k.YbbY.k', '.kkbbkk.', 'kkbkkbkk'],
+    ['....Y...', '........', '...YY.Y.', '..YYYYY.', '..YYbY..', '.YYbbYY.', '.YbbbbY.', '.YYbbYY.', 'k.YbbY.k', '.kkbbkk.', 'kkbkkbkk']
+].map(function (f) { return rep('........', 5).concat(f); });
+// a big pine near by, 2 tiles high
+var PINE_TOP = ['...k....', '...kk...', '...Yk...', '..YYk...', '..kYkk..', '.kYYYkk.', '..kYkk..', '..YYYk..', '.YYkYYk.', 'kkYYYkkk', '..kYYk..', '.YYYkYk.', '.YkYYYkk', 'kYYYkYYk', '.kkYYkk.', '..YYYYk.'];
+var PINE = ['.YYkYYkk', 'kYYYYkYk', '.kYkYYkk', '.YYYYkYk', 'YYkYYYYk', 'kYYYkYkk', '.kkYYkk.', '...bk...', '...bk...', '...bk...', '...bk...', '...bk...', '...bk...', '..bbkk..', '........', '........'].slice(0, 14);
+PINE = PINE_TOP.slice(14).concat(PINE);
+var BARREL = ['.kkkkkk.', 'kbbbbbbk', 'kkkkkkkk', 'kYYYYYYk', 'kkkkkkkk', 'kbYbbbkk', 'kbYbbbkk', 'kbYbbbkk', 'kbYbbbkk', 'kbYbbbkk', 'kbYbbbkk', 'kkkkkkkk', 'kYYYYYYk', 'kkkkkkkk', 'kbYbbbkk', 'kkkkkkkk'].map(function (r) { return r.replace(/\./g, 'k'); });
+var RAIL = rep('........', 6).concat(['kb..kb..', 'kb..kb..', 'bbbbbbbb', 'kkkkkkkk', 'kb..kb..', 'kb..kb..', 'bbbbbbbb', 'kkkkkkkk', 'kb..kb..', 'kb..kb..']);
 // KEEP OUT on a board, with its posts
 var SIGN = P.pairs('KEEP OUT').map(function (two, i, all) {
-    var post = i === 0 || i === all.length - 1 ? '...kk...' : '........';
-    return { name: 'KEEP OUT sign ' + (i + 1), colour: [YELLOW, YELLOW, YELLOW, YELLOW],
-             rows: P.board(two, 'kkkkkkkk').concat(['kkkkkkkk'], rep(post, 8)) };
+    var b = P.board(two), rows = ['bbbbbbbb', 'YYYYYYYY'];
+    for (var y = 2; y < 7; y++) rows.push(b[y], b[y]);
+    return { name: 'KEEP OUT sign ' + (i + 1), colour: YELLOW, rows: rows.concat(['YYYYYYYY', 'kkkkkkkk'], rep(i === 0 || i === all.length - 1 ? LEG : '........', 2)) };
 });
 
 var TILES = [
-    { name: 'sky', colour: 0, rows: P.EMPTY },
-    { name: 'grass', colour: GROUND, attr: 'solid', rows: GRASS.concat(EARTH) },
-    { name: 'grass left', colour: GROUND, attr: 'solid', rows: GRASS_LEFT.concat(leftEdge(EARTH)) },
-    { name: 'grass right', colour: GROUND, attr: 'solid', rows: flip(GRASS_LEFT).concat(rightEdge(EARTH)) },
-    { name: 'earth', colour: RED, attr: 'solid', rows: EARTH.concat(EARTH) },
-    { name: 'earth left', colour: RED, attr: 'solid', rows: leftEdge(EARTH.concat(EARTH)) },
-    { name: 'earth right', colour: RED, attr: 'solid', rows: rightEdge(EARTH.concat(EARTH)) },
+    { name: 'sky', colour: 0, rows: P.EMPTY }
+].concat(EARTH.tiles, BACK, MOON.tiles, HILLS.tiles, P.timber(YELLOW), [
+    // down a ravine
+    { name: 'deep 1', colour: 0, rows: bands('kk .k k. .k kk .k kk k. kk kk kk kk kk kk kk kk') },
+    { name: 'haze', colour: 0, rows: bands('kk kk .k kk k. .k k. .k k. .. .k .. k. .. .. ..') },
+    { name: 'deep', colour: 0, rows: rep('kkkkkkkk', 16) },
     // cabins
-    { name: 'logs', colour: YELLOW, rows: LOGS },
+    { name: 'logs', colour: RED, rows: LOGS },
+    { name: 'logs left', colour: RED, rows: LOGS_LEFT },
+    { name: 'logs right', colour: RED, rows: LOGS_RIGHT },
     { name: 'window', colour: YELLOW, rows: WINDOW },
-    { name: 'roof', colour: RED, attr: ['oneway', 'oneway', '', ''], rows: ROOF.concat(['bbbbbbbb', 'bbbYbbbb'], LOGS.slice(0, 8)) },
-    { name: 'roof left', colour: RED, attr: ['oneway', 'oneway', '', ''], rows: ROOF_LEFT.concat(rep('........', 10)) },
-    { name: 'roof right', colour: RED, attr: ['oneway', 'oneway', '', ''], rows: flip(ROOF_LEFT).concat(rep('........', 10)) },
+    { name: 'roof', colour: RED, attr: SHELF, rows: SHINGLES },
+    { name: 'roof left', colour: RED, attr: SHELF, rows: EAVE },
+    { name: 'roof right', colour: RED, attr: SHELF, rows: flip(EAVE) },
+    { name: 'chimney', colour: RED, rows: CHIMNEY },
     // the cabin the banker is held in: reaching its door frees him and ends the game
     { name: 'door top', colour: YELLOW, attr: 'locked', rows: DOOR_TOP },
     { name: 'door', colour: YELLOW, attr: 'locked', rows: DOOR },
-    // the watchtower: a platform on props
-    { name: 'tower', colour: YELLOW, attr: ['oneway', 'oneway', '', ''],
-      rows: ['kkkkkkkk', 'bbbbbbbb', 'bYbbbYbb', 'kkkkkkkk', '.kb..kb.', '.kb..kb.', '.kb..kb.', '.kb..kb.'].concat(rep('.kb..kb.', 8)) },
-    { name: 'tower rail', colour: YELLOW, rows: rep('........', 8).concat(['kkkkkkkk', 'bbbbbbbb', '.k...k..', '.k...k..', '.k...k..', '.k...k..', '.k...k..', '.k...k..']) },
-    { name: 'tower legs', colour: YELLOW, rows: rep('.kb..kb.', 16) },
-    { name: 'campfire', colour: YELLOW, delay: 5, frames: FIRE },
-    { name: 'barrel', colour: YELLOW, attr: 'solid', rows: [
-        '..kkkk..',
-        '.kbbbbk.',
-        'kkkkkkkk',
-        'kbbbbbbk',
-        'kbYbbbbk',
-        'kbYbbbbk',
-        'kkkkkkkk',
-        'kbbbbbbk',
-        'kbYbbbbk',
-        'kbYbbbbk',
-        'kbbbbbbk',
-        'kkkkkkkk',
-        'kbbbbbbk',
-        '.kbbbbk.',
-        '.kkkkkk.',
-        '........'] },
-    { name: 'fence', colour: YELLOW, rows: rep('........', 8).concat(['bbbbbbbb', 'kkkkkkkk', '.bk..bk.', '.bk..bk.', 'bbbbbbbb', 'kkkkkkkk', '.bk..bk.', '.bk..bk.']) },
-    { name: 'cactus', colour: GREEN, rows: P.CACTUS },
-    { name: 'sun left', colour: YELLOW, rows: SUN },
-    { name: 'sun right', colour: YELLOW, rows: flip(SUN) },
-    { name: 'cloud left', colour: PURPLE, rows: rep('........', 4).concat(['......YY', '...YYYYY', '.YYYYYYY', '....YYYY'], rep('........', 8)) },
-    { name: 'cloud', colour: PURPLE, rows: rep('........', 4).concat(['YYYYYYYY', 'YYYYYYYY', 'YYYYYYYY', 'YYYYYYYY'], rep('........', 8)) },
-    { name: 'cloud right', colour: PURPLE, rows: rep('........', 4).concat(['YY......', 'YYYYY...', 'YYYYYY..', 'YYY.....'], rep('........', 8)) }
-].concat(SIGN, P.basics({ coin: YELLOW, box: YELLOW, canteen: CYAN, star: YELLOW, bag: YELLOW, heart: WHITE }));   // (a red heart would vanish in the red sky)
+    // the watchtower: a platform on braced legs
+    { name: 'tower rail', colour: BLACK, rows: rep('........', 8).concat(['bbbbbbbb', 'kkkkkkkk', '..bk....', '..bk....', '..bk....', '..bk....', '..bk....', '..bk....']) },
+    { name: 'tower brace', colour: BLACK, rows: ['bk....bk', '.bk..bk.', '..bkbk..', '...bk...', '..bkbk..', '.bk..bk.', 'bk....bk', 'bbbbbbbb', 'kkkkkkkk'].concat(rep('........', 7)) },
+    // a hoist for a strongbox: planks on posts, the rope
+    { name: 'plank rope', colour: YELLOW, attr: SHELF, rows: ['YYYYYYYY', 'bbbbbbbk', 'kkkkkkkk'].concat(rep('...bk...', 13)) },
+    { name: 'rope', colour: BLACK, rows: rep('...bk...', 16) },
+    { name: 'campfire', colour: YELLOW, delay: 6, frames: FIRE },
+    { name: 'barrel', colour: RED, attr: 'solid', rows: BARREL },
+    { name: 'fence', colour: BLACK, rows: RAIL },
+    { name: 'pine top', colour: GREEN, rows: PINE_TOP },
+    { name: 'pine', colour: GREEN, rows: PINE }
+], SIGN, P.basics({ coin: YELLOW, box: YELLOW, canteen: CYAN, star: YELLOW, bag: YELLOW, heart: WHITE })
+    .filter(function (t) { return !/^box( bonus| heart)?$/.test(t.name); }));   // (a red heart would vanish in the red sky)
+
+// ---- the level's parts in their places ------------------------------------------------------------
+SG.hideout = {
+    // each '#' the right tile of ground; a cabin's wall with its corners
+    place: function (text) {
+        return EARTH.place(text).split('\n').map(function (r) {
+            return r.replace(/[wWdD]+/g, function (m) {
+                return m.replace(/^w/, '{').replace(/w$/, '}');
+            });
+        }).join('\n');
+    },
+    backdrop: function (x, y) {
+        var m = x % 40;
+        if (y >= 11) return y === 11 ? 'deep 1' : 'deep';
+        if (y === 10) return 'sky';
+        if (y === 9) return 'haze';
+        if (y === 8) return 'deep';
+        if (y === 7) return HILLS.at(x % HILLS_W, 0);
+        if (y === 6) return 'dusk 3';
+        if (y === 5) return 'dusk 2';
+        if ((y === 3 || y === 4) && m >= 9 && m < 11) return MOON.at(m - 9, y - 3);
+        if (y === 4) return 'dusk 1';
+        m = Math.sin((x % 40) * 12.9898 + y * 78.233) * 43758.5453;       // (scattered)
+        m -= Math.floor(m);
+        return m < 0.15 ? 'stars 0' : m < 0.3 ? 'stars 1' : 'sky';
+    }
+};
+
+var symbols = SG.symbolsFor({
+    '.': 'sky', '{': 'logs left', 'w': 'logs', '}': 'logs right', 'W': 'window', '-': 'roof', '/': 'roof left', ';': 'roof right', 'u': 'chimney',
+    'd': 'door top', 'D': 'door',
+    '_': 'plank', 'T': 'plank post', '|': 'post', '~': 'tower rail', '=': 'tower brace', 'R': 'plank rope', 'i': 'rope',
+    'f': 'campfire', 'O': 'barrel', 'n': 'fence', 'C': 'pine top', 'Y': 'pine',
+    'K': 'KEEP OUT sign 1', 'E': 'KEEP OUT sign 2', 'P': 'KEEP OUT sign 3', 'U': 'KEEP OUT sign 4', 't': 'KEEP OUT sign 5'
+});
+Object.keys(EARTH.symbols).forEach(function (k) { symbols[k] = EARTH.symbols[k]; });
 
 SG.tileSets.push({
     name: 'Hideout',
     colours: {
         border: 0,          // black
-        background: 2,      // red: the sky at sundown
-        mc1: 9,             // b  brown: wood, earth
-        mc2: 0              // k  black: outlines
+        background: 2,      // red: the last light
+        sky: 0, skyRow: 11, // black: the night above character row 11 (the lower half of 'dusk 2')
+        mc1: 8,             // b  orange: wood, firelight
+        mc2: 0              // k  black: outlines, the hills
     },
     tiles: TILES,
     blocks: P.BLOCKS,
-    symbols: SG.symbolsFor({
-        '.': 'sky', '=': 'grass', '<': 'grass left', '>': 'grass right',
-        '#': 'earth', '[': 'earth left', ']': 'earth right',
-        'w': 'logs', 'W': 'window', '-': 'roof', '/': 'roof left', ';': 'roof right',
-        'd': 'door top', 'D': 'door',
-        '_': 'tower', '~': 'tower rail', '|': 'tower legs',
-        'f': 'campfire', 'O': 'barrel', 'n': 'fence', 'C': 'cactus',
-        'o': 'sun left', 'p': 'sun right', '(': 'cloud left', ':': 'cloud', ')': 'cloud right',
-        'K': 'KEEP OUT sign 1', 'E': 'KEEP OUT sign 2', 'P': 'KEEP OUT sign 3', 'U': 'KEEP OUT sign 4', 'T': 'KEEP OUT sign 5'
-    })
+    symbols: symbols
 });
 })();

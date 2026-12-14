@@ -152,7 +152,73 @@ SG.parts = (function () {
         ];
     }
 
-    return { outline: outline, picture: picture, timber: timber, C: C, rep: rep,flip: flip, EMPTY: EMPTY, CACTUS: CACTUS, basics: basics,
+    // A pattern of rough stones that repeats every w x h pixels: b stone, Y its shaded side, k the cracks.
+    // points: the middle of each stone [x, y]. (Pixels are twice as wide as high, so x counts double.)
+    function stones(w, h, points) {
+        return function (x, y) {
+            x = (x % w + w) % w; y = (y % h + h) % h;
+            var a = 1e9, b = 1e9, at = null;
+            points.forEach(function (p) {
+                for (var i = -1; i < 2; i++) for (var j = -1; j < 2; j++) {
+                    var dx = (p[0] + i * w - x) * 2, dy = p[1] + j * h - y, d = Math.sqrt(dx * dx + dy * dy);
+                    if (d < a) { b = a; a = d; at = [dx, dy]; } else if (d < b) b = d;
+                }
+            });
+            if (b - a < 1.7) return 'k';
+            if (at[0] + at[1] < -2.5 || b - a < 3.4 && at[0] + at[1] < 1) return 'Y';      // away from the light
+            return (x * 7 + y * 5) % 19 === 0 ? 'Y' : 'b';
+        };
+    }
+    // Ground cut out of a pattern 4 tiles wide and 2 high: o.pixel(x, y); o.colour; o.noRoof: it never hangs over anything; o.crust(x, y) the
+    // open top (8 rows, null: the pattern) in o.crustColour. Gives the tiles, and place(text, take): the
+    // map's text with each '#' made the right tile's symbol, take(symbol, tile) told of each.
+    var CUT = [0, 0, 1, 1, 0, 0, 0, 1, 2, 1, 1, 0, 0, 1, 1, 0], HANG = [2, 1, 1, 0, 0, 2, 4, 3, 1, 0, 1, 2, 2, 3, 5, 3];
+    function terrain(o) {
+        function tile(cx, cy, kind, s) {
+            var rows = [];
+            for (var y = 0; y < 16; y++) {
+                var r = '', cut = CUT[y];
+                for (var x = 0; x < 8; x++) {
+                    var c = o.pixel(cx * 8 + x, cy * 16 + y), from = 15 - y - HANG[(cx * 8 + x) & 15];
+                    if (kind === 'top' && y < 8) {
+                        c = o.crust(cx * 8 + x, y) || (c === 'Y' ? 'b' : c);
+                        if (y < 2) cut = 2 - y;
+                    }
+                    if (kind === 'bottom') { if (from < 0) c = '.'; else if (from < 2) c = 'k'; else if (from < 4 && c === 'b') c = 'Y'; }
+                    if (s === 'l') c = x < cut ? '.' : x === cut ? 'k' : c;
+                    if (s === 'r') c = x > 7 - cut ? '.' : x === 7 - cut ? 'k' : c;
+                    r += c === '.' ? 'k' : c;                   // (what is open beside it: dark, whatever is behind)
+                }
+                rows.push(r);
+            }
+            return rows;
+        }
+        var tiles = [], symbols = {}, names = {}, code = 0x200;
+        function add(name, rows, colour) {
+            tiles.push({ name: name, colour: colour, attr: 'solid', rows: rows });
+            names[name] = String.fromCharCode(code++); symbols[names[name]] = name;
+        }
+        ['', 'l', 'r'].forEach(function (s) {
+            (s === '' ? [0, 1, 2, 3] : s === 'l' ? [0] : [3]).forEach(function (x) {
+                add('top' + s + x, tile(x, 0, 'top', s), [o.crustColour, o.crustColour, o.colour, o.colour]);
+                if (!o.noRoof) add('bottom' + s + x, tile(x, 0, 'bottom', s), o.colour);
+                for (var y = 0; y < 2; y++) add('ground' + s + x + y, tile(x, y, '', s), o.colour);
+            });
+        });
+        return { tiles: tiles, symbols: symbols, place: function (text) {
+            var g = text.split('\n');
+            function at(x, y) { return y < 0 || y >= g.length || x < 0 || x >= g[y].length || (o.solid || '#').indexOf(g[y][x]) >= 0; }
+            return g.map(function (row, y) {
+                return row.split('').map(function (c, x) {
+                    if (c !== '#') return c;
+                    var s = !at(x - 1, y) ? 'l0' : !at(x + 1, y) ? 'r3' : '' + (x & 3);
+                    return names[!at(x, y - 1) ? 'top' + s : !at(x, y + 1) ? 'bottom' + s : 'ground' + s + (y & 1)];
+                }).join('');
+            }).join('\n');
+        } };
+    }
+
+    return { stones: stones, terrain: terrain, outline: outline, picture: picture, timber: timber, C: C, rep: rep,flip: flip, EMPTY: EMPTY, CACTUS: CACTUS, basics: basics,
              BASIC_SYMBOLS: BASIC_SYMBOLS, BLOCKS: BLOCKS, board: board, pairs: pairs };
 })();
 
