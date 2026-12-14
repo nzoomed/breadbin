@@ -28,6 +28,7 @@
 .import __BSS_RUN__, __BSS_SIZE__
 .import __HICODE_LOAD__, __HICODE_RUN__, __HICODE_SIZE__, __HIRAM_START__
 .import __HUDCODE_LOAD__, __HUDCODE_RUN__, __HUDCODE_SIZE__, __HLCODE_LOAD__, __HLCODE_RUN__, __HLCODE_SIZE__
+.import __EXCODE_LOAD__, __EXCODE_RUN__, __EXCODE_SIZE__
 .import __LOWCODE_LOAD__, __LOWCODE_RUN__, __LOWCODE_SIZE__
 
 ; ---------------------------------------------------------------------------
@@ -276,8 +277,21 @@ boot:   sei
         ldx #>__HICODE_SIZE__
         lda #<__HICODE_SIZE__
         jsr boot_copy
-        BOOT_COPY HUDCODE
+        ; the status bar's only as far as $CA00 (BSS, not in use yet): its place, $9450, may
+        ; still hold the end of a title picture
+        lda #<__HUDCODE_LOAD__
+        ldx #>__HUDCODE_LOAD__
+        sta src
+        stx src + 1
+        lda #<__BSS_RUN__
+        ldx #>__BSS_RUN__
+        sta dst
+        stx dst + 1
+        ldx #>__HUDCODE_SIZE__
+        lda #<__HUDCODE_SIZE__
+        jsr boot_copy
         BOOT_COPY HLCODE
+        BOOT_COPY EXCODE
         BOOT_COPY LOWCODE
         ; how far the block goes (or a little further): to the end of its title
         ; picture, else of its tune, else of its map
@@ -302,8 +316,15 @@ boot:   sei
         sty dst + 1
         lda #0
         jsr boot_copy
+        ldx #<__HUDCODE_SIZE__ - 1      ; and the status bar's code on to its place
+:       lda __BSS_RUN__,x
+        sta __HUDCODE_RUN__,x
+        dex
+        cpx #$ff
+        bne :-
         jmp game_start          ; game.inc
-        .assert PIC_END + level_file - level_data <= $9450, lderror, "a title picture may reach HUDCODE"
+        .assert PIC_END + level_file - level_data <= $A000, lderror, "a title picture may reach too high before the block is moved"
+        .assert __HUDCODE_SIZE__ < 256, lderror, "HUDCODE is copied on in one go"
 
 ; X: a header offset in the block; Y: pages that may follow there. Returns
 ; X = the pages from the block's start to there (Z clear), or Z set if the

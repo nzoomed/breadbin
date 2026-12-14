@@ -134,6 +134,10 @@ try {
     Take $vm $GIVE_HEART
     Check "up to 3 ($(Get-B $vm 'hearts'))" ((Get-B $vm 'hearts') -eq 3)
 
+    Set-B $vm 'hearts' 0 1
+    Steps $vm 4
+    Check "with every heart it stayed there, and is taken with one missing ($(Get-B $vm 'hearts'))" ((Get-B $vm 'hearts') -eq 2)
+
     # --- the last heart: a life
     Set-B $vm 'hearts' 0 1
     Set-B $vm 'ammo' 0 0x02

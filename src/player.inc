@@ -310,7 +310,8 @@ respawn:
 .else
         jmp game_over           ; the last life: the player stays where it was lost
 .endif
-:       jsr player_init
+:       jsr taken_back          ; what comes back (stream.inc)
+        jsr player_init
         lda #1
         sta hud_dirty
         sta cam_reset
@@ -645,6 +646,8 @@ coin_at:
 :       rts
 
 collect_coin:
+        jsr no_need             ; a heart or ammunition the player has no use for stays
+        bcs no_use
         lda cidx                ; coins are 2x2 tiles on even cells
         and #$fe
         sta sc_col
@@ -653,6 +656,7 @@ collect_coin:
         lda ridx
         and #$fe
         sta sc_row
+        lda cattr
         jsr stream_take         ; remembered when its column is filled again
         lda lv_coin_char
         sta sc_char
@@ -675,6 +679,7 @@ collect_coin:
         lda bk_on
         beq add_coin            ; (a level without blocks: only a coin)
         jmp take_item
+no_use: rts
 ; one more coin, its sound and score (also a block's coin: blocks.inc)
 add_coin:
         sed

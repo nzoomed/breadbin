@@ -115,9 +115,10 @@ var TILES = [
     { name: 'roof left', colour: RED, attr: SHELF, rows: EAVE },
     { name: 'roof right', colour: RED, attr: SHELF, rows: flip(EAVE) },
     { name: 'chimney', colour: RED, rows: CHIMNEY },
-    // the cabin the banker is held in: reaching its door frees him and ends the game
-    { name: 'door top', colour: YELLOW, attr: 'locked', rows: DOOR_TOP },
-    { name: 'door', colour: YELLOW, attr: 'locked', rows: DOOR },
+    // the cabin the banker is held in: reaching its door with the key (it is in the other cabin) frees him and ends the game
+    { name: 'cabin key', colour: YELLOW, attr: 'key', rows: P.KEY },
+    { name: 'door top', colour: YELLOW, attr: 'locked+key', rows: DOOR_TOP },
+    { name: 'door', colour: YELLOW, attr: 'locked+key', rows: DOOR },
     // a cabin that can be entered (a door: up goes through): its open door, the light behind it
     { name: 'open door top', colour: YELLOW, rows: ['bbbbbbbb', 'bbbbbbbb', 'kkkkkkkk'].concat(rep('bkYYYYkb', 13)) },
     { name: 'open door', colour: YELLOW, rows: rep('bkYYYYkb', 16) },
@@ -165,7 +166,7 @@ SG.hideout = {
 
 var symbols = SG.symbolsFor({
     '.': 'sky', '{': 'logs left', 'w': 'logs', '}': 'logs right', 'W': 'window', '-': 'roof', '/': 'roof left', ';': 'roof right', 'u': 'chimney',
-    'd': 'door top', 'D': 'door', 'e': 'open door top', 'j': 'open door',
+    'd': 'door top', 'D': 'door', 'k': 'cabin key', 'e': 'open door top', 'j': 'open door',
     '_': 'plank', 'T': 'plank post', '|': 'post', '~': 'tower rail', '=': 'tower brace', 'R': 'plank rope', 'i': 'rope',
     'f': 'campfire', 'O': 'barrel', 'n': 'fence', 'C': 'pine top', 'Y': 'pine',
     'K': 'KEEP OUT sign 1', 'E': 'KEEP OUT sign 2', 'P': 'KEEP OUT sign 3', 'U': 'KEEP OUT sign 4', 't': 'KEEP OUT sign 5'

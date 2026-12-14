@@ -45,6 +45,10 @@ act_lo:     .res 2              ; enemies are updated from this x ...
 act_hi:     .res 2              ; ... to this one (stream_active)
 lv_ids:     .res 2              ; the map's column numbers (one per tile column)
 taken_n:    .res 1              ; coins in the TAKEN_* list
+.pushseg
+.segment "BSS3"                  ; (0 at the start of a level)
+tk_keep:    .res 1              ; how many of them were there at the last checkpoint
+.popseg
 .popseg
 
 ; At the start of a level, after level_init (the map is at MAPDATA)
@@ -543,6 +547,7 @@ stream_unpack:
         cmp tmp
         bne @cn
         lda TAKEN_HI,x
+        and #TK_COL
         cmp sm_c + 1
         bne @cn
         lda TAKEN_ROW,x
@@ -561,16 +566,50 @@ stream_unpack:
         bne @ck
 @done:  rts
 
-; Remember a taken coin: column sc_colh:sc_col, row sc_row (its top-left cell)
+; Remember a taken coin: column sc_colh:sc_col, row sc_row (its top-left cell),
+; A: its character's behaviour (hearts and ammunition come back with a life: taken_back)
+TK_BACK     = $80               ; TAKEN_HI: it comes back
+TK_COL      = $7f
+.pushseg
+.segment "EXCODE"
 stream_take:
-        ldx taken_n
+        ldy #0
+        and #$c0
+        cmp #GIVE_HEART & GIVE_AMMO
+        bne :+
+        ldy #TK_BACK
+:       ldx taken_n
         cpx #TAKEN_MAX
         bcs :+                  ; the list is full: it may come back
         lda sc_col
         sta TAKEN_LO,x
-        lda sc_colh
+        tya
+        ora sc_colh
         sta TAKEN_HI,x
         lda sc_row
         sta TAKEN_ROW,x
         inc taken_n
 :       rts
+
+; A life was lost (respawn): the hearts and the ammunition taken since the last
+; checkpoint are there again, also in their boxes (the map strips are filled
+; again as the camera goes back: camera_reset)
+taken_back:
+        ldx tk_keep
+        ldy tk_keep
+@each:  cpx taken_n
+        beq @done
+        lda TAKEN_HI,x
+        bmi @next
+        sta TAKEN_HI,y
+        lda TAKEN_LO,x
+        sta TAKEN_LO,y
+        lda TAKEN_ROW,x
+        sta TAKEN_ROW,y
+        iny
+@next:  inx
+        bne @each               ; (always)
+@done:  sty taken_n
+        rts
+.popseg
+.assert GIVE_HEART = $80 .and GIVE_AMMO = $a0, error, "stream_take: hearts and ammunition are $80-$BF"

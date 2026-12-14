@@ -328,7 +328,9 @@ a block is still used, and its item still there or gone, when its column is fill
 
 A hit by an enemy takes a heart: the hurt sound plays, the player bounces up and blinks for 2
 seconds, when nothing can hurt it. The last heart takes a life, and each life starts with every heart
-and the shots to start with. Falling off the map still costs a life at once. With shots counted, each
+and the shots to start with, or as many as the player had at the last checkpoint if that is more. Hearts
+and ammunition taken since then are there again. A heart stays where it is while none is missing, and
+ammunition while the player carries the most shots (so always in a level where they give nothing). Falling off the map still costs a life at once. With shots counted, each
 shot takes one, and with none left fire does nothing. The status bar shows the hearts (full, then
 empty), a little man and the lives, a bullet and the shots (when counted), then the coins and the
 score. The numbers are BCD, as the status bar shows them.
@@ -355,5 +357,5 @@ kept: when the title comes back after a game, it is level 1 running, as without 
 viewer calls no engine code and uses only the game variables at `$7E00` (the tune's init and play
 addresses at `$7E0A`, and `$7E0E`, which it sets to 1 when a song is playing), so a block keeps
 working with a newer engine. Without `"PV"` after the picture the engine shows nothing. A game file with a picture
-must end below `$8600` once it is in place after the engine (the
+must end below `$8C00` once it is in place after the engine (the
 editor checks this).

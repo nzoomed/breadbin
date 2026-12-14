@@ -23,6 +23,10 @@ hl_amax:    .res 1              ; HL_AMMO_MAX (0: unlimited)
 hl_apick:   .res 1              ; HL_AMMO_PICK
 hearts:     .res 1              ; hearts left (0 without the section)
 ammo:       .res 1              ; shots left (BCD)
+.pushseg
+.segment "BSS3"                  ; (0 at the start of a level)
+cp_ammo:    .res 1              ;   at the last checkpoint (enemies_keep)
+.popseg
 .popseg
 
 .pushseg
@@ -32,8 +36,11 @@ ammo:       .res 1              ; shots left (BCD)
 hearts_fill:
         lda hl_hearts
         sta hearts
-        lda hl_ammo
-        sta ammo
+        lda hl_ammo             ; (or as many as at the last checkpoint)
+        cmp cp_ammo
+        bcs :+
+        lda cp_ammo
+:       sta ammo
         rts
 
 ; An enemy hit the player (enemies.inc): a heart, or with the last one a life
@@ -97,6 +104,27 @@ ammo_take:
 @no:    sec
         rts
 
+.popseg
+
+.pushseg
+.segment "EXCODE"
+; The player touches a coin or pickup, cattr its behaviour (collect_coin): carry
+; set if it is a heart and none is missing, or ammunition and there is the most already
+no_need:
+        lda cattr
+        and #ATTR_GIVES
+        cmp #GIVE_HEART
+        beq @heart
+        cmp #GIVE_AMMO
+        bne @no
+        lda ammo
+        cmp hl_amax
+        rts
+@heart: lda hearts
+        cmp hl_hearts
+        rts
+@no:    clc
+        rts
 .popseg
 
 .pushseg

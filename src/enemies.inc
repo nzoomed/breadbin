@@ -163,7 +163,13 @@ enemies_load:
 .segment "CODE"
 
 ; The player touched a checkpoint: whoever is beaten now stays so, also after a life
+.pushseg
+.segment "EXCODE"
 enemies_keep:
+        lda taken_n             ; (and what was taken by now: taken_back, and
+        sta tk_keep             ; the shots: hearts_fill)
+        lda ammo
+        sta cp_ammo
         ldx #MAXE - 1
 @lie:   lda e_state,x           ; (one still lying there squashed: gone at once)
         cmp #2
@@ -181,6 +187,7 @@ enemies_keep:
 :       dex
         bne @obj
 @done:  rts
+.popseg
 
 ; Place the level's enemies again (at the start, and after losing a life):
 ; every slot free, every enemy waiting (but those gone for good, enemies_keep); the next enemies_update places those

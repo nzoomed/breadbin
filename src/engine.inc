@@ -52,7 +52,8 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $C080-$C0FF  HLCODE: hearts and ammunition (hearts.inc)
 ; $C100-$C3FF  coins taken in this level (TAKEN_*, stream.inc)
 ; $C400-$C6FF  stream.inc: a column being filled, the code that copies it
-; $C700-$C9FF  BSS2: the streamer's variables, the level's enemy list (enemies.inc)
+; $C700-$C83F  BSS2: the streamer's variables, the level's enemy list (enemies.inc)
+; $C840-$C9FF  EXCODE: what a life lost brings back (stream.inc), the player's outline (c64.cfg, main.s boot)
 ; $CA00-$CEFF  BSS: level tables (character behaviour, physics, enemy types),
 ;              multiplexer lists + enemy tables
 ; $CF00-$CF3F  edge buffers ($CF40-$CFDF: debug histogram)

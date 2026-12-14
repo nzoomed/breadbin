@@ -627,7 +627,7 @@ var LevelIO = (function () {
         f.end = levelAt(enginePrg) + levelBytes.length;
         if (levelBytes[LF.VER] >= 6 && u16(levelBytes, LF.OFS_PICTURE) && f.end > LF.PIC_END)
             f.errors.push('is ' + levelBytes.length + ' bytes with its tune and title picture: ' + (f.end - LF.PIC_END) +
-                ' too many (the game must end below $8600). Use a smaller tune or a narrower map, or leave out the title picture.');
+                ' too many (the game must end below $8C00). Use a smaller tune or a narrower map, or leave out the title picture.');
         return f;
     }
     function buildGame(enginePrg, levelBytes) {

@@ -152,6 +152,7 @@ block_bump:
         lda sc_row              ; remembered
         ora bk_k
         sta sc_row
+        lda bk_a
         jsr stream_take
         lda sc_row
         and #TK_ROW
@@ -223,6 +224,7 @@ take_item:
         cmp sc_col
         bne @next
         lda TAKEN_HI,x
+        and #TK_COL
         cmp sc_colh
         bne @next
         lda TAKEN_ROW,x         ; now only a used block

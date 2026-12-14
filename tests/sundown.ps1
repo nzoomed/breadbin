@@ -105,8 +105,8 @@ $vm = Start-Game (New-GameAt 1 35 11 'saloon')
 try {
     Check 'the game starts' ((Get-Mem $vm $lbl['gstate'] 1)[0] -eq 0)
     $h = Get-Mem $vm $lbl['hl_on'] 7
-    Check ("hearts and shots: 3 hearts, 20 shots, at most 50, 15 from a box ($(($h | % { '{0:x2}' -f $_ }) -join ' '))") (
-        $h[0] -eq 1 -and $h[1] -eq 3 -and $h[2] -eq 0x20 -and $h[3] -eq 0x50 -and $h[4] -eq 0x15 -and $h[5] -eq 3 -and $h[6] -eq 0x20)
+    Check ("hearts and shots: 3 hearts, 20 shots, at most 99, 15 from a box ($(($h | % { '{0:x2}' -f $_ }) -join ' '))") (
+        $h[0] -eq 1 -and $h[1] -eq 3 -and $h[2] -eq 0x20 -and $h[3] -eq 0x99 -and $h[4] -eq 0x15 -and $h[5] -eq 3 -and $h[6] -eq 0x20)
     $gf = (Get-Mem $vm $lbl['et_flags'] 4) -join ' '
     Check "gunmen shoot back (flags $gf), every 60 steps ($((Get-Mem $vm $lbl['sh_every'] 1)[0]))" (
         ((Get-Mem $vm $lbl['et_flags'] 1)[0] -band 8) -and (Get-Mem $vm $lbl['sh_every'] 1)[0] -eq 60)
@@ -190,7 +190,7 @@ foreach ($g in @(@(1, 163, 11, 'the jail door', 2, 7), @(2, 199, 10, 'the stagec
         $n = (Get-Mem $vm $lbl['ob_n'] 1)[0]
         Check "level $($g[0]): $($g[3]) stays locked while the gang is there" $held
         Save-Shot $vm "$out\shot-$($g[0])-locked.png"
-        if ($g[0] -in 1, 3) {                                      # the jail and the mine's gate also need the key
+        if ($g[0] -in 1, 3, 4) {                                      # these also need the key
             Check "level $($g[0]): without the key the status bar asks for it, whoever is there" ((Get-Mem $vm $lbl['gl_msg'] 1)[0] -gt 0 -and (Get-Mem $vm $lbl['gl_n'] 1)[0] -eq 0)
             Set-Mem $vm $lbl['key_on'] ([byte[]](1))
             Start-Sleep -Milliseconds 2500
@@ -303,11 +303,40 @@ try {
     $r = Jump $vm 8 30
     Check "the cabin: a jump from the floor lands in the loft (row $r)" ($r -eq 7)
     Save-Shot $vm "$out\shot-4-loft.png"
+    for ($i = 0; $i -lt 12 -and -not (Get-Mem $vm $lbl['key_on'] 1 -Hold)[0]; $i++) { Hold $vm 8 8 }
+    Check 'walking right in the loft gets the key' ((Get-Mem $vm $lbl['key_on'] 1 -Hold)[0] -eq 1)
+    foreach ($d in @(8, 'right'), @(4, 'left')) {
+        Put-At $vm ($(if ($d[0] -eq 8) { 194 } else { 175 }) * 16) 10
+        Hold $vm 0 5
+        Hold $vm $d[0] 80
+        Check "at the cabin's $($d[1]) end the floor goes on (x $(Get-Word $vm 'px'), row $(Get-Row $vm))" ((Get-Row $vm) -eq 10 -and (Get-Mem $vm $lbl['lives'] 1 -Hold)[0] -eq 3)
+    }
     Put-At $vm (176 * 16) 10
     Hold $vm 0 5
     Hold $vm 1 2
     Hold $vm 0 6
     Check "and up at the door goes back out (x $(Get-Word $vm 'px'))" ((Get-Word $vm 'px') -eq 97 * 16 + 2)
+} finally { Stop-ViceMon $vm }
+
+# cartridges taken after a checkpoint are there again after a life lost (level 3: the lamp post at
+# column 97, the cartridges at 99), and stay where they are while the sheriff has 99 shots
+$vm = Start-Game (New-GameAt 3 95 10 'again' -NoEnemies)
+try {
+    function Get-Ammo { '{0:x2}' -f (Get-Mem $vm $lbl['ammo'] 1 -Hold)[0] }
+    Hold $vm 0 10
+    Put $vm $lbl['ammo'] ([byte[]](0x25))
+    Hold $vm 8 70
+    Check "past the lamp post, the cartridges are taken (25 -> $(Get-Ammo) shots)" ((Get-Ammo) -eq '40')
+    Put $vm $lbl['ammo'] ([byte[]](0x03))
+    Put $vm $lbl['py'] ([byte[]](0x80, 0x03))                       # (fallen out of the map)
+    Hold $vm 0 30
+    Check "a life lost: the shots there were at the lamp post ($(Get-Ammo))" ((Get-Ammo) -eq '25' -and (Get-Word $vm 'px') -eq 97 * 16)
+    Put $vm $lbl['ammo'] ([byte[]](0x99))
+    Hold $vm 8 50
+    Check "with 99 shots they stay there ($(Get-Ammo))" ((Get-Ammo) -eq '99' -and (Get-Word $vm 'px') -gt 100 * 16)
+    Put $vm $lbl['ammo'] ([byte[]](0x10))
+    Hold $vm 4 50
+    Check "and with 10 they are taken again ($(Get-Ammo))" ((Get-Ammo) -eq '25')
 } finally { Stop-ViceMon $vm }
 
 # a checkpoint: Main Street's first lamp post (column 48); walking past it makes

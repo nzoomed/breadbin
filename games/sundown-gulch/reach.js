@@ -112,6 +112,13 @@ SG.unreachable = function (v) {
         });
     });
     if (goals && !goal) out.push('the goal');
+    // the ends of a room: a floor there, so that nobody walks off it into a hole that can't be seen
+    [0].concat(v.rooms || []).forEach(function (x, i, all) {
+        [x, (i + 1 < all.length ? all[i + 1] : W) - 1].forEach(function (c) {
+            for (var y = 0, floor = false; y < H * 2; y++) if (at(c * 2, y) & LAND && at(c * 2 + 1, y) & LAND) floor = true;
+            if (!floor) out.push('firm ground at column ' + c + ', at the end of a room');
+        });
+    });
     v.objects.forEach(function (o) {
         var e = v.enemyTypes[o.type];
         if (!e.gravity || e.stomp) return;

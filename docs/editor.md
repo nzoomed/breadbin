@@ -204,7 +204,8 @@ per enemy type, and the squashed enemy shared by all types.
 * **Hearts and ammunition:** **Hearts** (1-3) a life: a hit by an enemy takes one and the player blinks
   for 2 seconds, safe; the last one costs a life. **Shots at most** (0-99; 0: unlimited, not counted),
   **Shots to start with** each life, and what an ammunition pickup gives. The status bar then shows the
-  hearts, the lives, the shots and the coins. Heart and ammunition pickups and blocks are cell behaviours
+  hearts, the lives, the shots and the coins. The player leaves hearts and ammunition they have no room
+  for; after losing a life, those taken since the last checkpoint are there again. Heart and ammunition pickups and blocks are cell behaviours
   (Tiles); Problems point out ones that give nothing (hearts off, or shots unlimited).
 * **Sound effects:** one for each moment of the game: jump, coin, stomp, losing a life, level complete,
   game over, shooting. Pick one of three ready-made sounds for each (or none), press the play button to hear it,
@@ -339,7 +340,7 @@ shooting keep fire for jumping.
 
 1. Room: the code that only sets a level up (2.3 KB) runs under the KERNAL ROM (`$F6BB`-`$FFF9`),
    copied there when the game starts; every level has 2.3 KB more room. The title picture is shown in
-   VIC bank 2 now, and a game with one must end below `$8600` - **done**
+   VIC bank 2 now, and a game with one must end below `$8C00` - **done**
 2. Shots in the engine (`src/shots.inc`): firing, flying, stopping at walls and at the screen's edge,
    hitting enemies (white for a moment; squashed after the set number of hits; a type that can't be
    shot stops the shot), up to 20 sprites a frame (the player, 16 enemies, 3 shots); on in a test

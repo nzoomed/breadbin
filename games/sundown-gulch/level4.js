@@ -2,7 +2,7 @@
 // The gang's camp in the hills, as night falls. They hold the town's banker in
 // the last cabin: get past the watchtowers and the whole gang, and free him.
 //
-// The second cabin's door is open: up goes in, to what the gang has stored there, and back
+// The second cabin's door is open: up goes in, to what the gang has stored there and the key to the banker's cabin, and back
 // (a room after the end of the camp).
 //
 // The map is made of segments of 14 rows, side by side. Draw where ground is (#):
@@ -169,11 +169,11 @@ annnn.s...$.Y.nnn.
 {wwwwwwwwwwwwwwwwwwwwww}
 {wwwwwwwwwwwwwwwwwwwwww}
 {wwwwwwwwwwwwwwwwwwwwww}
-{wwwwwwwwwww..m..g.h...}
+{wwwwwwwwwww..m..g.k.h.}
 {wwwWwwWwwwwT__T___T...}
 {..e........|..|...|...}
 {..j..f..OO.|.x|.g.|.a.}
-{______________________}
+________________________
 {......................}
 {......................}
 `
