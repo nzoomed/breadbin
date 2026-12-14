@@ -49,6 +49,10 @@ g_pic           = GV_PIC        ; the title picture started the song (m_on): it 
 ; From BASIC (SYS): note the drive, which level this is, and how to start.
 game_start:
         sei
+.ifndef AUTOPILOT
+        jsr show_picture        ; first: the variables' place may hold part of it
+        pha                     ; (1: the title picture is on the screen)
+.endif
         lda $ba                 ; the drive the game was loaded from (8 if unknown)
         cmp #8
         bcs :+
@@ -74,12 +78,11 @@ game_start:
         ldx #0
         stx g_pic
 .ifndef AUTOPILOT
-        cmp #GS_TITLE           ; the title picture, if the game has one
-        bne :+
-        lda level_data + LF_OFS_PICTURE
-        ora level_data + LF_OFS_PICTURE + 1
+        pla
         beq :+
-        jsr show_picture
+        jsr music_load          ; the tune into place, and the title song until fire
+        lda level_data + LF_TITLE_SONG
+        jsr PIC_VIEWER + 5
 :
 .endif
         jmp setup
@@ -200,9 +203,15 @@ show_title:
 ; picture did, which the viewer has copied away by then; the map stays, as the
 ; picture is shown where it goes) and the title song starts, and the viewer
 ; waits for fire with the song playing. The editor makes sure the game file
-; ends below GAME_VARS, which game_start writes first.
+; ends below PIC_END. Returns A = 1 if it shows one (Z clear), else 0.
 ; The picture is not kept: later the title is level 1 running, as without one.
 show_picture:
+        lda level_data + LF_FLAGS
+        and #LFF_PLAY           ; (playing at once: none)
+        bne @no
+        lda level_data + LF_OFS_PICTURE
+        ora level_data + LF_OFS_PICTURE + 1
+        beq @no
         LV_PTR LF_OFS_PICTURE, lv_src
         lda lv_src              ; the viewer, after the picture
         clc
@@ -236,10 +245,10 @@ show_picture:
         ldx lv_src
         ldy lv_src + 1
         jsr PIC_VIEWER + 2      ; show it
-        jsr music_load
-        lda level_data + LF_TITLE_SONG
-        jmp PIC_VIEWER + 5      ; start the song, wait for fire
-@no:    rts
+        lda #1
+        rts
+@no:    lda #0
+        rts
 
 ; Fire on the title: a new game on the level shown.
 game_begin:

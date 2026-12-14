@@ -101,7 +101,7 @@ try {
 
 # Level 1, Main Street (level1.js): the saloon covers columns 32-41, its
 # awning in row 7 and its roof's edge in row 4; the jail's door is column 163
-$vm = Start-Game (New-GameAt 1 35 9 'saloon')
+$vm = Start-Game (New-GameAt 1 35 11 'saloon')
 try {
     Check 'the game starts' ((Get-Mem $vm $lbl['gstate'] 1)[0] -eq 0)
     $h = Get-Mem $vm $lbl['hl_on'] 7
@@ -113,16 +113,16 @@ try {
     Check "the star gives rapid fire (blocks flags $((Get-Mem $vm $lbl['bk_flags'] 1)[0]))" ((Get-Mem $vm $lbl['bk_flags'] 1)[0] -eq 2)
     Hold $vm 0 20
     $r = Jump $vm
-    Check "Main Street: a jump from the street lands on the saloon's awning (row $r)" ($r -eq 6)
+    Check "Main Street: a jump from the street lands on the saloon's awning (row $r)" ($r -eq 8)
     Save-Shot $vm "$out\shot-1-awning.png"
     $r = Jump $vm
-    Check "Main Street: a jump from the awning lands on its roof (row $r)" ($r -eq 3)
+    Check "Main Street: a jump from the awning lands on its roof (row $r)" ($r -eq 5)
 } finally { Stop-ViceMon $vm }
 
 # GAME OVER on level 1: it is still in memory, so it starts again without loading.
 # Its packed map reached past $4000 in the file, where the screens are by then, so
 # it must not be copied from there a second time (0.2.1 did: the level came back empty)
-$vm = Start-Game (New-GameAt 1 2 9 'again')
+$vm = Start-Game (New-GameAt 1 2 11 'again')
 try {
     $b = [IO.File]::ReadAllBytes((Join-Path $out 'level-1.prg'))
     $at = $b[$lvAt + 26] + 256 * $b[$lvAt + 27]; $n = $b[$lvAt + 68] + 256 * $b[$lvAt + 69] - $at
@@ -182,7 +182,7 @@ try {
 # locked until the ambush is beaten (levels 1-3: LEVEL COMPLETE, gstate 2; the
 # last: THE END, gstate 4). On the goal with the gang there, the level goes on;
 # with every enemy beaten (as if shot), it ends.
-foreach ($g in @(@(1, 163, 9, 'the jail door', 2, 7), @(2, 199, 10, 'the stagecoach', 2, 7), @(3, 149, 10, "the mine's gate", 2, 8), @(4, 168, 10, "the gang's cabin door", 4, 7))) {
+foreach ($g in @(@(1, 163, 11, 'the jail door', 2, 7), @(2, 199, 10, 'the stagecoach', 2, 7), @(3, 149, 10, "the mine's gate", 2, 8), @(4, 168, 10, "the gang's cabin door", 4, 7))) {
     $vm = Start-Game (New-GameAt $g[0] $g[1] $g[2] "goal$($g[0])")
     try {
         $what = if ($g[4] -eq 4) { 'THE END' } else { 'LEVEL COMPLETE' }
@@ -202,7 +202,7 @@ foreach ($g in @(@(1, 163, 9, 'the jail door', 2, 7), @(2, 199, 10, 'the stageco
 
 # a checkpoint: Main Street's first lamp post (column 48); walking past it makes
 # it where the sheriff starts again, and a life lost starts him there
-$vm = Start-Game (New-GameAt 1 44 9 'lamp' -NoEnemies)
+$vm = Start-Game (New-GameAt 1 44 11 'lamp' -NoEnemies)
 try {
     Hold $vm 0 20
     Hold $vm 8 60
@@ -218,7 +218,7 @@ try {
 } finally { Stop-ViceMon $vm }
 
 # boxes of cartridges on the ground: walked into, 15 more shots
-foreach ($a in @(@(1, 4, 9), @(1, 135, 9), @(2, 105, 10), @(2, 170, 10), @(3, 96, 10), @(3, 118, 10), @(4, 42, 10), @(4, 99, 10), @(4, 137, 10))) {
+foreach ($a in @(@(1, 4, 11), @(1, 135, 11), @(2, 105, 10), @(2, 170, 10), @(3, 96, 10), @(3, 118, 10), @(4, 42, 10), @(4, 99, 10), @(4, 137, 10))) {
     $vm = Start-Game (New-GameAt $a[0] $a[1] $a[2] 'ammo' -NoEnemies)
     try {
         Hold $vm 0 20
@@ -251,7 +251,7 @@ try {
 } finally { Stop-ViceMon $vm }
 
 # a look at a few places in each level
-foreach ($s in @(@(1, 2, 9, 'start'), @(1, 146, 9, 'ambush'), @(2, 2, 10, 'canyon'), @(2, 23, 7, 'bridge'), @(2, 72, 10, 'pillars'), @(2, 98, 10, 'wagon'), @(2, 157, 10, 'lookout'),
+foreach ($s in @(@(1, 2, 11, 'start'), @(1, 146, 11, 'ambush'), @(1, 28, 11, 'alley'), @(1, 60, 11, 'bank'), @(1, 90, 11, 'hotel'), @(1, 124, 11, 'tower'), @(1, 160, 11, 'jail'), @(2, 2, 10, 'canyon'), @(2, 23, 7, 'bridge'), @(2, 72, 10, 'pillars'), @(2, 98, 10, 'wagon'), @(2, 157, 10, 'lookout'),
                  @(3, 2, 10, 'mine'), @(3, 98, 10, 'hall'), @(4, 2, 10, 'trail'), @(4, 150, 10, 'hideout'))) {
     $vm = Start-Game (New-GameAt $s[0] $s[1] $s[2] $s[3])
     try {

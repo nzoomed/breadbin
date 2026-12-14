@@ -3,14 +3,14 @@
 ; block. When the game has loaded, the engine copies it to PIC_VIEWER and calls
 ; it before the first level is set up (show_picture in game.inc), so it may use
 ; memory the game fills only later. It calls no engine code and reads only the
-; game variables at GAME_VARS, so it keeps working when the engine changes, and
+; game variables at GAME_VARS (wait only), so it keeps working when the engine changes, and
 ; the engine itself carries none of this. Built by build.ps1 into
 ; editor/generated/picview.js.
 ;
 ;   PIC_VIEWER + 0  "PV" (the engine checks for it)
 ;   PIC_VIEWER + 2  show: X/Y = the picture. Copies it into VIC bank 2 (bitmap
 ;                   at PV_BITMAP, where the map goes later; screen at PV_SCREEN,
-;                   where the map strips go; colour RAM), background and border its background colour, and
+;                   in the map strips' memory; colour RAM), background and border its background colour, and
 ;                   shows it. Uses zero page $F0-$F3 (the tune's, not started yet).
 ;   PIC_VIEWER + 5  wait: A = the song to play (0: none). Starts it (if the
 ;                   game has a tune, GV_PLAY) and notes that in GV_PIC; then
@@ -21,7 +21,7 @@
 .include "engine.inc"
 
 PV_BITMAP       = $A000      ; (not $E000: the engine's HICODE is there)
-PV_SCREEN       = $8000
+PV_SCREEN       = $8C00      ; (above PIC_END, below the character ROM the VIC sees at $9000)
 PV_D018         = ((PV_SCREEN & $3FFF) / $0400) << 4 | ((PV_BITMAP & $3FFF) / $0400)
 
 SRC             = $f0

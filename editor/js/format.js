@@ -83,7 +83,7 @@ var LF = {
     LOAD_ADDR: 0x0801,
     END_LIMIT: 0x4000,
     LEVEL_ADDR_AT: 0x0810,          // the engine keeps where the level blocks go here (src/main.s, start)
-    GAME_VARS: 0x7e00,              // a game with a title picture must end below this (src/engine.inc)
+    PIC_END: 0x8600,                // a game with a title picture must end below this (src/level_format.inc)
     MAP_DATA_MAX: 0xc000 - 0xa980,  // the packed map, characters and sprites are copied to $A980-$BFFF at the start of a level
 
     // enemy type flags and behaviours

@@ -328,7 +328,7 @@ shooting keep fire for jumping.
 
 1. Room: the code that only sets a level up (2.3 KB) runs under the KERNAL ROM (`$F6BB`-`$FFF9`),
    copied there when the game starts; every level has 2.3 KB more room. The title picture is shown in
-   VIC bank 2 now, and a game with one must end below `$7E00` - **done**
+   VIC bank 2 now, and a game with one must end below `$8600` - **done**
 2. Shots in the engine (`src/shots.inc`): firing, flying, stopping at walls and at the screen's edge,
    hitting enemies (white for a moment; squashed after the set number of hits; a type that can't be
    shot stops the shot), up to 20 sprites a frame (the player, 16 enemies, 3 shots); on in a test

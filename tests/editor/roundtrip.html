@@ -760,12 +760,11 @@
         if (pl[LF.OFS_PICTURE] || pl[LF.OFS_PICTURE + 1] || pl.length !== b.length - LF.PICTURE_SIZE - vw.length) bad.push('Play takes the picture along');
         var all = Levels.exportAll(Levels.adopt(q));
         if (all[0][LF.OFS_PICTURE] || all[0][LF.OFS_PICTURE + 1]) bad.push('a disk level file holds the picture');
-        // the game variables at $7E00 are written before the picture is shown:
-        // a game file with one must end below them
-        var room = LF.GAME_VARS - LevelIO.levelAt(engine), big = new Uint8Array(room + 1);
+        // a game file with a picture must end below PIC_END
+        var room = LF.PIC_END - LevelIO.levelAt(engine), big = new Uint8Array(room + 1);
         big.set(b);
         if (LevelIO.fit(engine, b).errors.length || LevelIO.fit(engine, big.slice(0, room)).errors.length) bad.push('a game with a picture that fits is refused');
-        if (!LevelIO.fit(engine, big).errors.some(function (x) { return /title picture: 1 too many/.test(x); })) bad.push('a game with a picture past $7E00 is not refused');
+        if (!LevelIO.fit(engine, big).errors.some(function (x) { return /title picture: 1 too many/.test(x); })) bad.push('a game with a picture past $8600 is not refused');
         var q2 = Project.open(Project.save(q)); q2.picture = 'abcd';
         if (!LevelIO.check(q2).errors.some(function (x) { return /title picture/.test(x); })) bad.push('a damaged picture is not refused');
         // the game for VICE: a drawn picture (a sunset), converted with dithering

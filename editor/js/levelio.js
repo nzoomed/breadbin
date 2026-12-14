@@ -573,12 +573,11 @@ var LevelIO = (function () {
         if (f.map > f.mapMax) f.errors.push('has a map, characters and sprites of ' + f.map + ' bytes together: ' + (f.map - f.mapMax) +
             ' too many (at most ' + f.mapMax + '). The map packs to ' + f.packed +
             ': repeat some columns more often, make it narrower, or use fewer characters.');
-        // the game variables at $7E00 are written before the title picture is shown,
-        // so a block with one must end below them
+        // (src/level_format.inc says why)
         f.end = levelAt(enginePrg) + levelBytes.length;
-        if (levelBytes[LF.VER] >= 6 && u16(levelBytes, LF.OFS_PICTURE) && f.end > LF.GAME_VARS)
-            f.errors.push('is ' + levelBytes.length + ' bytes with its tune and title picture: ' + (f.end - LF.GAME_VARS) +
-                ' too many (the game must end below $7E00). Use a smaller tune or a narrower map, or leave out the title picture.');
+        if (levelBytes[LF.VER] >= 6 && u16(levelBytes, LF.OFS_PICTURE) && f.end > LF.PIC_END)
+            f.errors.push('is ' + levelBytes.length + ' bytes with its tune and title picture: ' + (f.end - LF.PIC_END) +
+                ' too many (the game must end below $8600). Use a smaller tune or a narrower map, or leave out the title picture.');
         return f;
     }
     function buildGame(enginePrg, levelBytes) {

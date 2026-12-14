@@ -81,24 +81,15 @@ function part(rows, n) { return rows.map(function (r) { return r.substr(n * 8, 8
 // The buttes: one picture, HILLS_W tiles wide and 5 high, then again. Their outline (x in
 // pixels, y down from row 5), drawn with straight lines between these points:
 var HILLS_W = 28, HILLS_AT = 23;       // (and the column the map starts at: where they need the fewest characters)
-var OUTLINE = [[0, 80], [10, 72], [16, 66], [20, 59], [23, 53], [24, 43], [25, 41], [25, 24], [26, 21], [29, 19], [37, 18], [39, 20], [45, 19], [51, 20], [53, 23],
+var top = P.outline([[0, 80], [10, 72], [16, 66], [20, 59], [23, 53], [24, 43], [25, 41], [25, 24], [26, 21], [29, 19], [37, 18], [39, 20], [45, 19], [51, 20], [53, 23],
                [53, 33], [55, 35], [55, 47], [57, 54], [61, 60], [67, 66], [76, 72], [86, 80], [108, 80], [114, 70], [118, 62], [121, 51], [122, 35],
-               [123, 31], [126, 30], [129, 32], [129, 44], [131, 47], [132, 55], [136, 63], [142, 70], [150, 80], [160, 80], [167, 69], [170, 61], [171, 57], [173, 56], [184, 56], [186, 57], [200, 57], [201, 61], [205, 69], [213, 80], [224, 80]];
-var RIDGE = [73, 72, 72, 73, 73, 74, 74, 73];                   // the low hills between them, the same in every tile
+               [123, 31], [126, 30], [129, 32], [129, 44], [131, 47], [132, 55], [136, 63], [142, 70], [150, 80], [160, 80], [167, 69], [170, 61], [171, 57], [173, 56], [184, 56], [186, 57], [200, 57], [201, 61], [205, 69], [213, 80], [224, 80]],
+              [73, 72, 72, 73, 73, 74, 74, 73]);             // (the low hills between them, the same in every tile)
 // cracks and ledges (brown), and the sides the low sun lights (orange): x, y from, to
 var SHADE = [[30, 24, 33], [31, 33, 45], [38, 23, 29], [38, 33, 52], [39, 52, 57], [44, 22, 41], [45, 45, 50], [49, 24, 34], [50, 34, 56], [52, 26, 40], [53, 40, 53],
              [128, 34, 47]];
 var LIT = [[26, 22, 31], [26, 34, 47], [27, 20, 25], [27, 38, 44], [25, 45, 53], [34, 26, 32], [123, 32, 42], [123, 45, 53]];
 function inside(list, x, y) { return list.some(function (l) { return l[0] === x && y >= l[1] && y < l[2]; }); }
-function top(x) {                                               // the outline's highest point in column x
-    var best = RIDGE[x & 7];
-    for (var i = 0; i + 1 < OUTLINE.length; i++) {
-        var p = OUTLINE[i], q = OUTLINE[i + 1];
-        if (x < p[0] || x > q[0]) continue;
-        best = Math.min(best, p[0] === q[0] ? Math.min(p[1], q[1]) : Math.round(p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])));
-    }
-    return best;
-}
 function hillPixel(x, y) {
     if (y < top(x)) return '.';
     if (y > 73 && (y & 1)) return '.';                          // haze at their feet
@@ -114,19 +105,7 @@ var BACK = [
 [0, 1].forEach(function (n) {
     BACK.push(b('streak ' + n, cloud(part(STREAK, n), DUSK_2)));
 });
-// the picture cut into tiles: HILLS[row][column] is the name of each
-var HILLS = [], cut = {};
-for (var r = 0; r < 5; r++) {
-    HILLS.push([]);
-    for (var c = 0; c < HILLS_W; c++) {
-        var rows = [];
-        for (var y = 0; y < 16; y++) { var s = ''; for (var x = 0; x < 8; x++) s += hillPixel(c * 8 + x, r * 16 + y); rows.push(s); }
-        var key = rows.join('');
-        if (!/[^.]/.test(key)) cut[key] = 'sky';
-        if (!cut[key]) BACK.push(b(cut[key] = 'hills ' + c + ' ' + r, rows));
-        HILLS[r].push(cut[key]);
-    }
-}
+var HILLS = P.picture('hills', HILLS_W, 5, PURPLE, 'sky', hillPixel);
 
 // ---- the level's parts in their places ---------------------------------------------------
 SG.canyon = {
@@ -149,7 +128,7 @@ SG.canyon = {
         if (y === 1) return 'dusk 1';
         if (y === 2) return x >= 10 && x < 12 ? 'streak ' + (x - 10) : x >= 23 && x < 25 ? 'streak ' + (x - 23) : 'dusk 2';
         if (y === 3) return 'dusk 3';
-        if (y >= 5 && y <= 9) return HILLS[y - 5][(x + HILLS_AT) % HILLS_W];
+        if (y >= 5 && y <= 9) return HILLS.at((x + HILLS_AT) % HILLS_W, y - 5);
         return { 11: 'deep 1', 12: 'deep 2', 13: 'deep 3' }[y] || 'sky';
     }
 };
@@ -200,18 +179,13 @@ var UNDER_LEFT = ['kkkkkkkk', '..kbbk..', '...kk...', '...kk...', '...kk...', '.
 var UNDER_MIDDLE = ['kkkkkkkk', 'bbbbbbbb', 'k......k'].concat(rep('........', 13));
 
 var SHELF = ['oneway', 'oneway', '', ''];
-var PLANK = ['YYYYYYYY', 'bbbbbbbk', 'kkkkkkkk', '.kb..bk.', '..kbbk..', '...kk...'].concat(rep('........', 10));
 var TILES = [
     { name: 'sky', colour: 0, rows: P.EMPTY }
-].concat(ROCK, BACK, [
+].concat(ROCK, BACK, HILLS.tiles, P.timber(YELLOW), [
     { name: 'shelf left', colour: YELLOW, attr: SHELF, rows: SHELF_IN },
     { name: 'shelf left end', colour: YELLOW, attr: SHELF, rows: SHELF_OUT },
     { name: 'shelf right', colour: YELLOW, attr: SHELF, rows: flip(SHELF_IN) },
     { name: 'shelf right end', colour: YELLOW, attr: SHELF, rows: flip(SHELF_OUT) },
-    // a timber lookout: planks to stand on, the posts and braces under them
-    { name: 'plank', colour: YELLOW, attr: SHELF, rows: PLANK },
-    { name: 'plank post', colour: YELLOW, attr: SHELF, rows: PLANK.slice(0, 3).concat(rep('..kbbk..', 13)) },
-    { name: 'post', colour: YELLOW, rows: rep('..kbbk..', 16) },
     // a rope bridge: planks to stand on, the rope above them, the posts at its ends
     { name: 'bridge', colour: YELLOW, attr: SHELF, rows: ['YkYYYkYY', 'bkbbbkbb', 'kkkkkkkk', '.k...k..', '........'].concat(rep('........', 11)) },
     { name: 'bridge rope', colour: YELLOW, rows: rep('........', 9).concat(['kkkkkkkk', '.k...k..', '.k...k..', '.k...k..', '.k...k..', '.k...k..', '.k...k..']) },

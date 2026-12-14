@@ -339,6 +339,6 @@ frame until fire (or space) is pressed; the song goes on into the title screen. 
 kept: when the title comes back after a game, it is level 1 running, as without a picture. The
 viewer calls no engine code and uses only the game variables at `$7E00` (the tune's init and play
 addresses at `$7E0A`, and `$7E0E`, which it sets to 1 when a song is playing), so a block keeps
-working with a newer engine. Without `"PV"` after the picture the engine shows nothing. The game variables at `$7E00` are
-written before the picture is shown, so a game file with a picture must end below `$7E00` (the
+working with a newer engine. Without `"PV"` after the picture the engine shows nothing. A game file with a picture
+must end below `$8600` once it is in place after the engine (the
 editor checks this).

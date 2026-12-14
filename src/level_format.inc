@@ -90,6 +90,8 @@ PIC_SIZE        = 10001
 ; after the picture: its viewer (src/picview.s), copied here and run when the game loads
 PIC_VIEWER      = $C400
 PIC_VIEWER_MAX  = $200
+PIC_END         = $8600 ; the block of a game file with a picture must end below this: before it is moved down
+                        ; after the engine it lies higher, and must not reach HUDCODE at $9450 (boot in main.s)
 
 ; the map (version 5): the distinct columns of tiles, each kept once, and for
 ; each column of the map which of them it is. All offsets from the map start.

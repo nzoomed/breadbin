@@ -80,14 +80,16 @@ SG.parts = (function () {
         A: ['kkk', 'kYk', 'kkk', 'kYk', 'kYk'],
         B: ['kkY', 'kYk', 'kkY', 'kYk', 'kkY'],
         E: ['kkk', 'kYY', 'kkY', 'kYY', 'kkk'],
+        H: ['kYk', 'kYk', 'kkk', 'kYk', 'kYk'],
         I: ['kkk', 'YkY', 'YkY', 'YkY', 'kkk'],
         J: ['YYk', 'YYk', 'YYk', 'kYk', 'kkk'],
         K: ['kYk', 'kYk', 'kkY', 'kYk', 'kYk'],
         L: ['kYY', 'kYY', 'kYY', 'kYY', 'kkk'],
         M: ['kYk', 'kkk', 'kkk', 'kYk', 'kYk'],
-        N: ['kYk', 'kkk', 'kkk', 'kYk', 'kYk'],
+        N: ['kkY', 'kYk', 'kYk', 'kYk', 'kYk'],
         O: ['kkk', 'kYk', 'kYk', 'kYk', 'kkk'],
         P: ['kkk', 'kYk', 'kkk', 'kYY', 'kYY'],
+        R: ['kkY', 'kYk', 'kkY', 'kYk', 'kYk'],
         S: ['kkk', 'kYY', 'kkk', 'YYk', 'kkk'],
         T: ['kkk', 'YkY', 'YkY', 'YkY', 'YkY'],
         U: ['kYk', 'kYk', 'kYk', 'kYk', 'kkk'],
@@ -113,7 +115,44 @@ SG.parts = (function () {
         return out;
     }
 
-    return { C: C, rep: rep, flip: flip, EMPTY: EMPTY, CACTUS: CACTUS, basics: basics,
+    // An outline through points [x, y]: top(x) is its highest point in column x (and never lower than
+    // `ridge`, 8 heights that repeat)
+    function outline(points, ridge) {
+        return function (x) {
+            var best = ridge[x & 7];
+            for (var i = 0; i + 1 < points.length; i++) {
+                var p = points[i], q = points[i + 1];
+                if (x < p[0] || x > q[0]) continue;
+                best = Math.min(best, p[0] === q[0] ? Math.min(p[1], q[1]) : Math.round(p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])));
+            }
+            return best;
+        };
+    }
+    // A picture w x h tiles big, each pixel from pixel(x, y), cut into tiles: the tiles (equal ones
+    // once; an empty one is the tile called `empty`) and at(column, row), the name of each.
+    function picture(name, w, h, colour, empty, pixel) {
+        var tiles = [], names = [], seen = {};
+        for (var r = 0; r < h; r++) for (var c = 0; c < w; c++) {
+            var rows = [];
+            for (var y = 0; y < 16; y++) { var s = ''; for (var x = 0; x < 8; x++) s += pixel(c * 8 + x, r * 16 + y); rows.push(s); }
+            var key = rows.join('');
+            if (!/[^.]/.test(key)) seen[key] = empty;
+            if (!seen[key]) tiles.push({ name: seen[key] = name + ' ' + c + ' ' + r, colour: colour, rows: rows });
+            names.push(seen[key]);
+        }
+        return { tiles: tiles, at: function (c, r) { return names[r * w + c]; } };
+    }
+    // a timber lookout: planks to stand on, the posts and braces under them
+    function timber(colour) {
+        var shelf = ['oneway', 'oneway', '', ''], plank = ['YYYYYYYY', 'bbbbbbbk', 'kkkkkkkk', '.kb..bk.', '..kbbk..', '...kk...'].concat(rep('........', 10));
+        return [
+            { name: 'plank', colour: colour, attr: shelf, rows: plank },
+            { name: 'plank post', colour: colour, attr: shelf, rows: plank.slice(0, 3).concat(rep('..kbbk..', 13)) },
+            { name: 'post', colour: colour, rows: rep('..kbbk..', 16) }
+        ];
+    }
+
+    return { outline: outline, picture: picture, timber: timber, C: C, rep: rep,flip: flip, EMPTY: EMPTY, CACTUS: CACTUS, basics: basics,
              BASIC_SYMBOLS: BASIC_SYMBOLS, BLOCKS: BLOCKS, board: board, pairs: pairs };
 })();
 

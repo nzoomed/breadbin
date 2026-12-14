@@ -303,6 +303,7 @@ boot:   sei
         lda #0
         jsr boot_copy
         jmp game_start          ; game.inc
+        .assert PIC_END + level_file - level_data <= $9450, lderror, "a title picture may reach HUDCODE"
 
 ; X: a header offset in the block; Y: pages that may follow there. Returns
 ; X = the pages from the block's start to there (Z clear), or Z set if the
