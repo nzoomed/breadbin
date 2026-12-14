@@ -336,8 +336,9 @@ level_move:
         bne @mrest
 @moved: jmp music_load
 
-; lv_src = where a section after the map (header offset Y) is now: MAPDATA + its
-; offset from the map. Keeps X.
+; lv_src = where a (high) section (header offset Y) is now: after the map in the
+; block, at MAPDATA + its offset from the map; before it, still in place (the
+; editor puts some there when the room at MAPDATA is full). Keeps X.
 high_ptr:
         lda level_data,y
         sec
@@ -346,7 +347,15 @@ high_ptr:
         lda level_data + 1,y
         sbc level_data + LF_OFS_MAP + 1
         sta lv_src + 1
-        lda lv_src
+        bcs :+
+        lda level_data,y        ; before the map
+        adc #<level_data        ; (the carry is clear)
+        sta lv_src
+        lda level_data + 1,y
+        adc #>level_data
+        sta lv_src + 1
+        rts
+:       lda lv_src
         clc
         adc #<MAPDATA
         sta lv_src

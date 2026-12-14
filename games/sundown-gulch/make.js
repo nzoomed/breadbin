@@ -108,8 +108,40 @@ SG.make = function () {
             if (!(n in tileIndex)) throw new Error(def.name + ': no tile called "' + n + '"');
             return tileIndex[n];
         }
-        notes.push('Tile set ' + def.name + ': ' + chars.length + ' characters, ' + tiles.length + ' tiles, ' + anims.length + ' animation(s)');
+        // A tile in front of another (a level's backdrop): its see-through pixels show the one behind.
+        // A character has one colour of its own, so where both need theirs and these differ, the
+        // pixels behind become brown (solid tiles) or stay see-through. Returns the new tile's number.
+        var byName = {}, made = {};
+        def.tiles.forEach(function (t) { byName[t.name] = t; });
+        function four(v) { return Array.isArray(v) ? v : [v, v, v, v]; }
+        function inFront(front, behind) {
+            var f = byName[front], b = byName[behind], key = front + '/' + behind;
+            if (f.frames || !f.rows.some(function (r) { return r.indexOf('.') >= 0; }) || !b.rows.some(function (r) { return /[^.]/.test(r); })) return tileIndex[front];
+            if (key in made) return made[key];
+            var fc = four(f.colour), bc = four(b.colour), fa = four(f.attr), tile = { chars: [], colours: [] };
+            for (var k = 0; k < 4; k++) {
+                var x0 = (k & 1) * 4, y0 = (k >> 1) * 8, fr = f.rows.slice(y0, y0 + 8), br = b.rows.slice(y0, y0 + 8), own = false, y;
+                for (y = 0; y < 8; y++) if (fr[y].substr(x0, 4).indexOf('Y') >= 0) own = true;
+                var clash = own && fc[k] !== bc[k], rows = [];
+                for (y = 0; y < 16; y++) {
+                    var s = '';
+                    for (var x = 0; x < 8; x++) {
+                        var p = (fr[y & 7] || '')[x], q = (br[y & 7] || '')[x];
+                        s += p !== '.' ? p : q !== 'Y' || !clash ? q : /solid|oneway/.test(fa[k] || '') ? 'k' : '.';
+                    }
+                    rows.push(s);
+                }
+                tile.chars.push(addChar(quarter(rows, k & 1, key), attrOf(fa[k] || '')));
+                tile.colours.push(8 + (own ? fc[k] : bc[k]));
+            }
+            if (chars.length > 256) throw new Error(def.name + ': more than 256 characters');
+            attrs.forEach(function (v, i) { charAttr[i] = v; });
+            tiles.push(tile);
+            return made[key] = tiles.length - 1;
+        }
         return {
+            describe: function () { return 'Tile set ' + def.name + ': ' + chars.length + ' characters, ' + tiles.length + ' tiles, ' + anims.length + ' animation(s)'; },
+            inFront: inFront,
             stored: {
                 name: def.name, chars: chars, charAttr: charAttr, tiles: tiles, anims: anims,
                 blocks: def.blocks ? { used: tileNamed(def.blocks.used), items: def.blocks.items.map(tileNamed), powerShoot: !!def.blocks.powerShoot, powerRapid: !!def.blocks.powerRapid } : null,
@@ -164,9 +196,12 @@ SG.make = function () {
                     objects.push({ type: ENEMY[c], x: x, y: y }); c = null;
                 }
                 // under an enemy or the start: the tile on its left (or L.under, or the set's first tile)
-                if (c === null) { row.push(x ? row[x - 1] : L.under ? set.tileNamed(L.under) : 0); continue; }
+                // (with a backdrop: what it has there)
+                var back = L.backdrop ? L.backdrop(x, y) : null;
+                if (c === null) { row.push(back ? set.tileNamed(back) : x ? row[x - 1] : L.under ? set.tileNamed(L.under) : 0); continue; }
                 if (!(c in set.symbols)) throw new Error(L.name + ', row ' + (y + 1) + ', column ' + (x + 1) + ': "' + c + '" is not a tile symbol of ' + L.tileSet);
-                row.push(set.tileNamed(set.symbols[c]));
+                var name = set.symbols[c];
+                row.push(!back ? set.tileNamed(name) : c === '.' ? set.tileNamed(back) : set.inFront(name, back));
             }
             rows.push(row);
         });
@@ -213,6 +248,7 @@ SG.make = function () {
     p.picture = SG.titlePicture ? LevelIO.hex(SG.titlePicture(notes)) : null;      // (title.js)
     delete p.map; delete p.objects; delete p.start;
     p.levels = SG.levels.map(level);
+    sets.forEach(function (s) { notes.push(s.describe()); });
     p.level = 0;
     p = Levels.adopt(p);
     p.tileSets.forEach(function (S, k) {

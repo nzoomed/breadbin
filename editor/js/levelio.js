@@ -481,19 +481,25 @@ var LevelIO = (function () {
         // the map, packed by columns, after everything the engine reads in place; then what it
         // copies on when a level starts: characters, their behaviour, sprites. All of these go
         // to $A980 together first, so they take none of the room below $4000.
-        ofs(LF.OFS_MAP, put(packMap(p.map)));
+        // When they are too much for it, sprites and behaviour stay before the map, as many as needed.
+        var packed = packMap(p.map), movable = [
+            { field: LF.OFS_ATTR, bytes: p.charAttr },
+            { field: LF.OFS_PLAYER, bytes: unhex(p.sprites.player.join('')) },
+            { field: LF.OFS_ENEMY, bytes: unhex(p.sprites.enemies.map(function (f) { return f.join(''); }).join('')) },
+            { field: LF.OFS_SQUASH, bytes: unhex(p.sprites.squash) }
+        ], high = packed.length + nChars * 8 + movable.reduce(function (a, s) { return a + s.bytes.length; }, 0);
+        [2, 1, 0, 3].forEach(function (k) {
+            if (high <= LF.MAP_DATA_MAX) return;
+            movable[k].low = true;
+            high -= movable[k].bytes.length;
+            ofs(movable[k].field, put(movable[k].bytes));
+        });
+        ofs(LF.OFS_MAP, put(packed));
         o = out.length;
         p.chars.forEach(function (s) { put(unhex(s)); });
         ofs(LF.OFS_CHARS, o);
 
-        ofs(LF.OFS_ATTR, put(p.charAttr));
-        o = out.length;
-        p.sprites.player.forEach(function (s) { put(unhex(s)); });
-        ofs(LF.OFS_PLAYER, o);
-        o = out.length;
-        p.sprites.enemies.forEach(function (f) { f.forEach(function (s) { put(unhex(s)); }); });
-        ofs(LF.OFS_ENEMY, o);
-        ofs(LF.OFS_SQUASH, put(unhex(p.sprites.squash)));
+        movable.forEach(function (s) { if (!s.low) ofs(s.field, put(s.bytes)); });
 
         var L = p.levels && p.levels[p.level || 0];
         out[LF.SONG] = (L && L.song) || 0;

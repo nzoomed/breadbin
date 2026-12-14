@@ -84,7 +84,11 @@
         put('game', b64(game));
         put('disk', b64(D64.make(p.name, files)));
         // each level as a game of its own (for tests\sundown.ps1, and to try one level)
-        put('levelgames', p.levels.map(function (L, i) { return b64(LevelIO.buildGame(engine, LevelIO.exportLevel(Levels.view(p, i)))); }).join(' '));
+        put('levelgames', p.levels.map(function (L, i) {
+            var v = Levels.view(p, i), one = LevelIO.exportLevel(v);
+            if (LevelIO.fit(engine, one).errors.length) one = LevelIO.exportLevel(v, { picture: false });      // (a big level: without the title picture)
+            return b64(LevelIO.buildGame(engine, one));
+        }).join(' '));
 
         // pictures to check the art: each level's map with its enemies and the player, in strips of 64 tiles
         var STRIP = 64, GAP = 8, pics = [];

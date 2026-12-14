@@ -16,6 +16,8 @@ reach past `$4000`, in this order (version 10): the map; the characters, their b
 sprites; the music; the title picture. When a level has been loaded the engine copies the map,
 characters, behaviour and sprites together to `$A980` (they may be at most 5760 bytes) and the music
 to `$5900` before it writes above `$4000`, so none of them takes any of the room after the engine.
+When the 5760 bytes are too few, the behaviour and sprites may come before the map instead (the editor
+moves as many there as needed): the engine finds them in both places.
 `build.ps1` and the editor check this.
 
 All 16-bit values are little-endian. Offsets are counted from the start of the block.

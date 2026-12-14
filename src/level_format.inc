@@ -11,6 +11,8 @@
 ; music and the title picture come last. What lies before the map must end
 ; below $4000; the map and the (high) sections are copied to MAPDATA together
 ; when a level starts (level_move), so they cost a level none of that room.
+; They have MAP_DATA_MAX bytes there: when that is too little, any of the (high)
+; sections may come before the map instead (high_ptr finds them in both places).
 ; ---------------------------------------------------------------------------
 
 LF_VERSION      = 10

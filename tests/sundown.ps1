@@ -66,10 +66,13 @@ function New-GameAt([int]$level, [int]$x, [int]$y, [string]$name, [switch]$NoEne
 # Boots a game: fire on the title picture, then on the title
 function Start-Game([string]$file) {
     $vm = Start-ViceMon "-autostartprgmode 1 -autostart `"$file`"" $Port
-    if (-not (Stop-At $vm $pv['pv_fire'] 60)) { Stop-ViceMon $vm; throw 'the title picture did not show' }
-    Send-Input $vm $pv['pv_fire'] $pv['in'] 0
-    Send-Input $vm $pv['pv_fire'] $pv['in'] 0x10
-    Resume-Vice $vm
+    $head = [IO.File]::ReadAllBytes($file)
+    if ($head[$lvAt + 74] -or $head[$lvAt + 75]) {                  # (a big level's own game has no title picture)
+        if (-not (Stop-At $vm $pv['pv_fire'] 60)) { Stop-ViceMon $vm; throw 'the title picture did not show' }
+        Send-Input $vm $pv['pv_fire'] $pv['in'] 0
+        Send-Input $vm $pv['pv_fire'] $pv['in'] 0x10
+        Resume-Vice $vm
+    }
     if (-not (Wait-Mem $vm $lbl['gstate'] 1 30)) { Stop-ViceMon $vm; throw 'the title did not show' }
     Send-Input $vm $lbl['game_logic'] $lbl['joy'] 0
     Send-Input $vm $lbl['game_logic'] $lbl['joy'] 0x10
@@ -134,19 +137,19 @@ try {
     Save-Shot $vm "$out\shot-again.png"
 } finally { Stop-ViceMon $vm }
 
-# Level 2, Red Rock Canyon (level2.js; its segments start at columns 0, 18, 32,
-# 52, 67, 83, 101, 123, 139): the cliff's ledge is columns 36-38 in row 8 and
-# its top columns 41-51 in row 5; a chasm at columns 54-55
-$vm = Start-Game (New-GameAt 2 37 10 'ledge')
+# Level 2, Red Rock Canyon (level2.js; its segments start at columns 0, 20, 36,
+# 52, 75, 92, 110, 128, 152, 170): the great cliff's shelf is columns 57-58 in row 8
+# and its top columns 59-69 in row 5; a chasm at columns 77-78
+$vm = Start-Game (New-GameAt 2 57 10 'ledge' -NoEnemies)
 try {
     Hold $vm 0 20
     $r = Jump $vm
-    Check "Red Rock Canyon: a jump lands on the cliff's ledge (row $r)" ($r -eq 7)
+    Check "Red Rock Canyon: a jump lands on the cliff's shelf (row $r)" ($r -eq 7)
     $r = Jump $vm 8 30
     Check "Red Rock Canyon: a jump to the right lands on the cliff's top (row $r)" ($r -eq 4)
     Save-Shot $vm "$out\shot-2-cliff.png"
 } finally { Stop-ViceMon $vm }
-$vm = Start-Game (New-GameAt 2 53 10 'chasm')
+$vm = Start-Game (New-GameAt 2 75 10 'chasm')
 try {
     Hold $vm 0 20
     $lives = (Get-Mem $vm $lbl['lives'] 1 -Hold)[0]
@@ -179,7 +182,7 @@ try {
 # locked until the ambush is beaten (levels 1-3: LEVEL COMPLETE, gstate 2; the
 # last: THE END, gstate 4). On the goal with the gang there, the level goes on;
 # with every enemy beaten (as if shot), it ends.
-foreach ($g in @(@(1, 163, 9, 'the jail door', 2, 7), @(2, 168, 10, 'the stagecoach', 2, 7), @(3, 149, 10, "the mine's gate", 2, 8), @(4, 168, 10, "the gang's cabin door", 4, 7))) {
+foreach ($g in @(@(1, 163, 9, 'the jail door', 2, 7), @(2, 199, 10, 'the stagecoach', 2, 7), @(3, 149, 10, "the mine's gate", 2, 8), @(4, 168, 10, "the gang's cabin door", 4, 7))) {
     $vm = Start-Game (New-GameAt $g[0] $g[1] $g[2] "goal$($g[0])")
     try {
         $what = if ($g[4] -eq 4) { 'THE END' } else { 'LEVEL COMPLETE' }
@@ -215,7 +218,7 @@ try {
 } finally { Stop-ViceMon $vm }
 
 # boxes of cartridges on the ground: walked into, 15 more shots
-foreach ($a in @(@(1, 4, 9), @(1, 135, 9), @(2, 25, 10), @(2, 139, 10), @(3, 96, 10), @(3, 118, 10), @(4, 42, 10), @(4, 99, 10), @(4, 137, 10))) {
+foreach ($a in @(@(1, 4, 9), @(1, 135, 9), @(2, 105, 10), @(2, 170, 10), @(3, 96, 10), @(3, 118, 10), @(4, 42, 10), @(4, 99, 10), @(4, 137, 10))) {
     $vm = Start-Game (New-GameAt $a[0] $a[1] $a[2] 'ammo' -NoEnemies)
     try {
         Hold $vm 0 20
@@ -227,28 +230,28 @@ foreach ($a in @(@(1, 4, 9), @(1, 135, 9), @(2, 25, 10), @(2, 139, 10), @(3, 96,
 }
 
 # Red Rock Canyon's high places (once out of reach: reach.js checks them all when
-# the game is made): the cartridges over the rope bridge, and those on the top ledge
-$vm = Start-Game (New-GameAt 2 24 10 'sky' -NoEnemies)
+# the game is made): the cartridges over the rope bridge, and those on top of the terraces
+$vm = Start-Game (New-GameAt 2 26 7 'sky' -NoEnemies)
 try {
     Hold $vm 0 20
     $r = Jump $vm
     $n = (Get-Mem $vm $lbl['ammo'] 1 -Hold)[0]
     Check ("Red Rock Canyon: a jump from the rope bridge gets the cartridges over it ({0:x2} shots)" -f $n) ($n -eq 0x35)
 } finally { Stop-ViceMon $vm }
-$vm = Start-Game (New-GameAt 2 103 10 'ledges' -NoEnemies)
+$vm = Start-Game (New-GameAt 2 131 10 'ledges' -NoEnemies)
 try {
     Hold $vm 0 20
-    $r1 = Jump $vm
+    $r1 = Jump $vm 8 30
     $r2 = Jump $vm 8 30
     Save-Shot $vm "$out\shot-2-ledge.png"
     Hold $vm 8 30
     $n = (Get-Mem $vm $lbl['ammo'] 1 -Hold)[0]
-    Check ("Red Rock Canyon: from the ground to a ledge (row $r1), to the top ledge (row $r2), and its cartridges ({0:x2} shots)" -f $n) (
+    Check ("Red Rock Canyon: from the ground to a terrace (row $r1), to the top (row $r2), and its cartridges ({0:x2} shots)" -f $n) (
         $r1 -eq 7 -and $r2 -eq 4 -and $n -ge 0x35)
 } finally { Stop-ViceMon $vm }
 
 # a look at a few places in each level
-foreach ($s in @(@(1, 2, 9, 'start'), @(1, 146, 9, 'ambush'), @(2, 2, 10, 'canyon'), @(2, 84, 10, 'bridge'),
+foreach ($s in @(@(1, 2, 9, 'start'), @(1, 146, 9, 'ambush'), @(2, 2, 10, 'canyon'), @(2, 23, 7, 'bridge'), @(2, 72, 10, 'pillars'), @(2, 98, 10, 'wagon'), @(2, 157, 10, 'lookout'),
                  @(3, 2, 10, 'mine'), @(3, 98, 10, 'hall'), @(4, 2, 10, 'trail'), @(4, 150, 10, 'hideout'))) {
     $vm = Start-Game (New-GameAt $s[0] $s[1] $s[2] $s[3])
     try {

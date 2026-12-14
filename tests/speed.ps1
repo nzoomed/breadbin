@@ -29,7 +29,7 @@ function Add-Counter($vm, [int]$addr) {
 function Get-Count($vm, [byte[]]$id) { [BitConverter]::ToInt32((Send-Cmd $vm 0x11 $id), 13) }
 
 foreach ($m in 'PAL', 'NTSC') {
-    foreach ($a in @(@(1, 152, 9), @(2, 156, 10), @(3, 138, 10), @(4, 157, 10))) {
+    foreach ($a in @(@(1, 152, 9), @(2, 187, 10), @(3, 138, 10), @(4, 157, 10))) {
         $b = [IO.File]::ReadAllBytes((Join-Path $out "level-$($a[0]).prg"))
         $b[$lvAt + 13] = $a[1] -band 255; $b[$lvAt + 73] = $a[1] -shr 8; $b[$lvAt + 14] = $a[2]
         $b[$lvAt + 44] = $b[$lvAt + 44] -bor 1                # LF_FLAGS: play at once, no title

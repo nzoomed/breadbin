@@ -272,17 +272,28 @@ What it costs:
 
 ### F16. Doors to other places (L, engine and editor)
 
-A door the player opens (up, in front of it) that leads to another place: a house, a cave, a shop.
-In the editor: place a door, and choose the level and the door it leads to.
+A door the player opens (up, in front of it) that leads inside: a saloon, a cave, a shop. Asked for
+Sundown Gulch: go into buildings to beat whoever is there, or to get something the level can't be
+finished without.
 
-* **The engine has some of it:** it can load any level, keeping lives, coins and score. Missing: starting
-  at a chosen door instead of the level's start, and remembering in each place what was taken and
-  beaten, so that going back doesn't give it all again.
-* **The wait:** each place is a level file, so a door means a load from the disk (none on a cartridge).
-  Small rooms kept in memory with their level would open at once; the room F11 frees makes that
-  possible. Places with their own tiles would still load.
-* **The look:** the door opens (a tile animation), the screen goes dark, and the new place appears.
-* Goes well with F5 (keys): a locked door.
+Two kinds, the first one first:
+
+1. **A room of the same level.** The room is drawn in the level's own map, after its end, where the
+   player can't walk to. The door moves the player there and back.
+   * No loading, even from a disk. Width is cheap: a map is packed, and can be 1,000 tiles wide.
+   * What was taken or beaten stays so, going in and out: the engine already remembers it for a level.
+   * Needs: a list of doors (from tile, to tile) in the level block; the screen dark for a moment while
+     the map strips are filled around the new place (as at a level's start); the camera kept inside the
+     room (a left and right limit for each room, instead of the map's ends).
+   * The room shares the level's characters and colours, so a saloon fits a town level.
+2. **Another level.** For places with a look of their own. It loads from the disk (at once from a
+   cartridge), and the engine would have to keep what was taken and beaten in each.
+
+**Needed to finish:** the level's way out stays locked until something is done. The locked goal (beat
+everyone near it) is there already; new would be an item to fetch (a key, the sheriff's badge), which
+is F5.
+
+**The look:** the door opens (a tile animation), the screen goes dark, and the new place appears.
 
 ## Smaller improvements
 
