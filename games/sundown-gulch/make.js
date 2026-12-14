@@ -75,6 +75,16 @@ SG.make = function () {
         }
         // the empty background first: character 0, left behind by a taken coin
         addChar([0, 0, 0, 0, 0, 0, 0, 0], 0);
+        // then a ridge that moves more slowly (def.ridge: 16 rows of 96 single pixels, # or .): characters 1-12
+        // its upper half, 13-24 the lower, its tiles called 'ridge 0' to 'ridge 5' (src/far.inc)
+        if (def.ridge) {
+            def.ridge.forEach(function (r, y) {
+                if (!/^[#.]{96}$/.test(r) || (y < 4 && /#/.test(r)) || (y > 12 && /\./.test(r))) throw new Error(def.name + ': row ' + (y + 1) + ' of the ridge (96 of # and .; rows 1-4 empty, 14-16 full)');
+            });
+            for (var n = 0; n < 24; n++) addChar(def.ridge.slice(n < 12 ? 0 : 8, n < 12 ? 8 : 16).map(function (r) {
+                return parseInt(r.substr(n % 12 * 8, 8).replace(/#/g, '1').replace(/\./g, '0'), 2);
+            }), 0, true);
+        }
         // animated tiles first, so each one's characters are in a row of their own
         var order = def.tiles.filter(function (t) { return t.frames; }).concat(def.tiles.filter(function (t) { return !t.frames; }));
         order.forEach(function (t) {
@@ -85,8 +95,10 @@ SG.make = function () {
             var tile = { chars: [], colours: [] };
             for (var k = 0; k < 4; k++) {
                 if (!(cols[k] >= 0 && cols[k] <= 7)) throw new Error(what + ': colour ' + cols[k] + ' (a multicolour tile has colours 0-7)');
-                tile.chars.push(addChar(quarter(rows, k, what), attrOf(a[k] || ''), !!t.frames));
-                tile.colours.push(8 + cols[k]);
+                // (a tile of the ridge: `rows` is what shows of it behind something else, which can't move)
+                var far = /^ridge (\d)$/.exec(t.name);
+                tile.chars.push(far ? 1 + far[1] * 2 + (k & 1) + (k >> 1) * 12 : addChar(quarter(rows, k, what), attrOf(a[k] || ''), !!t.frames));
+                tile.colours.push(far ? cols[k] : 8 + cols[k]);
             }
             if (t.frames) {
                 anims.push({
@@ -162,6 +174,8 @@ SG.make = function () {
                 take(S.blocks.used);
                 S.blocks.items.forEach(function (t, i) { if (gives[i + 1]) use[t] = true; });
             }
+            // (the ridge's keep their numbers)
+            if (def.ridge) for (var n = 1; n <= 24; n++) char(n);
             // (an animation's characters must stay in a row: these first)
             S.anims.forEach(function (a) {
                 if (!S.tiles.some(function (t, i) { return use[i] && t.chars.some(function (c) { return c >= a.firstChar && c < a.firstChar + a.numChars; }); })) return;
@@ -302,7 +316,8 @@ SG.make = function () {
         squash: sprite(SG.squash, 'Squashed enemy'),
         more: {
             enemies: SG.enemies.map(function (e) { return e.frames.slice(2).map(function (f, i) { return sprite(f, e.name + ' frame ' + (i + 3)); }); }),
-            outline: SG.player.map(function (f, i) { return outline(f, 'Player frame ' + (i + 1)); })
+            outline: SG.player.map(function (f, i) { return outline(f, 'Player frame ' + (i + 1)); }),
+            moon: sprite(SG.moon, 'The moon')
         }
     };
     if (SG.physics) Object.keys(SG.physics).forEach(function (k) { p.physics[k] = SG.physics[k]; });

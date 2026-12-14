@@ -44,26 +44,22 @@ var BACK = [
     { name: 'dusk 2', colour: [BLUE, BLUE, PURPLE, PURPLE], rows: bands('YY .Y YY Y. YY YY YY YY YY YY YY YY YY YY YY YY') },
     { name: 'dusk 3', colour: PURPLE, rows: bands('YY .Y YY Y. .Y Y. .Y Y. .. .. .. .. .. .. .. ..') }
 ];
-// the moon, 2 tiles each way, all of it in the black part of the sky (a cell can't hold its white and the
-// dusk's blue) and low enough to show while the sheriff is on the ground
-function moon(x, y) {
-    var dx = (x - 7.5) * 2, dy = y - 20.5, d = dx * dx + dy * dy;
-    if (d > 126) return '.';
-    if ([[5, 16, 2.4], [9.5, 13.5, 1.5], [9.5, 24, 2.8], [5, 25.5, 1.4]].some(function (c) { var a = (x - c[0]) * 2, b = y - c[1]; return a * a + b * b < c[2] * c[2] * 1.7; })) return 'b';
-    return 'Y';
-}
-var MOON = P.picture('moon', 2, 2, WHITE, 'sky', moon);
-// the hills: a far purple ridge, and black ones with pines on them (x in pixels, y down from row 7);
-// at their feet the fires' red haze, so that whoever stands there shows
-var HILLS_W = 8;
-var far = P.outline([[0, 12], [7, 4], [12, 7], [19, 1], [27, 11], [36, 13], [46, 5], [52, 8], [58, 6], [64, 12]], rep(60, 8));
-var near = P.outline([[0, 13], [10, 15], [22, 12], [32, 15], [44, 15], [54, 12], [64, 13]], rep(60, 8));
-var PINES = [[4, 5], [13, 3], [30, 4], [35, 8], [42, 2], [61, 6]];       // x, top
-var HILLS = P.picture('hills', HILLS_W, 1, PURPLE, 'sky', function (x, y) {
-    if (y >= near(x)) return 'k';
-    if (PINES.some(function (p) { var dy = y - p[1]; return dy >= 0 && Math.abs(x - p[0]) <= (dy < 2 ? 0 : 1 + (dy > 5) - (dy % 4 === 1)); })) return 'k';
-    return y >= far(x) ? 'Y' : '.';
+// (the moon is a sprite that stands still: SG.moon in art.js, moonX and moonY below)
+// the hills: a black ridge with pines on it, in single pixels: 96 across, then again. It moves at half
+// the foreground's speed (src/far.inc), so it seems far away.
+var near = P.outline([[0, 11], [9, 12], [20, 9], [31, 11], [44, 13], [57, 10], [66, 12], [80, 8], [89, 10], [96, 11]], rep(13, 8));
+var PINES = [[5, 5, 4], [13, 8, 3], [22, 4, 4], [29, 6, 3], [37, 8, 3], [48, 5, 4], [54, 9, 2], [61, 4, 4], [71, 8, 3], [78, 4, 4], [84, 6, 3], [92, 7, 3]];      // x, top, half its width
+var RIDGE = rep(0, 16).map(function (z, y) {
+    return rep(0, 96).map(function (q, x) {
+        if (y > 12 || y >= near(x)) return '#';
+        return PINES.some(function (p) {
+            var dx = Math.min(Math.abs(x - p[0]), 96 - Math.abs(x - p[0])), dy = y - p[1];
+            return dy >= 0 && dx <= (dy < 2 ? 0 : Math.min(p[2], (dy >> 1) - (dy % 3 === 2 ? 1 : 0) + (dy > 5 ? 1 : 0)));
+        }) ? '#' : '.';
+    }).join('');
 });
+// what shows of it round a post or a roof in front of it: no trees, as that can't move with the rest
+var RIDGE_TILES = [0, 1, 2, 3, 4, 5].map(function (n) { return { name: 'ridge ' + n, colour: BLACK, rows: rep('........', 11).concat(rep('kkkkkkkk', 5)) }; });
 
 // ---- the cabins ------------------------------------------------------------------------------
 // logs, four rows each, their round ends at the corners
@@ -101,7 +97,7 @@ var SIGN = P.pairs('KEEP OUT').map(function (two, i, all) {
 
 var TILES = [
     { name: 'sky', colour: 0, rows: P.EMPTY }
-].concat(EARTH.tiles, BACK, MOON.tiles, HILLS.tiles, P.timber(YELLOW), [
+].concat(EARTH.tiles, BACK, RIDGE_TILES, P.timber(YELLOW), [
     // down a ravine
     { name: 'deep 1', colour: 0, rows: bands('kk .k k. .k kk .k kk k. kk kk kk kk kk kk kk kk') },
     { name: 'haze', colour: 0, rows: bands('kk kk .k kk k. .k k. .k k. .. .k .. k. .. .. ..') },
@@ -153,10 +149,9 @@ SG.hideout = {
         if (y === 10) return 'sky';
         if (y === 9) return 'haze';
         if (y === 8) return 'deep';
-        if (y === 7) return HILLS.at(x % HILLS_W, 0);
+        if (y === 7) return 'ridge ' + x % 6;
         if (y === 6) return 'dusk 3';
         if (y === 5) return 'dusk 2';
-        if ((y === 2 || y === 3) && x >= 9 && x < 11) return MOON.at(x - 9, y - 2);     // (one moon, as the level starts)
         if (y === 4) return 'dusk 1';
         m = Math.sin((x % 40) * 12.9898 + y * 78.233) * 43758.5453;       // (scattered)
         m -= Math.floor(m);
@@ -180,8 +175,11 @@ SG.tileSets.push({
         background: 2,      // red: the last light
         sky: 0, skyRow: 11, // black: the night above character row 11 (the lower half of 'dusk 2')
         mc1: 8,             // b  orange: wood, firelight
-        mc2: 0              // k  black: outlines, the hills
+        mc2: 0,             // k  black: outlines
+        far: 1,             // the ridge moves at half speed
+        moonX: 236, moonY: 103  // the moon stands still, in the black part of the sky
     },
+    ridge: RIDGE,
     tiles: TILES,
     blocks: P.BLOCKS,
     symbols: symbols

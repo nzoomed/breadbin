@@ -77,6 +77,7 @@ var LevelIO = (function () {
             levels: [{ name: 'Level ' + (ver === 1 ? 1 : b[LF.LEVEL_NUM] || 1) }], level: 0,
             colours: {
                 border: b[LF.BORDER], background: b[LF.BG], mc1: b[LF.MC1], mc2: b[LF.MC2],
+                far: ver >= 10 ? b[LF.FAR] : 0, moonX: ver >= 10 ? b[LF.MOON_X] : 0, moonY: ver >= 10 ? b[LF.MOON_Y] : 0,
                 skyRow: ver >= 10 ? b[LF.SKY_ROW] : 0, sky: ver >= 10 ? b[LF.SKY_COL] : b[LF.BG],
                 spriteMc1: b[LF.SPR_MC1], spriteMc2: b[LF.SPR_MC2], player: b[LF.PLAYER_COL]
             },
@@ -290,6 +291,9 @@ var LevelIO = (function () {
 
         var c = p.colours;
         colour(c.border, 'The border colour'); colour(c.background, 'The background colour');
+        if ((c.far || c.moonX || c.moonY) && !(inRange(c.far, 0, 1) && inRange(c.moonX, 0, 255) && inRange(c.moonY, 0, 255)))
+            err('The far scenery (far, moonX, moonY) has wrong numbers.');
+        if (c.far && p.chars.length <= LF.FAR_CHARS) err('The far ridge needs characters 1-' + LF.FAR_CHARS + '.');
         if (c.skyRow) {
             colour(c.sky, 'The upper background colour');
             if (!inRange(c.skyRow, 0, 255)) err('The row where the background changes colour must be 0-255.');
@@ -384,7 +388,7 @@ var LevelIO = (function () {
             if (more.enemies.length !== nTypes || more.outline.length !== LF.PLAYER_FRAMES ||
                 more.outline.concat.apply(more.outline, more.enemies).some(function (s) { return s.length !== sb; }))
                 err('The player\'s outline and the enemies\' frames 3 and 4 must be whole sprites, one set for each.');
-            var over = extraAt(p) + 24 * LF.SPRITE_BYTES - LF.MUSIC_MAX;
+            var over = extraAt(p) + LF.XS_COUNT * LF.SPRITE_BYTES - LF.MUSIC_MAX;
             if (over > 0) err('The tune is ' + over + ' bytes too long for the player\'s outline and the enemies\' frames 3 and 4, which are kept after it.');
         }
 
@@ -443,7 +447,7 @@ var LevelIO = (function () {
     }
 
     // More sprite frames (p.sprites.more = {enemies: [[frame 3, frame 4] for each type], outline: [the
-    // player's 4 frames, hires]} or nothing): kept in memory after the tune (LF_XSPR in
+    // player's 4 frames, hires], moon: a frame or nothing} or nothing): kept in memory after the tune (LF_XSPR in
     // src/level_format.inc), so they go with it in the game file, also without a tune.
     function mirrorHires(h) {
         var b = unhex(h), out = [];
@@ -457,7 +461,7 @@ var LevelIO = (function () {
     function extraFrames(p) {
         var none = new Array(LF.SPRITE_BYTES * 2 + 1).join('0'), m = p.sprites.more, en = [];
         for (var t = 0; t < LF.MAX_ETYPES; t++) for (var f = 0; f < 2; f++) en.push(m.enemies[t] ? m.enemies[t][f] : none);
-        return en.concat(en.map(SpriteOps.flip), m.outline, m.outline.map(mirrorHires));
+        return en.concat(en.map(SpriteOps.flip), m.outline, m.outline.map(mirrorHires), [m.moon || none]);
     }
     function withExtra(p) {
         if (!p.sprites.more) return p.music;
@@ -468,8 +472,9 @@ var LevelIO = (function () {
     }
     function splitExtra(p, ptr) {
         var at = ptr * 64 + 0x4000 - LF.MUSIC_ADDR, SB = LF.SPRITE_BYTES, f = [];
-        for (var i = 0; i < 24; i++) f.push(p.music.data.substr((at + i * SB) * 2, SB * 2));
+        for (var i = 0; i < LF.XS_COUNT; i++) f.push(p.music.data.substr((at + i * SB) * 2, SB * 2));
         p.sprites.more = { enemies: p.enemyTypes.map(function (e, t) { return [f[t * 2], f[t * 2 + 1]]; }), outline: f.slice(16, 20) };
+        if (/[^0]/.test(f[24])) p.sprites.more.moon = f[24];
         p.music.data = p.music.data.substr(0, at * 2);
         if (!p.music.play) p.music = null;
     }
@@ -515,6 +520,7 @@ var LevelIO = (function () {
         var nChars = p.chars.length, nTiles = p.tiles.length, nTypes = p.enemyTypes.length, c = p.colours;
         out[0] = 0x4c; out[1] = 0x56; out[2] = 0x4c; out[LF.VER] = LF.VERSION;
         out[LF.BORDER] = c.border; out[LF.BG] = c.background; out[LF.MC1] = c.mc1; out[LF.MC2] = c.mc2;
+        out[LF.FAR] = c.far || 0; out[LF.MOON_X] = c.moonX || 0; out[LF.MOON_Y] = c.moonY || 0;
         out[LF.SKY_ROW] = c.skyRow || 0; out[LF.SKY_COL] = c.sky === undefined ? c.background : c.sky;
         out[LF.SPR_MC1] = c.spriteMc1; out[LF.SPR_MC2] = c.spriteMc2; out[LF.PLAYER_COL] = c.player;
         out[LF.MAP_W] = p.map.width & 255; out[LF.MAP_WH] = p.map.width >> 8; out[LF.MAP_H] = p.map.height;

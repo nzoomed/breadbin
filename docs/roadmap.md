@@ -301,7 +301,10 @@ is F5.
 
 **The look:** the door opens (a tile animation), the screen goes dark, and the new place appears.
 
-### F17. Scenery that moves slower than the foreground (L, engine and editor) - an idea
+### F17. Scenery that moves slower than the foreground (L, engine and editor) - on trial
+
+Sundown Gulch's Hideout has the first two below (`src/far.inc`): a moon that stands still and a ridge of pines. Together
+they cost it some speed: its last fight misses 5.4% of the frames instead of 3.6% on PAL, 11.3% instead of 8.9% on NTSC.
 
 The VIC-II has one character layer, so the far scenery has to be moved by hand. Three ways, cheapest first:
 

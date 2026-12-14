@@ -173,7 +173,11 @@ per enemy type, and the squashed enemy shared by all types.
 A project can also have four frames per enemy type and a fine black **outline** (24 pixels a row) over
 the player: `sprites.more` in the project file (docs/level-format.md, Extra sprite frames), as Sundown
 Gulch's `make.js` writes it. The tab then shows all four enemy frames to draw in, and the outline over the player; the
-outline itself can't be drawn there yet. These frames take 1536 bytes of the tune's 3584.
+outline itself can't be drawn there yet. These frames take 1600 bytes of the tune's 3584.
+
+A tile set's colours can hold `far`, `moonX` and `moonY`: a far ridge that moves at half speed and a moon that stands still
+(docs/level-format.md, Far scenery), as in Sundown Gulch's Hideout. The editor keeps them and shows the ridge as any tiles,
+but has no fields for them yet. Don't draw in the ridge's tiles there: their characters have fixed places.
 
 ## Settings
 

@@ -74,6 +74,9 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 83 | 1 | the background colour above that row (below it: byte 5) |
 | 84 | 2 | offset of the doors and rooms, or 0 for none |
 | 86 | 1 | the sprite number of the extra sprite frames, or 0 for none |
+| 87 | 1 | 1: characters 1-24 are a far ridge that moves at half speed, 0: none |
+| 88 | 1 | a moon that stands still: its sprite's X, or 0 for none |
+| 89 | 1 | its sprite's Y when the camera is at the top of the map |
 
 The change at byte 82 comes about 3 lines into that row, give or take a line: fill the row with the
 other three colours, so that the background doesn't show there.
@@ -184,13 +187,21 @@ Left-facing copies are made by the engine.
 **Enemy sprite frames**: number of types x 2 x 64 bytes, two animation frames per type, facing right.
 The 16x16 hitbox is the bottom middle of the sprite (5 empty rows on top).
 
-**Extra sprite frames** (byte 86, `XS_*` in `src/level_format.inc`): 24 x 64 bytes kept in memory after
+**Extra sprite frames** (byte 86, `XS_*` in `src/level_format.inc`): 25 x 64 bytes kept in memory after
 the tune, on a 64 byte border, and stored as the end of the music section's data (also in a game without
 a tune, with 0 songs and play address 0), so they are in the game file only and count towards the tune's
 3584 bytes. First frames 3 and 4 of the 4 enemy types, then the same facing left: the enemies then walk in 4 frames. Then
 the player's outline, a hires sprite for each of the 4 frames, and the same facing left. It is shown in black over the
 player's own sprite, always as hardware sprite 0, so the others share 7. When one of them would be left
 out for it, the outline goes away for up to 2 seconds. So the player's own frames should look right without it.
+Last, the moon (byte 88), in the sprite colours and white.
+
+**Far scenery** (bytes 87-89; the engine: `src/far.inc`): a ridge one tile high that repeats every 6 tiles,
+in single pixels: characters 1-12 are its upper half from left to right, 13-24 the lower, with a colour below 8
+in the map. The engine rotates their pixels as the camera moves. Only lines 4-12 of the 16 move, so lines 0-3
+must be empty and 13-15 full. Where something stands in front of the ridge, its tile must not show
+the ridge's own pixels, as those couldn't move with the rest. The moon doesn't move from side to side; it is
+shown in the level's first room only, in front of everything, so it belongs in the empty sky.
 
 **Squashed enemy**: 64 bytes, shared by all types.
 

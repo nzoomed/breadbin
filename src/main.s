@@ -28,6 +28,7 @@
 .import __BSS_RUN__, __BSS_SIZE__
 .import __HICODE_LOAD__, __HICODE_RUN__, __HICODE_SIZE__, __HIRAM_START__
 .import __HUDCODE_LOAD__, __HUDCODE_RUN__, __HUDCODE_SIZE__, __HLCODE_LOAD__, __HLCODE_RUN__, __HLCODE_SIZE__
+.import __FARCODE_LOAD__, __FARCODE_RUN__, __FARCODE_SIZE__
 .import __EXCODE_LOAD__, __EXCODE_RUN__, __EXCODE_SIZE__
 .import __LOWCODE_LOAD__, __LOWCODE_RUN__, __LOWCODE_SIZE__
 
@@ -292,6 +293,7 @@ boot:   sei
         jsr boot_copy
         BOOT_COPY HLCODE
         BOOT_COPY EXCODE
+        BOOT_COPY FARCODE
         BOOT_COPY LOWCODE
         ; how far the block goes (or a little further): to the end of its title
         ; picture, else of its tune, else of its map
@@ -507,6 +509,7 @@ main_loop:
         lda #0
         sta tick
         sta no_prep
+        jsr far_frame           ; the far ridge, for the screen now shown (far.inc)
 
         ; --- just after the flip: fix colour RAM if the screen moved -------
         lda colour_pending
@@ -570,6 +573,7 @@ main_loop:
         jsr draw_player
 :       jsr draw_shots          ; (shots.inc)
         jsr draw_enemies
+        jsr draw_moon           ; (far.inc)
         jsr mux_finish
         lda hud_dirty
         beq :+
@@ -2078,6 +2082,7 @@ init_charset:
 .include "hearts.inc"
 .include "goals.inc"
 .include "doors.inc"
+.include "far.inc"
 
 ; ---------------------------------------------------------------------------
 .segment "RODATA"

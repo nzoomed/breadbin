@@ -165,6 +165,7 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/game.inc` | the game around the levels: title screen, level complete, game over, loading the next level from disk or cartridge |
 | `src/efboot.s` | the start-up code of an EasyFlash cartridge (bank 0): copies the game to `$0801` and starts it |
 | `src/picview.s` | the title picture's viewer: stored after the picture, copied to `$C400` and run when the game loads (shows it, plays the title song, waits for fire) |
+| `src/far.inc` | far scenery: a ridge that moves at half speed, a moon that stands still |
 | `src/mux.inc` | sprite multiplexer and the raster IRQ chain (flip, sprite reuse, status bar) |
 | `src/sky.inc` | a second background colour for the top of the map, changed by a timer when the beam gets there |
 | `src/enemies.inc` | enemy behaviours, stomp and damage |

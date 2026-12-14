@@ -47,7 +47,7 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $9450-$94FF  HUDCODE: the status bar's setup (c64.cfg, main.s boot)
 ; $9500-$A94F  colour map strip      (under BASIC ROM, which is banked out)
 ; $A980-$BFFF  the level's packed map, characters and sprites, copied here at the start (MAPDATA)
-; $6700-$7D30  generated colour shift routine (camera moving left)
+; $6700-$7D2F  generated colour shift routine (camera moving left) ($7D30-$7DCF: debug histogram)
 ; $C000-$C07F  entry points of the generated colour shift rows
 ; $C080-$C0FF  HLCODE: hearts and ammunition (hearts.inc)
 ; $C100-$C3FF  coins taken in this level (TAKEN_*, stream.inc)
@@ -56,7 +56,8 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $C840-$C9FF  EXCODE: what a life lost brings back (stream.inc), the player's outline (c64.cfg, main.s boot)
 ; $CA00-$CEFF  BSS: level tables (character behaviour, physics, enemy types),
 ;              multiplexer lists + enemy tables
-; $CF00-$CF3F  edge buffers ($CF40-$CFDF: debug histogram)
+; $CF00-$CF3F  edge buffers
+; $CF40-$CFFF  FARCODE: the far ridge (far.inc; c64.cfg, main.s boot)
 ; $E000-$F6BA  generated colour shift routine (right / down), under KERNAL ROM
 ; $F6BB-$FFF9  HICODE: the code that only sets a level up (c64.cfg, main.s boot)
 ; $7E10-$7FFE  BSS3: shots, enemy hits and some enemy tables (cleared at each level)
@@ -75,7 +76,7 @@ colrow_left_lo  = COLROW_TABS + $40
 colrow_left_hi  = COLROW_TABS + $60
 edge_left       = $CF00
 edge_right      = $CF20
-DBG_HIST        = $CF40 ; debug builds: logic-time histogram, 2 x 40 buckets x 2 bytes
+DBG_HIST        = $7D30 ; debug builds: logic-time histogram, 2 x 40 buckets x 2 bytes
 MAPDATA         = $A980 ; the packed map (MAP_DATA_MAX bytes, to $BFFF)
 MAP_DATA_MAX    = $C000 - MAPDATA
 TAKEN_LO        = $C100 ; coins taken: column (low, high byte), row of the top-left cell

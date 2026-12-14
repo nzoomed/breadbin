@@ -296,6 +296,15 @@
             'sprite frames by ref: ' + l.length + ' frames listed, a change exports to the right place');
     });
 
+    attempt('far scenery', function () {
+        var q = fresh();
+        while (q.chars.length < 30) q.chars.push(q.chars[0]);
+        q.colours.far = 1; q.colours.moonX = 236; q.colours.moonY = 103;
+        TileOps.tidy(q);
+        var c = LevelIO.importLevel(LevelIO.exportLevel(q)).colours;
+        log(q.chars.length >= 25 && c.far === 1 && c.moonX === 236 && c.moonY === 103 && fresh().colours.far === 0,
+            'far scenery: read back, and tidying leaves the ridge its characters');
+    });
     attempt('extra sprite frames', function () {
         var q = fresh(), h = p.sprites.player[0];
         q.sprites.more = { enemies: q.enemyTypes.map(function (e, t) { return [SpriteOps.flip(q.sprites.enemies[t][0]), q.sprites.enemies[t][1]]; }),

@@ -380,6 +380,30 @@ try {
     Save-Shot $vm "$out\shot-3-chain.png"
 } finally { Stop-ViceMon $vm }
 
+# the Hideout's far scenery (src/far.inc): the ridge's pixels go half as far as the camera, and the moon stays
+$vm = Start-Game (New-GameAt 4 12 10 'far' -NoEnemies)
+try {
+    function Get-Ridge($vm) {                                     # its line 11 (of 0-15), 96 pixels
+        $b = Get-Mem $vm (0x4800 + 8) 192 -Hold
+        return -join (0..11 | % { [Convert]::ToString($b[96 + $_ * 8 + 3], 2).PadLeft(8, '0') })
+    }
+    Hold $vm 0 10
+    $first = Get-Ridge $vm; $from = Get-Word $vm 'camx'; $wrong = 0; $moons = @{}
+    for ($i = 0; $i -lt 130; $i++) {
+        Hold $vm $(if ($i -lt 70) { 8 } else { 4 }) 1
+        $cam = Get-Word $vm 'camx'
+        $by = ((($cam -shr 1) - ($from -shr 1)) % 96 + 96) % 96
+        $now = Get-Ridge $vm
+        if ($now -ne $first.Substring(96 - $by) + $first.Substring(0, 96 - $by)) { $wrong++ }
+        if ($cam -gt $far) { $far = $cam }
+        $n = (Get-Mem $vm $lbl['v_count'] 1 -Hold)[0] - 1
+        $moons["$((Get-Mem $vm ($lbl['v_xl'] + $n) 1 -Hold)[0])"] = 1
+    }
+    Check "the ridge moves half as far as the camera, there and back (camera $from to $far, $wrong of 130 frames wrong)" ($far -gt $from + 80 -and $wrong -eq 0)
+    Check "the moon stands still (x $($moons.Keys -join ', '))" ($moons.Count -eq 1 -and $moons['236'])
+    Save-Shot $vm "$out\shot-4-ridge.png"
+} finally { Stop-ViceMon $vm }
+
 # cartridges taken after a checkpoint are there again after a life lost (level 3: the lamp post at
 # column 97, the cartridges at 99), and stay where they are while the sheriff has 99 shots
 $vm = Start-Game (New-GameAt 3 95 10 'again' -NoEnemies)
