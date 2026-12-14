@@ -108,8 +108,7 @@ var ROOM = [
     { name: 'bottles', colour: GREEN, rows: SHELF.concat(SHELF) },
     { name: 'red bottles', colour: [RED, YELLOW, WHITE, RED], rows: SHELF.concat(SHELF) },
     { name: 'card table', colour: GREEN, rows: within(rep('........', 8).concat(['YYYYYYYY', 'kYYYYYYk', 'kkkkkkkk', '...kk...', '...kk...', '...kk...', '..kkkk..', '.kkkkkk.'])) },
-    { name: 'jail key', colour: YELLOW, attr: 'key', rows: within(['........', '..kkkk..', '.kYYYYk.', 'kYYkkYYk', 'kYkkkkYk', 'kYYkkYYk', '.kYYYYk.', '..kYYk..',
-                                                                  '..kYYk..', '..kYYkk.', '..kYYYYk', '..kYYkk.', '..kYYYYk', '..kYYkk.', '...kk...', '........']) }
+    { name: 'jail key', colour: YELLOW, attr: 'key', rows: within(P.KEY) }
 ];
 // what SG.town.place draws for the symbols of a room
 var ROOM_SYMBOLS = { '#': 'room side', '=': 'room ledge', 'L': 'room lamp', 'b': 'bar', 'o': 'bottles', 'O': 'red bottles', 'T': 'card table',

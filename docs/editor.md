@@ -109,7 +109,7 @@ tile with the *Pickup: the key* behaviour, anywhere in the level (Problems warns
   join two tiles with the **Doors** tool: where the player stands outside the door, and where inside. In
   the game, up in front of a door goes through it. Nothing is loaded, and what was taken or beaten stays
   so. A room is at least 20 tiles wide (a screen); a level has at most 8 rooms, the first included, and
-  16 doors. A coin taken inside leaves what is most common there (the wall). Keep checkpoints out of the
+  16 doors. A coin taken inside leaves what is most common beside the coins and pickups there (the wall). Keep checkpoints out of the
   rooms: only one further right than the last counts.
 * With the tile tools, right-click picks up the tile under the mouse.
 * Pick a tile from the **Tiles** panel; the letters show what it does: S solid, P platform, C coin or pickup, B block, G goal, L locked goal (by enemies or the key), K checkpoint.

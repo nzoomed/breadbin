@@ -93,9 +93,13 @@ var TILES = [
     // dynamite
     { name: 'crate', colour: RED, attr: 'solid', rows: CRATE },
     { name: 'stones', colour: RED, rows: rep('........', 9).concat(['...kk...', '..kbbk..', '.kbbYbk.', '.kbYYkkk', 'kkkkkbbk', 'kbbkbbYk', 'kYYkbYYk']) },
-    // the gate the miners are held behind: reaching it frees them and ends the level
-    { name: 'gate top', colour: WHITE, attr: 'locked', rows: ['kkkkkkkk', 'bbbbbbbb', 'bbbbbbbb', 'kkkkkkkk'].concat(rep(BARS.replace(/\./g, 'k'), 12)) },
-    { name: 'gate', colour: WHITE, attr: 'locked', rows: rep(BARS.replace(/\./g, 'k'), 4).concat(['YYYYYYYY', 'bbbbbbbb', 'kkkkkkkk'], rep(BARS.replace(/\./g, 'k'), 7), ['YYYYYYYY', 'kkkkkkkk']) }
+    // the mouth of a side tunnel, framed in timber (a door: up goes through), and the gate's key inside
+    { name: 'tunnel top', colour: YELLOW, rows: ['YYYYYYYY', 'bbbYbbbb', 'kkkkkkkk', 'YbkkkkYb'].concat(rep('YbkkkkYb', 12)) },
+    { name: 'tunnel', colour: YELLOW, rows: rep('YbkkkkYb', 16) },
+    { name: 'gate key', colour: YELLOW, attr: 'key', rows: P.KEY },
+    // the gate the miners are held behind: reaching it (with the key) frees them and ends the level
+    { name: 'gate top', colour: WHITE, attr: 'locked+key', rows: ['kkkkkkkk', 'bbbbbbbb', 'bbbbbbbb', 'kkkkkkkk'].concat(rep(BARS.replace(/\./g, 'k'), 12)) },
+    { name: 'gate', colour: WHITE, attr: 'locked+key', rows: rep(BARS.replace(/\./g, 'k'), 4).concat(['YYYYYYYY', 'bbbbbbbb', 'kkkkkkkk'], rep(BARS.replace(/\./g, 'k'), 7), ['YYYYYYYY', 'kkkkkkkk']) }
 ], P.basics({ coin: YELLOW, box: YELLOW, canteen: CYAN, star: YELLOW, bag: WHITE, heart: WHITE }).filter(function (t) { return !/^box( bonus| heart)?$/.test(t.name); }));
 
 // ---- the level's parts in their places ---------------------------------------------------
@@ -107,7 +111,7 @@ TILES.push({ name: 'cave dark', colour: RED, rows: rep('kkkkkkkk', 16) });
 
 var symbols = SG.symbolsFor({
     '.': 'cave', 'S': 'silver', '_': 'deck', 'T': 'deck on post', '|': 'post', '=': 'brace', '-': 'lintel', 'Y': 'lintel on post',
-    '/': 'chain', 'r': 'rails', 'C': 'cart left', 'D': 'cart right', 'l': 'lantern', 'X': 'crate', 'o': 'stones', 'G': 'gate top', 'H': 'gate'
+    '/': 'chain', 'r': 'rails', 'C': 'cart left', 'D': 'cart right', 'l': 'lantern', 'X': 'crate', 'o': 'stones', 't': 'tunnel top', 'y': 'tunnel', 'K': 'gate key', 'G': 'gate top', 'H': 'gate'
 });
 Object.keys(ROCK.symbols).forEach(function (k) { symbols[k] = ROCK.symbols[k]; });
 

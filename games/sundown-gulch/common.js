@@ -34,6 +34,9 @@ SG.parts = (function () {
                  '...kk...', '........', '........', '........', '........', '........', '........', '........'];
     var AMMO = ['........', '........', '..k..k..', '.kbkkbk.', 'kbbkkbbk', 'kbbkkbbk', 'kYYkkYYk', 'kYYkkYYk',
                 'kYYkkYYk', 'kYYkkYYk', 'kYYkkYYk', 'kYYkkYYk', 'kkkkkkkk', 'kYYkkYYk', 'kYYkkYYk', 'kkkkkkkk'];
+    // a key: the way out needs it (goal+key, locked+key)
+    var KEY = ['........', '..kkkk..', '.kYYYYk.', 'kYYkkYYk', 'kYkkkkYk', 'kYYkkYYk', '.kYYYYk.', '..kYYk..',
+               '..kYYk..', '..kYYkk.', '..kYYYYk', '..kYYkk.', '..kYYYYk', '..kYYkk.', '...kk...', '........'];
     // a lamp post: a checkpoint (touched, the sheriff starts here again after a life)
     var LAMP = ['..kkkk..', '.kYYYYk.', '.kYbbYk.', '.kYbbYk.', '.kYYYYk.', '..kkkk..', '...kk...', '...kk...',
                 '...kk...', '...kk...', '...kk...', '...kk...', '...kk...', '...kk...', '..kkkk..', '.kkkkkk.'];
@@ -218,7 +221,7 @@ SG.parts = (function () {
         } };
     }
 
-    return { stones: stones, terrain: terrain, outline: outline, picture: picture, timber: timber, C: C, rep: rep,flip: flip, EMPTY: EMPTY, CACTUS: CACTUS, basics: basics,
+    return { KEY: KEY, stones: stones, terrain: terrain, outline: outline, picture: picture, timber: timber, C: C, rep: rep,flip: flip, EMPTY: EMPTY, CACTUS: CACTUS, basics: basics,
              BASIC_SYMBOLS: BASIC_SYMBOLS, BLOCKS: BLOCKS, board: board, pairs: pairs };
 })();
 

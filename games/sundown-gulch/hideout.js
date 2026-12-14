@@ -24,7 +24,7 @@ var EARTH = P.terrain({
         var h = (x * 13 + y * 29 + ((x * y) % 7) * 5) % 41;
         return h < 5 ? 'k' : h < 9 ? 'b' : 'Y';
     },
-    colour: RED, crustColour: GREEN, noRoof: true,
+    colour: RED, crustColour: GREEN, noRoof: true, solid: '#{',
     crust: function (x, y) {
         var blade = [0, 2, 1, 0, 1, 3, 0, 1][x & 7], deep = 3 + [1, 0, 2, 1, 0, 1, 2, 0][(x * 3) & 7];
         return y < blade ? 'k' : y < deep ? ((x + y * 3) % 7 === 0 ? 'k' : 'Y') : y === deep ? 'k' : null;
@@ -117,6 +117,9 @@ var TILES = [
     // the cabin the banker is held in: reaching its door frees him and ends the game
     { name: 'door top', colour: YELLOW, attr: 'locked', rows: DOOR_TOP },
     { name: 'door', colour: YELLOW, attr: 'locked', rows: DOOR },
+    // a cabin that can be entered (a door: up goes through): its open door, the light behind it
+    { name: 'open door top', colour: YELLOW, rows: ['bbbbbbbb', 'bbbbbbbb', 'kkkkkkkk'].concat(rep('bkYYYYkb', 13)) },
+    { name: 'open door', colour: YELLOW, rows: rep('bkYYYYkb', 16) },
     // the watchtower: a platform on braced legs
     { name: 'tower rail', colour: BLACK, rows: rep('........', 8).concat(['bbbbbbbb', 'kkkkkkkk', '..bk....', '..bk....', '..bk....', '..bk....', '..bk....', '..bk....']) },
     { name: 'tower brace', colour: BLACK, rows: ['bk....bk', '.bk..bk.', '..bkbk..', '...bk...', '..bkbk..', '.bk..bk.', 'bk....bk', 'bbbbbbbb', 'kkkkkkkk'].concat(rep('........', 7)) },
@@ -136,13 +139,14 @@ SG.hideout = {
     // each '#' the right tile of ground; a cabin's wall with its corners
     place: function (text) {
         return EARTH.place(text).split('\n').map(function (r) {
-            return r.replace(/[wWdD]+/g, function (m) {
-                return m.replace(/^w/, '{').replace(/w$/, '}');
+            return r.replace(/(\{?)([wWdDej]+)(\}?)/g, function (all, left, m, right) {
+                return left + (left ? m : m.replace(/^w/, '{')).replace(/w$/, right ? 'w' : '}') + right;
             });
         }).join('\n');
     },
     backdrop: function (x, y) {
         var m = x % 40;
+        if (x >= 173) return y < 6 || y > 10 ? 'deep' : 'sky';          // in the cabin
         if (y >= 11) return y === 11 ? 'deep 1' : 'deep';
         if (y === 10) return 'sky';
         if (y === 9) return 'haze';
@@ -160,7 +164,7 @@ SG.hideout = {
 
 var symbols = SG.symbolsFor({
     '.': 'sky', '{': 'logs left', 'w': 'logs', '}': 'logs right', 'W': 'window', '-': 'roof', '/': 'roof left', ';': 'roof right', 'u': 'chimney',
-    'd': 'door top', 'D': 'door',
+    'd': 'door top', 'D': 'door', 'e': 'open door top', 'j': 'open door',
     '_': 'plank', 'T': 'plank post', '|': 'post', '~': 'tower rail', '=': 'tower brace', 'R': 'plank rope', 'i': 'rope',
     'f': 'campfire', 'O': 'barrel', 'n': 'fence', 'C': 'pine top', 'Y': 'pine',
     'K': 'KEEP OUT sign 1', 'E': 'KEEP OUT sign 2', 'P': 'KEEP OUT sign 3', 'U': 'KEEP OUT sign 4', 't': 'KEEP OUT sign 5'

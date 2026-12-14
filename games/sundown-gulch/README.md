@@ -7,8 +7,8 @@ clear them out, and free the people they've locked up. Each level ends with an a
 
 1. **Main Street**: free the deputy from the jail at the far end of town. It's locked: the key is upstairs in the saloon.
 2. **Red Rock Canyon**: cross the chasms and cliffs to the stolen stagecoach and its driver.
-3. **The Silver Mine**: go down into the mine, over its shafts, and free the miners.
-4. **The Hideout**: the gang's camp in the hills at nightfall, where they hold the town's banker.
+3. **The Silver Mine**: go down into the mine, over its shafts, and free the miners. Their gate's key is in a side tunnel, through the opening in the lantern hall.
+4. **The Hideout**: the gang's camp in the hills at nightfall, where they hold the town's banker. One cabin's door is open: the gang's stores are inside, guarded.
 
 **Work in progress.** This is its first release. All four levels can be played, with music, sounds and a title picture. The sheriff has 3 hearts a
 life and counts his shots: 20 to start each life, at most 50, 15 more from each box of cartridges.
@@ -16,7 +16,7 @@ A heart lying about gives one back. Gunmen shoot back when they face the sheriff
 jump over their bullets.
 
 Each level ends at the place under the yellow arrow sign: the jail's door, the stagecoach, the mine's
-gate, the cabin's door. The saloon's door has the sign too: press up in front of it to go in, and
+gate, the cabin's door. The doors you can go through have the sign too (the saloon's, the side tunnel's and the open cabin's): press up in front of it to go in, and
 again to come out. (The other doors are only painted on.) The way out is locked until the gang waiting
 there is beaten: touch it to see how many are left, and once they are, walk into it to finish the
 level. Lamp posts along the way are checkpoints: after a life lost the sheriff starts again at the

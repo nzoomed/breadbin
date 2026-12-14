@@ -190,12 +190,12 @@ foreach ($g in @(@(1, 163, 11, 'the jail door', 2, 7), @(2, 199, 10, 'the stagec
         $n = (Get-Mem $vm $lbl['ob_n'] 1)[0]
         Check "level $($g[0]): $($g[3]) stays locked while the gang is there" $held
         Save-Shot $vm "$out\shot-$($g[0])-locked.png"
-        if ($g[0] -eq 1) {                                         # the jail also needs the key
-            Check 'level 1: without the key the status bar asks for it, whoever is there' ((Get-Mem $vm $lbl['gl_msg'] 1)[0] -gt 0 -and (Get-Mem $vm $lbl['gl_n'] 1)[0] -eq 0)
+        if ($g[0] -in 1, 3) {                                      # the jail and the mine's gate also need the key
+            Check "level $($g[0]): without the key the status bar asks for it, whoever is there" ((Get-Mem $vm $lbl['gl_msg'] 1)[0] -gt 0 -and (Get-Mem $vm $lbl['gl_n'] 1)[0] -eq 0)
             Set-Mem $vm $lbl['key_on'] ([byte[]](1))
             Start-Sleep -Milliseconds 2500
-            Check 'level 1: with the key it stays locked while the gang is there' ((Get-Mem $vm $lbl['gstate'] 1)[0] -eq 0)
-            Save-Shot $vm "$out\shot-1-locked2.png"
+            Check "level $($g[0]): with the key it stays locked while the gang is there" ((Get-Mem $vm $lbl['gstate'] 1)[0] -eq 0)
+            Save-Shot $vm "$out\shot-$($g[0])-locked2.png"
         }
         $m = (Get-Mem $vm $lbl['gl_msg'] 1)[0]; $left = (Get-Mem $vm $lbl['gl_n'] 1)[0]
         Check "level $($g[0]): and the status bar says how many are left ($left)" ($m -gt 0 -and $m -le 64 -and $left -eq $g[5])
@@ -257,6 +257,57 @@ try {
     Put $vm $lbl['py'] ([byte[]](0x80, 0x03))                       # (fallen out of the map)
     Hold $vm 0 30
     Check "a life lost inside: the start in the street again, the key kept (x $(Get-Word $vm 'px'), camera $(Get-Word $vm 'camx'))" ((Get-Mem $vm $lbl['key_on'] 1 -Hold)[0] -eq 1 -and (Get-Word $vm 'px') -eq 36 * 16 -and (Get-Word $vm 'camx') -lt 36 * 16)
+} finally { Stop-ViceMon $vm }
+
+# the mine's side tunnel (level3.js): its mouth is column 110 of the hall, and column 156 of the
+# room from column 154 on; the gate's key is on the scaffold there, at column 177 in row 7
+$vm = Start-Game (New-GameAt 3 110 10 'side-tunnel' -NoEnemies)
+try {
+    Hold $vm 0 5
+    Hold $vm 1 2
+    Hold $vm 0 10
+    $x = Get-Word $vm 'px'
+    Check "the Silver Mine: up at the tunnel's mouth goes in (x $x, camera $(Get-Word $vm 'camx'))" ($x -eq 156 * 16 + 2 -and (Get-Word $vm 'camx') -eq 154 * 16)
+    Save-Shot $vm "$out\shot-3-side.png"
+    Put-At $vm (162 * 16) 10
+    Hold $vm 0 20
+    $r = Jump $vm 8 30
+    Check "the side tunnel: a jump lands on its first trestle (row $r)" ($r -eq 7)
+    Put-At $vm (175 * 16) 7
+    Hold $vm 0 40
+    Check 'no key yet' ((Get-Mem $vm $lbl['key_on'] 1 -Hold)[0] -eq 0)
+    Save-Shot $vm "$out\shot-3-key.png"
+    for ($i = 0; $i -lt 8 -and -not (Get-Mem $vm $lbl['key_on'] 1 -Hold)[0]; $i++) { Hold $vm 8 6 }
+    Check 'walking right on the scaffold gets the key' ((Get-Mem $vm $lbl['key_on'] 1 -Hold)[0] -eq 1)
+    Hold $vm 0 10
+    Save-Shot $vm "$out\shot-3-taken.png"
+    Put-At $vm (156 * 16) 10
+    Hold $vm 0 5
+    Hold $vm 1 2
+    Hold $vm 0 6
+    Check "and up at the mouth goes back to the hall (x $(Get-Word $vm 'px'))" ((Get-Word $vm 'px') -eq 110 * 16 + 2)
+} finally { Stop-ViceMon $vm }
+
+# the Hideout's open cabin (level4.js): its door is column 97, and column 176 of the room from column 173 on
+$vm = Start-Game (New-GameAt 4 97 10 'cabin-door' -NoEnemies)
+try {
+    Hold $vm 0 5
+    Save-Shot $vm "$out\shot-4-door.png"
+    Hold $vm 1 2
+    Hold $vm 0 10
+    $x = Get-Word $vm 'px'
+    Check "the Hideout: up at the open door goes into the cabin (x $x, camera $(Get-Word $vm 'camx'))" ($x -eq 176 * 16 + 2 -and (Get-Word $vm 'camx') -eq 173 * 16)
+    Save-Shot $vm "$out\shot-4-inside.png"
+    Put-At $vm (187 * 16) 10
+    Hold $vm 0 40
+    $r = Jump $vm 8 30
+    Check "the cabin: a jump from the floor lands in the loft (row $r)" ($r -eq 7)
+    Save-Shot $vm "$out\shot-4-loft.png"
+    Put-At $vm (176 * 16) 10
+    Hold $vm 0 5
+    Hold $vm 1 2
+    Hold $vm 0 6
+    Check "and up at the door goes back out (x $(Get-Word $vm 'px'))" ((Get-Word $vm 'px') -eq 97 * 16 + 2)
 } finally { Stop-ViceMon $vm }
 
 # a checkpoint: Main Street's first lamp post (column 48); walking past it makes

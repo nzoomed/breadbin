@@ -434,16 +434,19 @@ var LevelIO = (function () {
     }
 
     // What a taken coin or key leaves in the rooms after the first: [character, colour], the
-    // commonest there of those that do nothing (the wall behind things).
+    // commonest there of those that do nothing (the wall behind things), those beside a coin
+    // or a pickup first.
     function roomBack(p) {
         var n = {}, best = [p.coin.char, p.coin.colour], most = 0;
         if (p.rooms.length) p.map.rows.forEach(function (r) {
             for (var x = p.rooms[0]; x < r.length; x++) {
-                var t = p.tiles[r[x]];
+                var t = p.tiles[r[x]], beside = [r[x - 1], r[x + 1]].some(function (o) {
+                    return o !== undefined && p.tiles[o].chars.some(function (c) { return p.charAttr[c] & LF.ATTR_COIN; });
+                });
                 t.chars.forEach(function (c, k) {
                     var key = c + ',' + t.colours[k];
                     if (p.charAttr[c]) return;
-                    n[key] = (n[key] || 0) + 1;
+                    n[key] = (n[key] || 0) + (beside ? 10000 : 1);
                     if (n[key] > most) { most = n[key]; best = [c, t.colours[k]]; }
                 });
             }

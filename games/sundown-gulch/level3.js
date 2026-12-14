@@ -1,6 +1,7 @@
 // level3.js - Sundown Gulch, level 3: the Silver Mine.
 // The gang has put the miners to work for them behind a locked gate. Go down
-// into the mine, over its shafts, and free them.
+// into the mine, over its shafts, and free them. The gate's key is in a side tunnel
+// (up goes in through its mouth in the lantern hall, and back), a room after the end of the mine.
 //
 // The map is made of segments of 14 rows, side by side. Draw where rock is (#):
 // SG.mine (mine.js) picks each tile and paints the cave behind. A column with no rock
@@ -16,6 +17,9 @@ SG.levels.push({
     name: 'The Silver Mine',
     tileSet: 'Mine',
     song: 3,                    // the tense theme (tune.s)
+    // the side tunnel: from column 154 on; its mouth, in the hall and inside
+    rooms: [154],
+    doors: [{ x: 110, y: 10, tx: 156, ty: 10 }],
     backdrop: SG.mine.backdrop,
     map: SG.mine.place(SG.joinSegments(14, '.', [
 // the way in
@@ -113,9 +117,9 @@ SG.levels.push({
 ....$.$...../....$.$....
 ....h.g...../....g.a....
 ....T___T.../...T___T...
-....|===|...^...|===|...
-....|...|.......|...|...
-.q.a|...|..X....|...|...
+....|===|...^.Z.|===|...
+....|...|.....t.|...|...
+.q.a|...|..X..y.|...|...
 ########################
 ########################
 ########################
@@ -136,6 +140,23 @@ SG.levels.push({
 ##################################
 ##################################
 ##################################
+`,
+// the side tunnel: over a shaft to the gate's key
+`
+############################
+####S###########S###########
+############################
+#####l######...l...######l##
+#.....####..........###....#
+#..........................#
+#..........................#
+#...........h........g.K...#
+#.........T_T..T_T..T___T..#
+#.t.......|=|..|=|..|===|..#
+#.y...x.s.|.|..|.|..|...|g.#
+#########.|=|..|=|..########
+#########.|.|..|.|..########
+#########.|=|..|=|..########
 `
     ], []))
 });

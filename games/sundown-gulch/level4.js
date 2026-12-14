@@ -2,6 +2,9 @@
 // The gang's camp in the hills, as night falls. They hold the town's banker in
 // the last cabin: get past the watchtowers and the whole gang, and free him.
 //
+// The second cabin's door is open: up goes in, to what the gang has stored there, and back
+// (a room after the end of the camp).
+//
 // The map is made of segments of 14 rows, side by side. Draw where ground is (#):
 // SG.hideout (hideout.js) picks each tile and paints the night sky and the hills behind.
 // A column with no ground at the bottom is a ravine: falling in costs a life. Nothing hangs
@@ -16,6 +19,9 @@ SG.levels.push({
     name: 'The Hideout',
     tileSet: 'Hideout',
     song: 3,                    // the tense theme (tune.s)
+    // the cabin: from column 173 on; its door, in the camp and inside
+    rooms: [173],
+    doors: [{ x: 97, y: 10, tx: 176, ty: 10 }],
     backdrop: SG.hideout.backdrop,
     map: SG.hideout.place(SG.joinSegments(14, '.', [
 // the trail in
@@ -78,7 +84,7 @@ annnn.s...$.Y.nnn.
 ..................
 ..................
 ..................
-......ug..........
+.......gu.........
 ..../-----;.......
 .....wWwWw.....C..
 .q.$.wWwWw.h.$xY..
@@ -112,10 +118,10 @@ annnn.s...$.Y.nnn.
 ..........................
 .........TR__RT...........
 .........|i..i|...........
-...ug....|&..^|.....g.....
+...uZg...|&..^|.....g.....
 ./-----;.|....|./-----;...
-..wWwWw..|....|..wWwWw..C.
-.qwWwWw..|a.x.|..wWwWw..Y.
+..wWeWw..|....|..wWwWw..C.
+.qwWjWw..|a.x.|..wWwWw..Y.
 ##########################
 ##########################
 ##########################
@@ -153,6 +159,23 @@ annnn.s...$.Y.nnn.
 ####################################
 ####################################
 ####################################
+`,
+// inside the cabin: the gang's stores, and a loft
+`
+{wwwwwwwwwwwwwwwwwwwwww}
+{wwwwwwwwwwwwwwwwwwwwww}
+{wwwwwwwwwwwwwwwwwwwwww}
+{wwwwwwwwwwwwwwwwwwwwww}
+{wwwwwwwwwwwwwwwwwwwwww}
+{wwwwwwwwwwwwwwwwwwwwww}
+{wwwwwwwwwwwwwwwwwwwwww}
+{wwwwwwwwwww..m..g.h...}
+{wwwWwwWwwwwT__T___T...}
+{..e........|..|...|...}
+{..j..f..OO.|.x|.g.|.a.}
+{______________________}
+{......................}
+{......................}
 `
     ], []))
 });
