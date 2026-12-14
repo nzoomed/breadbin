@@ -44,11 +44,12 @@ var BACK = [
     { name: 'dusk 2', colour: [BLUE, BLUE, PURPLE, PURPLE], rows: bands('YY .Y YY Y. YY YY YY YY YY YY YY YY YY YY YY YY') },
     { name: 'dusk 3', colour: PURPLE, rows: bands('YY .Y YY Y. .Y Y. .Y Y. .. .. .. .. .. .. .. ..') }
 ];
-// the moon, 2 tiles each way (black behind it)
+// the moon, 2 tiles each way, all of it in the black part of the sky (a cell can't hold its white and the
+// dusk's blue) and low enough to show while the sheriff is on the ground
 function moon(x, y) {
-    var dx = (x - 7.5) * 2, dy = y - 15.5, d = dx * dx + dy * dy;
-    if (d > 169) return '.';
-    if ([[4.5, 11, 2.6], [9.5, 8, 1.6], [10, 19, 3.2], [5, 21, 1.6]].some(function (c) { var a = (x - c[0]) * 2, b = y - c[1]; return a * a + b * b < c[2] * c[2] * 1.7; })) return 'b';
+    var dx = (x - 7.5) * 2, dy = y - 20.5, d = dx * dx + dy * dy;
+    if (d > 126) return '.';
+    if ([[5, 16, 2.4], [9.5, 13.5, 1.5], [9.5, 24, 2.8], [5, 25.5, 1.4]].some(function (c) { var a = (x - c[0]) * 2, b = y - c[1]; return a * a + b * b < c[2] * c[2] * 1.7; })) return 'b';
     return 'Y';
 }
 var MOON = P.picture('moon', 2, 2, WHITE, 'sky', moon);
@@ -154,7 +155,7 @@ SG.hideout = {
         if (y === 7) return HILLS.at(x % HILLS_W, 0);
         if (y === 6) return 'dusk 3';
         if (y === 5) return 'dusk 2';
-        if ((y === 3 || y === 4) && m >= 9 && m < 11) return MOON.at(m - 9, y - 3);
+        if ((y === 2 || y === 3) && m >= 9 && m < 11) return MOON.at(m - 9, y - 2);
         if (y === 4) return 'dusk 1';
         m = Math.sin((x % 40) * 12.9898 + y * 78.233) * 43758.5453;       // (scattered)
         m -= Math.floor(m);

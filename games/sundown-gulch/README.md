@@ -20,7 +20,7 @@ gate, the cabin's door. The doors you can go through have the sign too (the salo
 again to come out. (The other doors are only painted on.) The way out is locked until the gang waiting
 there is beaten: touch it to see how many are left, and once they are, walk into it to finish the
 level. Lamp posts along the way are checkpoints: after a life lost the sheriff starts again at the
-last one. A star in a strongbox gives rapid fire (hold fire) until a life is lost.
+last one, and whoever was beaten before it stays gone. A star in a strongbox gives rapid fire (hold fire) until a life is lost.
 
 It was made in six steps, each adding to the engine what the game needed: Main Street; the other
 levels, music and a title picture; hearts and ammunition; enemies that shoot back; locked rescues

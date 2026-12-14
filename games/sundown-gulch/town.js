@@ -32,12 +32,34 @@ function leftEdge(rows) { return rows.map(function (r) { return 'kbk' + r.substr
 function rightEdge(rows) { return rows.map(function (r) { return r.substr(0, 5) + 'kbk'; }); }
 // the roof's edge, to stand on: a lit top, a moulding and its brackets, with the wall below
 var CORNICE = ['YYYYYYYY', 'bbbbbbbb', 'bbbbbbbb', 'kkkkkkkk', 'bbbkbbbk', 'bbkkbbkk', 'bkkkbkkk', 'kkkkkkkk'];
-// a striped awning over the street, to stand on, and its shadow on the wall
-var AWNING = ['YYYYYYYY', 'YYbbYYbb', 'YYbbYYbb', 'YYbbYYbb', 'YYbbYYbb', 'YYbbYYbb', 'kYkbkYkb', 'kkkkkkkk', 'kkkkkkkk'];
+// (the same for every building, a tile high: its brackets in the shadow under it)
+var ROOF = CORNICE.concat(['kbbkkbbk', 'kbbkkbbk', 'kbbkkbbk', 'kkkkkkkk', 'bbbbbbbb', 'bbbbbbbb', 'kkkkkkkk', 'kkkkkkkk']);
+// a striped awning over the street, to stand on, and the porch's beams in its shadow
+var AWNING = ['YYYYYYYY', 'YYbbYYbb', 'YYbbYYbb', 'YYbbYYbb', 'YYbbYYbb', 'YYbbYYbb', 'kYkbkYkb', 'kkkkkkkk',
+              'kkkkkkkk', 'bbbbbbbb', 'kkkkkkkk', 'kbkkkbkk', 'kbkkkbkk', 'kkkkkkkk', 'kkkkkkkk', 'kkkkkkkk'];
 // (stone buildings have a ledge of stone)
-var COURSE = ['YYYYYYYY', 'YYYYYYYY', 'bbbbbbbb', 'kkkkkkkk', 'YYYYYYYY'];
-var WINDOW = ['bbbbbbbb', 'kkkkkkkk', 'bbkkkkbb', 'bkkkYkkb', 'bbkYkkbb', 'bkkkkkkb', 'bbkkkkbb', 'bkYYYYkb',
-              'bbkkkkbb', 'bkkkYkkb', 'bbkYkkbb', 'bkkkkkkb', 'bbkkkkbb', 'bbbbbbbb', 'YYYYYYYY', 'kkkkkkkk'];
+var COURSE = ['YYYYYYYY', 'YYYYYYYY', 'bbbbbbbb', 'kkkkkkkk', 'YYYYYYYY'].concat(WALLS.stone.slice(5));
+// a sash window, the sky's light in its panes
+var WINDOW = ['kkkkkkkk', 'bbbbbbbb', 'bYkbbYkb', 'bkkbbkkb', 'bkkbbkkb', 'bkkbbkkb', 'bkkbbkkb', 'bbbbbbbb',
+              'bYkbbYkb', 'bkkbbkkb', 'bkkbbkkb', 'bkkbbkkb', 'bkkbbkkb', 'bbbbbbbb', 'YYYYYYYY', 'kkkkkkkk'];
+// The false front: the wall goes on above the roof behind it (A left end, M middle, B right end), square
+// with a knob on each corner, round, or a barn's sloping roof (over 2 rows). . is the sky.
+var KNOB = ['........', '........', '........', '..bb....', '.bbbk...', '.bbbk...', '..bk....', '..bk....'];
+var MOULD = ['bbbbbbbb', 'bbbbbbbb', 'kkkkkkkk'];
+function curve(edge, fill) {                    // everything under edge(x), a moulding along it
+    return rep('', 16).map(function (z, y) {
+        return rep('', 8).map(function (q, x) { var d = y - edge(x); return d < 0 ? '.' : d < 2 ? 'b' : d < 3 ? 'k' : fill ? fill[y][x] : 'Y'; }).join('');
+    });
+}
+var CAPS = {
+    square: { A: KNOB.concat(MOULD, rep('kbkYYYYY', 4), ['kbkkkkkk']), M: rep('........', 8).concat(MOULD, rep('YYYYYYYY', 4), ['kkkkkkkk']) },
+    round: { A: curve(function (x) { return Math.round(3 + 12 * (1 - Math.sqrt(1 - Math.pow((7.5 - x) / 8, 2)))); }), M: curve(function () { return 3; }) },
+    barn: { A: curve(function (x) { return 14 - 2 * x; }, WALLS.planks), M: curve(function () { return 0; }, WALLS.planks) }
+};
+Object.keys(CAPS).forEach(function (k) { CAPS[k].B = flip(CAPS[k].A); });
+// a balcony's rail along the wall, and a post of the porch
+var BALCONY = WALLS.boards.slice(0, 8).concat(['bbbbbbbb', 'kkkkkkkk', 'bkYYbkYY', 'bkYYbkYY', 'bkYYbkYY', 'bkYYbkYY', 'bbbbbbbb', 'kkkkkkkk']);
+var PORCH = WALLS.boards.map(function (r) { return r.substr(0, 2) + 'kbbk' + r.substr(6); });
 var DOOR_TOP = ['YYYYYYYY', 'kkkkkkkk', 'bbbbbbbb', 'bkkkkkkb', 'bkYkkYkb', 'bkkkkkkb', 'bbbbbbbb', 'bkYYYYkb',
                 'bYYYYYYb', 'bYkkkkYb', 'bYkYYkYb', 'bYkYYkYb', 'bYkYYkYb', 'bYkkkkYb', 'bYYYYYYb', 'bYYYYYYb'];
 var DOOR = ['bYYYYYYb', 'bYYYYkYb', 'bYYYYbYb', 'bYYYYYYb', 'bYkkkkYb', 'bYkYYkYb', 'bYkYYkYb', 'bYkYYkYb',
@@ -50,33 +72,31 @@ var BARN_TOP = ['kkkkkkkk', 'YYYYYYYY', 'YbbkbbbY', 'YYbkbbbY', 'YYbkbbbY', 'YbY
 var BARN = BARN_TOP.slice(1).concat(['kkkkkkkk']);
 var LEDGE_ATTR = ['oneway', 'oneway', '', ''];
 
-// The fronts. wall: above; doors; sign: its word. Each gets its tiles in its colour (the
-// characters are the same, so more colours cost no characters).
+// The fronts. wall: above; doors; sign: its word; cap: the false front's; awning: its colour. Each
+// gets its tiles in its colour (the characters are the same, so more colours cost no characters).
 var FRONTS = {
-    store: { wall: 'boards', colour: GREEN, sign: 'STORE' },
-    saloon: { wall: 'boards', colour: RED, sign: 'SALOON', top: SWING_TOP, door: SWING },
-    bank: { wall: 'stone', colour: YELLOW, sign: 'BANK' },
-    stables: { wall: 'planks', colour: RED, top: BARN_TOP, door: BARN },
-    hotel: { wall: 'boards', colour: BLUE, sign: 'HOTEL' },
-    barber: { wall: 'boards', colour: WHITE },
-    undertaker: { wall: 'planks', colour: PURPLE },
-    lodge: { wall: 'boards', colour: PURPLE },
-    mill: { wall: 'planks', colour: GREEN },
-    jail: { wall: 'stone', colour: WHITE, sign: 'JAIL' }
+    store: { wall: 'boards', colour: GREEN, sign: 'STORE', cap: 'square', awning: WHITE },
+    saloon: { wall: 'boards', colour: RED, sign: 'SALOON', cap: 'round', awning: YELLOW, top: SWING_TOP, door: SWING },
+    bank: { wall: 'stone', colour: YELLOW, sign: 'BANK', cap: 'square' },
+    stables: { wall: 'planks', colour: RED, cap: 'barn', awning: RED, top: BARN_TOP, door: BARN },
+    hotel: { wall: 'boards', colour: BLUE, sign: 'HOTEL', cap: 'round', awning: WHITE },
+    barber: { wall: 'boards', colour: WHITE, sign: 'BATHS', cap: 'square', awning: RED },
+    undertaker: { wall: 'planks', colour: PURPLE, cap: 'square', awning: PURPLE },
+    lodge: { wall: 'boards', colour: PURPLE, sign: 'INN', cap: 'round', awning: YELLOW },
+    mill: { wall: 'planks', colour: GREEN, sign: 'TOOLS', cap: 'square', awning: GREEN },
+    jail: { wall: 'stone', colour: WHITE, sign: 'JAIL', cap: 'square' }
 };
-var FRONT_TILES = [];
+var FRONT_TILES = [{ name: 'roof', colour: YELLOW, attr: LEDGE_ATTR, rows: ROOF }];
+[RED, WHITE, YELLOW, PURPLE, GREEN].forEach(function (c) { FRONT_TILES.push({ name: 'awning ' + c, colour: c, attr: LEDGE_ATTR, rows: AWNING }); });
 Object.keys(FRONTS).forEach(function (n) {
     var f = FRONTS[n], w = WALLS[f.wall], c = f.colour;
-    function add(piece, rows, attr) {
-        ['', ' left', ' right'].forEach(function (s, i) {
-            FRONT_TILES.push({ name: n + ' ' + piece + s, colour: c, attr: attr, rows: i ? (i === 1 ? leftEdge : rightEdge)(rows) : rows });
-        });
-    }
-    add('wall', w);
-    add('roof', CORNICE.concat(w.slice(8)), LEDGE_ATTR);
-    add('awning', f.wall === 'stone' ? COURSE.concat(w.slice(5)) : AWNING.concat(w.slice(9)), LEDGE_ATTR);
-    FRONT_TILES.push({ name: n + ' window', colour: c, rows: WINDOW });
-    if (n !== 'jail') FRONT_TILES.push({ name: n + ' door top', colour: c, rows: f.top || DOOR_TOP }, { name: n + ' door', colour: c, rows: f.door || DOOR });
+    function add(piece, rows, attr) { FRONT_TILES.push({ name: n + ' ' + piece, colour: c, attr: attr, rows: rows }); }
+    add('wall', w); add('wall left', leftEdge(w)); add('wall right', rightEdge(w));
+    if (f.wall === 'stone') add('ledge', COURSE, LEDGE_ATTR);
+    if (f.wall === 'boards') { add('balcony', BALCONY); add('porch', PORCH); }
+    'AMB'.split('').forEach(function (p) { add('cap ' + p, CAPS[f.cap][p]); });
+    add('window', WINDOW);
+    if (n !== 'jail') { add('door top', f.top || DOOR_TOP); add('door', f.door || DOOR); }
 });
 // a sign tile: two tall letters on a board
 function signTiles(word) {
@@ -240,8 +260,10 @@ SG.tileSets.push({
 // street: sand, or a boardwalk along a building. A segment that is a front is [its name in
 // FRONTS, its rows] (two fronts in one segment: [name, name, column where the second starts, rows]).
 // A segment { room: rows } is a room with a wooden floor: ROOM_SYMBOLS, and . its wall.
-// In a front:  _ roof   - awning   r wall   R window   d D door   S sign
+// In a front:  _ roof   - awning   r wall   R window   d D door   S sign   b balcony   p porch post
+//              A M B the false front's top
 function lines(s) { return s.replace(/^\n/, '').replace(/\n\s*$/, '').split('\n').map(function (r) { return r.trim(); }); }
+var CLOUDS = [5, 26, 49, 108], BUTTES = [3, 44, 76, 105];      // (their first columns)
 SG.town = {
     place: function (segments) {
         var walk = '';
@@ -254,16 +276,17 @@ SG.town = {
             var front = typeof seg !== 'string', g = lines(front ? seg[seg.length - 1] : seg);
             var w = Math.max.apply(null, g.map(function (r) { return r.length; })), next = {};
             function part(x) { return seg.length > 2 && x >= seg[2] ? seg[1] : seg[0]; }
-            function isFront(x, y) { return front && x >= 0 && x < g[y].length && '_-rRdDS[]Z'.indexOf(g[y][x]) >= 0; }
+            function isFront(x, y) { return front && x >= 0 && x < g[y].length && '_-rRdDSbpAMB[]Z'.indexOf(g[y][x]) >= 0; }
             for (var i = 0; i < w; i++) walk += isFront(i, 11) ? '=' : '.';
             if (!front) return seg;
             return g.map(function (r, y) {
                 return r.split('').map(function (c, x) {
                     var n = part(x), side = !isFront(x - 1, y) || part(x - 1) !== n ? ' left' : !isFront(x + 1, y) || part(x + 1) !== n ? ' right' : '';
                     if (c === 'S') { next[n] = next[n] || 0; return SYM[FRONTS[n].sign + ' sign ' + next[n]++]; }
-                    var p = { '_': 'roof', '-': 'awning', 'r': 'wall' }[c];
-                    if (p) return SYM[n + ' ' + p + side];
-                    p = { 'R': 'window', 'd': 'door top', 'D': 'door' }[c];
+                    var p = 'wall'; if (c === 'r') return SYM[n + ' ' + p + side];
+                    if (c === '_') return SYM.roof;
+                    if (c === '-') return SYM[FRONTS[n].wall === 'stone' ? n + ' ledge' : 'awning ' + FRONTS[n].awning];
+                    p = { 'R': 'window', 'd': 'door top', 'D': 'door', 'b': 'balcony', 'p': 'porch', 'A': 'cap A', 'M': 'cap M', 'B': 'cap B' }[c];
                     return p ? SYM[n + ' ' + p] : c;
                 }).join('');
             }).join('\n');
@@ -275,8 +298,12 @@ SG.town = {
         if (y === 0) return 'sky 1';
         if (y === 2) return 'sky 2';
         if (y === 3) return 'sky 3';
-        if (y === 4 && x % 26 >= 6 && x % 26 < 10) return 'cloud ' + (x % 26 - 6);
-        if (y >= 8 && y < 11) return HILLS.at(x % HILLS_W, y - 8);
+        // clouds and buttes only where nothing stands in front of them (each such pair costs characters)
+        if (y === 4) for (var i = 0; i < CLOUDS.length; i++) if (x >= CLOUDS[i] && x < CLOUDS[i] + 4) return 'cloud ' + (x - CLOUDS[i]);
+        if (y >= 8 && y < 11) {
+            for (i = 0; i < BUTTES.length; i++) if (x >= BUTTES[i] && x < BUTTES[i] + 10) return HILLS.at(x - BUTTES[i], y - 8);
+            return HILLS.at(0, y - 8);
+        }
         return 'sky';
     }
 };
