@@ -360,9 +360,9 @@ setup:
         sta $fffe
         lda #>flip_irq
         sta $ffff
-        lda #<nmi
+        lda #<sky_nmi
         sta $fffa
-        lda #>nmi
+        lda #>sky_nmi
         sta $fffb
 
         lda #0
@@ -470,6 +470,8 @@ setup:
         sta $d012
         lda #$01
         sta $d01a
+        lda #$81                ; and the timer of the sky's colours (sky.inc)
+        sta $dd0d
         lda #$ff
         sta $d019
         lda #1
@@ -1700,7 +1702,7 @@ calc_fine:
         eor #7
         ora #$10                ; screen on, 24 rows, raster bit 8 = 0
         sta next_d011
-        rts
+        jmp sky_calc            ; where the background changes colour (sky.inc)
 
 count_wait:
 .ifdef DEBUG
@@ -2025,6 +2027,7 @@ init_charset:
 .include "enemies.inc"
 .include "shots.inc"
 .include "mux.inc"
+.include "sky.inc"
 .include "hud.inc"
 .include "level.inc"
 .include "anim.inc"

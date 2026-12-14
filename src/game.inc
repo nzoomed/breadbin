@@ -320,6 +320,9 @@ goto_level:
         sei
         lda #0
         sta $d01a               ; no raster IRQs
+        lda #$7f                ; and no timer NMIs
+        sta $dd0d
+        lda #0
         sta $d015               ; no sprites
         sta $d011               ; screen off: only the border shows while loading
         sta $d412               ; and voice 3 (sound effects) quiet

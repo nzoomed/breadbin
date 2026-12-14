@@ -77,6 +77,7 @@ var LevelIO = (function () {
             levels: [{ name: 'Level ' + (ver === 1 ? 1 : b[LF.LEVEL_NUM] || 1) }], level: 0,
             colours: {
                 border: b[LF.BORDER], background: b[LF.BG], mc1: b[LF.MC1], mc2: b[LF.MC2],
+                skyRow: ver >= 10 ? b[LF.SKY_ROW] : 0, sky: ver >= 10 ? b[LF.SKY_COL] : b[LF.BG],
                 spriteMc1: b[LF.SPR_MC1], spriteMc2: b[LF.SPR_MC2], player: b[LF.PLAYER_COL]
             },
             start: { x: b[LF.START_X] + (ver >= 5 ? b[LF.START_XH] << 8 : 0), y: b[LF.START_Y] },
@@ -234,10 +235,15 @@ var LevelIO = (function () {
         var c = mapColumns(m), runs = [], ofs = [], base = 1 + 2 * c.cols.length + m.width;
         c.cols.forEach(function (col) {
             ofs.push(base + runs.length);
-            for (var y = 0; y < col.length;) {
+            for (var y = 0, open = -1; y < col.length;) {       // open: where the count of a list of tiles is
                 var n = 1;
-                while (y + n < col.length && col[y + n] === col[y] && n < 255) n++;
-                runs.push(n, col[y]);
+                while (y + n < col.length && col[y + n] === col[y]) n++;
+                if (n > 2 || (n === 2 && open < 0)) { runs.push(n, col[y]); open = -1; }
+                else {
+                    if (open < 0) { open = runs.length; runs.push(128); }
+                    for (var k = 0; k < n; k++) runs.push(col[y]);
+                    runs[open] += n;
+                }
                 y += n;
             }
         });
@@ -254,10 +260,11 @@ var LevelIO = (function () {
             if (id >= n) throw new Error('Map column ' + x + ' is a column that does not exist.');
             var r = o + u16(b, o + 1 + 2 * id);
             for (y = 0; y < h;) {
-                var count = b[r], tile = b[r + 1];
+                var count = b[r] & 127, list = b[r] > 127;          // a list of tiles, or one tile repeated
                 if (r + 1 >= b.length || !count || y + count > h) throw new Error('Map column ' + x + ' is damaged.');
-                while (count--) rows[y++][x] = tile;
-                r += 2;
+                r++;
+                while (count--) { rows[y++][x] = b[r]; if (list) r++; }
+                if (!list) r++;
             }
         }
         return rows;
@@ -273,6 +280,10 @@ var LevelIO = (function () {
 
         var c = p.colours;
         colour(c.border, 'The border colour'); colour(c.background, 'The background colour');
+        if (c.skyRow) {
+            colour(c.sky, 'The upper background colour');
+            if (!inRange(c.skyRow, 0, 255)) err('The row where the background changes colour must be 0-255.');
+        }
         colour(c.mc1, 'Shared colour 1'); colour(c.mc2, 'Shared colour 2');
         colour(c.spriteMc1, 'Sprite colour 1'); colour(c.spriteMc2, 'Sprite colour 2');
         colour(c.player, "The player's colour");
@@ -303,6 +314,16 @@ var LevelIO = (function () {
         });
         if (badTile >= 0) err('The map uses tile ' + badTile + ', which does not exist.');
         if (rowsOk) {
+            // where the background changes colour nothing of it may show: the change isn't exact to the pixel
+            if (c.skyRow && c.skyRow < m.height * 2 && badTile < 0) {
+                var half = (c.skyRow & 1) * 2, open = m.rows[c.skyRow >> 1].filter(function (t) {
+                    return [half, half + 1].some(function (k) {
+                        var ch = unhex(p.chars[p.tiles[t].chars[k]] || ''), wide = p.tiles[t].colours[k] & 8;
+                        return ch.slice(1, 7).some(function (v) { return wide ? !(v & 0xc0) || !(v & 0x30) || !(v & 0x0c) || !(v & 3) : v !== 255; });
+                    });
+                }).length;
+                if (open) warnings.push('The background changes colour in character row ' + c.skyRow + ', and ' + open + ' tile(s) there show background: the edge may flicker. Fill that row of pixels with other colours.');
+            }
             var nCols = mapColumns(m).cols.length;
             if (nCols > LF.MAX_COLUMNS)
                 err('The map has ' + nCols + ' different columns of tiles; at most ' + LF.MAX_COLUMNS +
@@ -412,6 +433,7 @@ var LevelIO = (function () {
         var nChars = p.chars.length, nTiles = p.tiles.length, nTypes = p.enemyTypes.length, c = p.colours;
         out[0] = 0x4c; out[1] = 0x56; out[2] = 0x4c; out[LF.VER] = LF.VERSION;
         out[LF.BORDER] = c.border; out[LF.BG] = c.background; out[LF.MC1] = c.mc1; out[LF.MC2] = c.mc2;
+        out[LF.SKY_ROW] = c.skyRow || 0; out[LF.SKY_COL] = c.sky === undefined ? c.background : c.sky;
         out[LF.SPR_MC1] = c.spriteMc1; out[LF.SPR_MC2] = c.spriteMc2; out[LF.PLAYER_COL] = c.player;
         out[LF.MAP_W] = p.map.width & 255; out[LF.MAP_WH] = p.map.width >> 8; out[LF.MAP_H] = p.map.height;
         var st = opts.start || p.start;

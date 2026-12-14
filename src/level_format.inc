@@ -74,7 +74,10 @@ LF_OFS_SHOTS    = 76    ; -> the shooting settings (SHT_* below), 0 = no shootin
 LF_OFS_BLOCKS   = 78    ; -> blocks and pickups (BK_* below), 0 = none: blocks are only solid
 ; version 9: hearts and ammunition
 LF_OFS_HEALTH   = 80    ; -> hearts and ammunition (HL_* below), 0 = none: a hit costs a life, shots are unlimited
-LF_HEADER_SIZE  = 82
+; version 10 also: a second background colour, for the top of the map (sky.inc)
+LF_SKY_ROW      = 82    ; the character row (8 pixels) where the background changes, 0 = one background
+LF_SKY_COL      = 83    ; the background colour above it
+LF_HEADER_SIZE  = 84
 
 ; the title picture: a Koala picture (multicolour bitmap) without its load
 ; address, then the viewer that shows it. Only the game file's level holds
@@ -93,8 +96,9 @@ PIC_VIEWER_MAX  = $200
 MP_NCOLS        = 0     ; number of distinct columns, 1-255 (0 = 256)
 MP_OFS          = 1     ; NCOLS x 2: offset of each distinct column's runs
                         ; then MAP_W bytes: the distinct column of each map column
-                        ; a column: runs of (count 1-255, tile), top to bottom, adding
-                        ; up to the map height
+                        ; a column, top to bottom, adding up to the map height:
+                        ; (count 1-127, tile) that many of one tile, or
+                        ; (128 + count, tiles) that many tiles, each given
 MAP_MIN_W       = 20    ; map width in tiles (one screen)
 MAP_MAX_W       = 1000
 MAP_MIN_H       = 12    ; map height in tiles (one screen)

@@ -70,6 +70,11 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 76 | 2 | offset of the shooting settings, or 0 for none (version 7) |
 | 78 | 2 | offset of the blocks and pickups, or 0 for none (version 8) |
 | 80 | 2 | offset of the hearts and ammunition, or 0 for none (version 9) |
+| 82 | 1 | the character row (8 pixels) where the background changes colour, 0 = one background |
+| 83 | 1 | the background colour above that row (below it: byte 5) |
+
+The change at byte 82 comes about 3 lines into that row, give or take a line: fill the row with the
+other three colours, so that the background doesn't show there.
 
 If the block doesn't start with `"LVL"` and version 10, or its map is a size the engine can't play, the
 engine stops with a red border. Version 1 was the same without bytes 42-79 (a game of one level, no
@@ -135,13 +140,13 @@ as it scrolls (`src/stream.inc`). Offsets count from the map's start:
 | 0 | 1 | number of different columns, 1-255 (0 = 256) |
 | 1 | 2 x that | the offset of each different column |
 | then | width | for each map column, left to right, which different column it is |
-| then | | the different columns: runs of (count 1-255, tile) from the top, adding up to the map height |
+| then | | the different columns, from the top, adding up to the map height: (count 1-127, tile) is that many of one tile; (128 + count, then the tiles) is that many tiles, each given |
 
-The test level's 80 x 25 map (2000 tiles) packs to 881 bytes. The map comes after the other sections
+The test level's 80 x 25 map (2000 tiles) packs to 832 bytes. The map comes after the other sections
 and before the music. Packed, it may be at most 5760 bytes: a long map must repeat its
-columns: each map column takes 1 byte, each different column 2 bytes and 2 for each of its runs (1000
-columns of a few kinds take a little over 1000 bytes; 1000 columns with 256 different ones of 10 runs
-each take 6633 bytes, too many).
+columns: each map column takes 1 byte, each different column 2 bytes, 2 for each run
+of the same tile, and 1 for each tile in a list of different ones, with 1 for the list (1000 columns of
+a few kinds take a little over 1000 bytes).
 
 **Objects**: entries of 4 bytes, enemy type, tile column (2 bytes), tile row (the tile the enemy
 stands in), ending with `$FF`. At most 48 enemies are used, in any order (the engine sorts them

@@ -55,10 +55,10 @@ function rock(cx, cy, sides, top) {
 }
 var ROCK = [];
 var TOP_COLOURS = [YELLOW, YELLOW, RED, RED];
-['', 'l', 'r', 'lr'].forEach(function (s) {
+['', 'l', 'r'].forEach(function (s) {
     for (var x = 0; x < (s ? 1 : 4); x++) {
-        ROCK.push({ name: 'top' + s + x, colour: TOP_COLOURS, attr: 'solid', rows: rock(x, 0, s, true) });
-        for (var y = 0; y < 2; y++) ROCK.push({ name: 'rock' + s + x + y, colour: RED, attr: 'solid', rows: rock(x, y, s, false) });
+        ROCK.push({ name: 'top' + s + x, colour: TOP_COLOURS, attr: 'solid', outline: true, rows: rock(x, 0, s, true) });
+        for (var y = 0; y < 2; y++) ROCK.push({ name: 'rock' + s + x + y, colour: RED, attr: 'solid', outline: true, rows: rock(x, y, s, false) });
     }
 });
 // a shelf of rock growing out of a cliff on its left: the inner tile, the outer one (from below he jumps through it)
@@ -66,49 +66,67 @@ var SHELF_IN = ['YYYYYYYY', 'YbYYYYbY', 'bbbbbbbb', 'bbkbbbbk', 'kbbbbkbb', 'bbb
 var SHELF_OUT = ['YYYYYYY.', 'YYbYYYYk', 'bbbbbbkk', 'kbbbkkk.', 'bbkkk...', 'kkk.....'].concat(rep('........', 10));
 
 // ---- the backdrop: the sky from night to sundown, and buttes far off -------------------
-// purple stripes that thin out downwards
-function stripes(from) {
-    var rows = [];
-    for (var y = 0; y < 16; y++) { var n = from + y; rows.push(n < 7 || [8, 9, 10, 11, 13, 14, 16, 17, 20, 23, 27].indexOf(n) >= 0 ? 'YYYYYYYY' : '........'); }
-    return rows;
+// The background itself is blue above character row 5 and pink below it (skyRow, below),
+// so a sky tile can go from blue to purple, and the next from purple over orange to pink.
+// Lines from y on, each a pair of pixels repeated across.
+function bands(pairs) { return pairs.split(' ').map(function (p) { return rep(p, 4).join(''); }); }
+var DUSK_1 = bands('.. .. .Y .. .. Y. .Y .. Y. .Y YY .Y Y. YY YY YY');
+var DUSK_2 = rep('YYYYYYYY', 16);                     // (the background changes behind its lower half)
+var DUSK_3 = bands('YY YY bY YY Yb bY bb Yb bb bb .b bb b. .. .b ..');
+// clouds lit from below, over two tiles
+function cloud(rows, under) { return under.map(function (u, y) { return rows[y] ? rows[y].split('').map(function (c, x) { return c === ' ' ? u[x] : c; }).join('') : u; }); }
+var STREAK = rep('                ', 5).concat(['        bbbb    ', '    bbbbbbbbbbb ', ' bbbbbb bbbbb   ']);
+function part(rows, n) { return rows.map(function (r) { return r.substr(n * 8, 8); }); }
+
+// The buttes: one picture, HILLS_W tiles wide and 5 high, then again. Their outline (x in
+// pixels, y down from row 5), drawn with straight lines between these points:
+var HILLS_W = 28, HILLS_AT = 23;       // (and the column the map starts at: where they need the fewest characters)
+var OUTLINE = [[0, 80], [10, 72], [16, 66], [20, 59], [23, 53], [24, 43], [25, 41], [25, 24], [26, 21], [29, 19], [37, 18], [39, 20], [45, 19], [51, 20], [53, 23],
+               [53, 33], [55, 35], [55, 47], [57, 54], [61, 60], [67, 66], [76, 72], [86, 80], [108, 80], [114, 70], [118, 62], [121, 51], [122, 35],
+               [123, 31], [126, 30], [129, 32], [129, 44], [131, 47], [132, 55], [136, 63], [142, 70], [150, 80], [160, 80], [167, 69], [170, 61], [171, 57], [173, 56], [184, 56], [186, 57], [200, 57], [201, 61], [205, 69], [213, 80], [224, 80]];
+var RIDGE = [73, 72, 72, 73, 73, 74, 74, 73];                   // the low hills between them, the same in every tile
+// cracks and ledges (brown), and the sides the low sun lights (orange): x, y from, to
+var SHADE = [[30, 24, 33], [31, 33, 45], [38, 23, 29], [38, 33, 52], [39, 52, 57], [44, 22, 41], [45, 45, 50], [49, 24, 34], [50, 34, 56], [52, 26, 40], [53, 40, 53],
+             [128, 34, 47]];
+var LIT = [[26, 22, 31], [26, 34, 47], [27, 20, 25], [27, 38, 44], [25, 45, 53], [34, 26, 32], [123, 32, 42], [123, 45, 53]];
+function inside(list, x, y) { return list.some(function (l) { return l[0] === x && y >= l[1] && y < l[2]; }); }
+function top(x) {                                               // the outline's highest point in column x
+    var best = RIDGE[x & 7];
+    for (var i = 0; i + 1 < OUTLINE.length; i++) {
+        var p = OUTLINE[i], q = OUTLINE[i + 1];
+        if (x < p[0] || x > q[0]) continue;
+        best = Math.min(best, p[0] === q[0] ? Math.min(p[1], q[1]) : Math.round(p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])));
+    }
+    return best;
 }
-var NIGHT = rep('YYYYYYYY', 16);
-var WISP = NIGHT.slice(); WISP[6] = 'YYYY..YY'; WISP[7] = 'YY......'; WISP[8] = '........'; WISP[9] = 'YYY...YY';
-var WISP2 = NIGHT.slice(); WISP2[7] = '..YYYYYY'; WISP2[8] = '....YYYY'; WISP2[9] = '.YYYYYYY';
-// a butte: steep walls (lit on the left), a flat top, a foot of fallen rock
-function wall(rows, left) {
-    return rows.map(function (r, y) {
-        var cut = [1, 1, 2, 1, 1, 1, 2, 2, 1, 1, 1, 2, 1, 1, 2, 1][y];
-        return left ? rep('.', cut).join('') + r.substr(cut) : r.substr(0, 8 - cut) + rep('.', cut).join('');
-    });
+function hillPixel(x, y) {
+    if (y < top(x)) return '.';
+    if (y > 73 && (y & 1)) return '.';                          // haze at their feet
+    if (y > 76) return (x & 1) ? '.' : 'Y';
+    return inside(LIT, x, y) ? 'b' : inside(SHADE, x, y) ? 'k' : 'Y';
 }
-var BUTTE = rep('YYYYYYYY', 16).map(function (r, y) { return y === 5 ? 'YYYY..YY' : y === 6 ? 'Y..YYYYY' : y === 13 ? '...YYY..' : r; });
-var BUTTE_CRACKED = BUTTE.map(function (r, y) { return y % 8 < 6 ? r.substr(0, 3) + 'k' + r.substr(4, 2) + (y % 4 ? 'k' : 'Y') + r.substr(7) : r; });
-var BUTTE_TOP = rep('........', 3).concat(['YY.YYYYY', 'YYYYYYYY', 'YYYYYYYY', '.YYYY..Y'], rep('YYYYYYYY', 9));
-var FOOT = [];
-for (var r = 0; r < 16; r++) { var n = Math.ceil((r + 1) / 2); FOOT.push(rep('.', 8 - n).join('') + rep('Y', n).join('')); }
-var HILL = rep('........', 9).concat(['...YYY..', '.YYYYYYY'], rep('YYYYYYYY', 5));
 function b(name, rows, colour) { return { name: name, colour: colour === undefined ? PURPLE : colour, rows: rows }; }
 var BACK = [
-    b('night', NIGHT, BLUE), b('wisp', WISP, BLUE), b('wisp end', WISP2, BLUE),
-    b('dusk 1', stripes(0)), b('dusk 2', stripes(16)),
-    b('butte', BUTTE), b('butte cracked', BUTTE_CRACKED), b('butte top', BUTTE_TOP),
-    b('butte left', wall(BUTTE, true)), b('butte right', wall(BUTTE, false)),
-    b('butte top left', wall(BUTTE_TOP, true)), b('butte top right', wall(BUTTE_TOP, false)),
-    b('foot left', FOOT), b('foot right', flip(FOOT)), b('hill', HILL),
+    b('dusk 1', DUSK_1), b('dusk 2', DUSK_2), b('dusk 3', DUSK_3),
     // down a chasm
-    b('deep 1', stripes(3).reverse()), b('deep 2', rep('YYYYYYYY', 16)), b('deep 3', rep('YYYYYYYY', 16), BLACK)
+    b('deep 1', bands('.. .. .Y .. Y. .Y .. Y. .Y YY .Y Y. YY .Y YY YY')), b('deep 2', rep('YYYYYYYY', 16)), b('deep 3', rep('YYYYYYYY', 16), BLACK)
 ];
-var BACK_SYMBOLS = { 'm': 'butte', 'n': 'butte cracked', '2': 'butte top', '4': 'butte left', '5': 'butte right', '1': 'butte top left',
-                     '3': 'butte top right', '6': 'foot left', '7': 'foot right', 'h': 'hill', '.': 'sky' };
-// rows 5 to 9, 44 tiles wide, then again; row 10 is the desert's floor, as light as the sky
-var BUTTES = [
-    '.....12223..................................',
-    '.....4mnm5.............13...................',
-    '.....4mnm5......123....45.............1223..',
-    '....64mnm57.....4n5...6457............4nm5..',
-    '.hh6mmmnmmm7.hh6mnm7h6mmmm7.hhh......6mnmm7h'
-];
+[0, 1].forEach(function (n) {
+    BACK.push(b('streak ' + n, cloud(part(STREAK, n), DUSK_2)));
+});
+// the picture cut into tiles: HILLS[row][column] is the name of each
+var HILLS = [], cut = {};
+for (var r = 0; r < 5; r++) {
+    HILLS.push([]);
+    for (var c = 0; c < HILLS_W; c++) {
+        var rows = [];
+        for (var y = 0; y < 16; y++) { var s = ''; for (var x = 0; x < 8; x++) s += hillPixel(c * 8 + x, r * 16 + y); rows.push(s); }
+        var key = rows.join('');
+        if (!/[^.]/.test(key)) cut[key] = 'sky';
+        if (!cut[key]) BACK.push(b(cut[key] = 'hills ' + c + ' ' + r, rows));
+        HILLS[r].push(cut[key]);
+    }
+}
 
 // ---- the level's parts in their places ---------------------------------------------------
 SG.canyon = {
@@ -126,11 +144,12 @@ SG.canyon = {
         }).join('\n');
     },
     backdrop: function (x, y) {
-        if (y === 0) return 'night';
-        if (y === 1) return { 5: 'wisp', 6: 'wisp end', 19: 'wisp', 20: 'wisp', 21: 'wisp end', 31: 'wisp', 32: 'wisp end' }[x % 38] || 'night';
-        if (y === 2) return 'dusk 1';
-        if (y === 3) return 'dusk 2';
-        if (y >= 5 && y <= 9) return BACK_SYMBOLS[BUTTES[y - 5][x % 44]];
+        x %= HILLS_W;
+        if (y === 0) return 'sky';
+        if (y === 1) return 'dusk 1';
+        if (y === 2) return x >= 10 && x < 12 ? 'streak ' + (x - 10) : x >= 23 && x < 25 ? 'streak ' + (x - 23) : 'dusk 2';
+        if (y === 3) return 'dusk 3';
+        if (y >= 5 && y <= 9) return HILLS[y - 5][(x + HILLS_AT) % HILLS_W];
         return { 11: 'deep 1', 12: 'deep 2', 13: 'deep 3' }[y] || 'sky';
     }
 };
@@ -201,7 +220,13 @@ var TILES = [
     { name: 'cactus', colour: GREEN, rows: P.CACTUS },
     { name: 'bones', colour: WHITE, rows: rep('........', 8).concat(['kY....Yk', '.YY..YY.', '..YYYY..', '.YkYYkY.', '..YYYY..', '..YYYY..', '...kk...', '........']) },
     { name: 'ribs', colour: WHITE, rows: rep('........', 8).concat(['.YY.YY..', 'Y..Y..Y.', 'Y..Y..YY', 'Y..Y..Y.', 'YYYYYYYY', 'Y..Y..Y.', '.Y..Y..Y', '........']) },
-    { name: 'scrub', colour: GREEN, rows: rep('........', 9).concat(['.Y..k..Y', '..Y.Y.Y.', 'k.YYYkY.', '.YkYYYYk', '.YYYkYY.', '..YkYY..', '...kk...']) },
+    { name: 'scrub', colour: GREEN, delay: 22, frames: [rep('........', 9).concat(['.Y..k..Y', '..Y.Y.Y.', 'k.YYYkY.', '.YkYYYYk', '.YYYkYY.', '..YkYY..', '...kk...']),
+        rep('........', 9).concat(['..Y..k.Y', '..YY.Y.Y', '.k.YYYkY', '..YkYYYk', '.YYYkYY.', '..YkYY..', '...kk...'])] },
+    // a campfire the gang left burning
+    { name: 'fire', colour: YELLOW, delay: 7, frames: [
+        rep('........', 5).concat(['...b....', '...b....', '..bb.b..', '..bYbb..', '.bbYYb..', '.bYYYbb.', '.bYYYYb.', '.bbYYbb.', 'k.bYYb.k', '.kkbbkk.', 'kkbkkbkk']),
+        rep('........', 4).concat(['....b...', '........', '...bb...', '...bbb..', '..bbYb..', '..bYYbb.', '.bbYYYb.', '.bYYYYb.', '.bYYYbb.', 'k.bYYb.k', '.kkbbkk.', 'kkbkkbkk']),
+        rep('........', 6).concat(['....b...', '.b.bb...', '.bbbYb..', '..bYYb..', '.bbYYbb.', '.bYYYYb.', '.bbYYYb.', 'k.bYYb.k', '.kkbbkk.', 'kkbkkbkk'])] },
     { name: 'fence', colour: YELLOW, rows: rep('........', 5).concat(['.kk.....', '.kbk....', '.kbkkk..', '.kbkbbkk', '.kbkkkbb', '.kbk..kk', '.kbkkk..', '.kbkbbkk', '.kbkkkkb', '.kbk....', '.kbk....']) },
     { name: 'wheel', colour: YELLOW, rows: rep('........', 8).concat(WHEEL) },
     { name: 'dead tree top', colour: BLACK, rows: ['......k.', 'k....k..', '.k...k..', '.kk.kk..', '..k.k...', '..kkk..k', '...kk.k.', 'k..kkkk.', '.k.kkk..', '.kkkk...', '..kkk...', '...kkk..', '...kkk..', '...kbk..', '...kbk..', '...kbk..'] },
@@ -236,7 +261,7 @@ var TILES = [
 
 var symbols = SG.symbolsFor({
     '.': 'sky', '-': 'bridge', '~': 'bridge rope', '|': 'bridge post', 'w': 'plank', 'W': 'plank post', 'i': 'post',
-    'C': 'cactus', 'K': 'bones', 'R': 'ribs', 'S': 'scrub', 'F': 'fence', 'H': 'wheel', 'O': 'boulder',
+    'C': 'cactus', 'K': 'bones', 'R': 'ribs', 'S': 'scrub', 'f': 'fire', 'F': 'fence', 'H': 'wheel', 'O': 'boulder',
     'D': 'dead tree top', 'd': 'dead tree',
     'T': 'coach left', 'U': 'coach', 'V': 'coach right',
     '1': 'coach wheel left', '2': 'coach under', '3': 'coach wheel right'
@@ -248,6 +273,7 @@ SG.tileSets.push({
     colours: {
         border: 0,          // black
         background: 10,     // light red: the sky at sundown
+        sky: 6, skyRow: 5,  // blue: the sky above character row 5 (the lower half of 'dusk 2')
         mc1: 8,             // b  orange: the rock
         mc2: 9              // k  brown: its layers, outlines
     },

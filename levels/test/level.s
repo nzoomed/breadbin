@@ -55,6 +55,7 @@ start:
 .else
         .word 0                 ; no hearts: a hit costs a life; shots are unlimited
 .endif
+        .byte 0, 14             ; one background colour from top to bottom
         .assert * - start = LF_HEADER_SIZE, error, "header size does not match the format"
 
 ; --- player physics (velocities in 1/256 pixel per frame) -----------------

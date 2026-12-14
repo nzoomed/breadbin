@@ -44,7 +44,19 @@ var Render = (function () {
     }
 
     // Each tile as a 16x16 canvas.
+    // With a second background colour above a row (colours.skyRow), .sky has them on that one.
     function tileCanvases(p) {
+        var c = p.colours, list = canvases(p);
+        if (c.skyRow) {
+            var q = {};
+            Object.keys(p).forEach(function (k) { q[k] = p[k]; });
+            q.colours = Object.assign({}, c, { background: c.sky });
+            list.sky = canvases(q);
+            list.skyEnd = c.skyRow * 8 + LF.SKY_LINE;
+        }
+        return list;
+    }
+    function canvases(p) {
         return tilePixels(p).map(function (px) {
             var c = document.createElement('canvas');
             c.width = 16; c.height = 16;
@@ -82,7 +94,11 @@ var Render = (function () {
     }
 
     function drawTile(ctx, tiles, tx, ty, t) {
-        if (tiles[t]) ctx.drawImage(tiles[t], tx * 16, ty * 16);
+        var up = tiles.sky ? Math.min(16, tiles.skyEnd - ty * 16) : 0;         // lines on the upper background
+        if (tiles[t]) {
+            ctx.drawImage(tiles[t], tx * 16, ty * 16);
+            if (up > 0) ctx.drawImage(tiles.sky[t], 0, 0, 16, up, tx * 16, ty * 16, 16, up);
+        }
         else { ctx.fillStyle = '#f0f'; ctx.fillRect(tx * 16, ty * 16, 16, 16); }
     }
 

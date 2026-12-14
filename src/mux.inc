@@ -219,6 +219,14 @@ flip_irq:
         sta $d011
         lda next_d018
         sta $d018
+        lda next_sky            ; the background colours (sky.inc)
+        sta $dd04
+        lda next_sky + 1
+        sta $dd05
+        lda next_sky + 2
+        sta sky_go
+        lda next_sky + 3
+        sta sky_top
         lda build_half
         sta show_half
         eor #1
@@ -246,7 +254,11 @@ flip_irq:
         bne @spr
         inc dbg_missed+1
 .endif
-@spr:   lda #$ff                ; game sprites are multicolour
+@spr:   lda sky_top             ; the background from the top, and the timer that
+        sta $d021               ; changes it further down (sky_nmi)
+        lda sky_go
+        sta $dd0e
+        lda #$ff                ; game sprites are multicolour
         sta $d01c
         lda #0
         sta $d010
@@ -299,7 +311,7 @@ irq_exit:
         ldy irq_y
         ldx irq_x
         lda irq_a
-nmi:    rti
+        rti
 
 ; ---------------------------------------------------------------------------
 ; Reuse hardware sprites further down. Writes every entry whose line has come.

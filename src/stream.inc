@@ -493,8 +493,13 @@ stream_unpack:
         ldx #0                  ; X: the row
 @run:   ldy #0
         lda (lvl),y
+        sta sm_lit              ; bit 7: that many tiles follow, all different
+        and #$7f
         sta sm_rows             ; count
-        iny
+        inc lvl
+        bne @next
+        inc lvl + 1
+@next:  ldy #0
         lda (lvl),y
         tay                     ; tile
         lda (p0),y
@@ -505,11 +510,8 @@ stream_unpack:
         sta trow
         lda (q1),y
         sta tcol
-        lda lvl
-        clc
-        adc #2
-        sta lvl
-        bcc @tile
+        inc lvl
+        bne @tile
         inc lvl + 1
 @tile:  lda tmp                 ; the tile's two rows
         sta SM_CBUF,x
@@ -524,8 +526,10 @@ stream_unpack:
         cpx map_ch
         bcs @coins              ; the column is full
         dec sm_rows
-        bne @tile
         beq @run
+        bit sm_lit
+        bmi @next
+        bpl @tile
 
         ; coins taken in this column: the cells left behind instead
 @coins: ldx taken_n

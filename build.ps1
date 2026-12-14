@@ -64,9 +64,16 @@ function Pack-Map([byte[]]$raw) {
     $base = 1 + 2 * $cols.Count + $w
     foreach ($col in $cols) {
         $ofs += $base + $runs.Count
+        $open = -1                                          # (where the count of a list of tiles is)
         for ($y = 0; $y -lt $h; ) {
-            $n = 1; while ($y + $n -lt $h -and $col[$y + $n] -eq $col[$y] -and $n -lt 255) { $n++ }
-            $runs.Add([byte]$n); $runs.Add($col[$y]); $y += $n
+            $n = 1; while ($y + $n -lt $h -and $col[$y + $n] -eq $col[$y]) { $n++ }
+            if ($n -gt 2 -or ($n -eq 2 -and $open -lt 0)) { $runs.Add([byte]$n); $runs.Add($col[$y]); $open = -1 }
+            else {
+                if ($open -lt 0) { $open = $runs.Count; $runs.Add([byte]128) }
+                for ($k = 0; $k -lt $n; $k++) { $runs.Add($col[$y]) }
+                $runs[$open] = [byte]($runs[$open] + $n)
+            }
+            $y += $n
         }
     }
     $out = New-Object Collections.Generic.List[byte]

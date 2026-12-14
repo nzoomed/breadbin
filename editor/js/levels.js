@@ -23,7 +23,7 @@ var Levels = (function () {
     'use strict';
 
     var SET_FIELDS = ['chars', 'charAttr', 'tiles', 'anims', 'blocks', 'coin'];
-    var SET_COLOURS = ['border', 'background', 'mc1', 'mc2'];
+    var SET_COLOURS = ['border', 'background', 'mc1', 'mc2', 'skyRow', 'sky'];
     var MAX_SETS = 99;
 
     function copy(v) { return JSON.parse(JSON.stringify(v)); }
@@ -77,6 +77,10 @@ var Levels = (function () {
         var k = p.levels[p.level].tileSet;
         if (p.tileSets[k].chars) putSet(p, k);          // from a file: take the current level's set out
         p.tileSet = k;
+        // (tile sets from before the second background colour)
+        [p.colours].concat(p.tileSets.map(function (S) { return S.colours; })).forEach(function (c) {
+            if (c && !(c.skyRow >= 0)) { c.skyRow = 0; c.sky = c.background; }
+        });
         if (!Array.isArray(p.sounds)) p.sounds = SoundOps.defaults();   // (projects from before sound effects)
         var ds = SoundOps.defaults();
         while (p.sounds.length < ds.length) p.sounds.push(ds[p.sounds.length]);   // (... and before shooting)

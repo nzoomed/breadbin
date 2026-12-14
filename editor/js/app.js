@@ -364,7 +364,7 @@ var Editor = (function () {
     var COLOUR_FIELDS = [
         ['background', 'Background'], ['mc1', 'Shared colour 1'], ['mc2', 'Shared colour 2'],
         ['border', 'Border'], ['spriteMc1', 'Sprite colour 1'], ['spriteMc2', 'Sprite colour 2'],
-        ['player', 'Player colour']
+        ['player', 'Player colour'], ['sky', 'Upper background']
     ];
 
     function buildColourControls() {
@@ -387,9 +387,21 @@ var Editor = (function () {
             });
             box.appendChild(label); box.appendChild(sel);
         });
+        // where the upper background ends
+        var rl = document.createElement('label'), row = document.createElement('input');
+        rl.textContent = 'ends at row (0: off)'; rl.htmlFor = 'sky-row';
+        row.id = 'sky-row'; row.type = 'number'; row.min = 0; row.max = 255;
+        row.title = 'The background has the upper colour down to this row of 8 x 8 characters (a tile is 2 rows). Fill that row with other colours.';
+        row.addEventListener('change', function () {
+            E.before('Change the upper background');
+            E.project.colours.skyRow = Math.max(0, Math.min(255, Math.floor(+row.value) || 0));
+            E.changed('colours');
+        });
+        box.appendChild(rl); box.appendChild(row);
     }
 
     function showColours() {
+        $('sky-row').value = E.project.colours.skyRow || 0;
         COLOUR_FIELDS.forEach(function (f) {
             var sel = $('col-' + f[0]), c = E.project.colours[f[0]];
             sel.value = c;

@@ -806,6 +806,13 @@
             bad.push('adding columns at the left');
         if (!MapOps.resize(q2, LF.MAP_MAX_W + 1, 14, false, false).error) bad.push('a map too wide is not refused');
         if (!MapOps.resize(q2, 50, LF.MAP_MIN_H - 1, false, false).error) bad.push('a map too low is not refused');
+        q.colours.skyRow = 5; q.colours.sky = 6;
+        var sk = LevelIO.importLevel(LevelIO.exportLevel(q)).colours;
+        if (sk.skyRow !== 5 || sk.sky !== 6) bad.push('the upper background does not read back');
+        var sc = Render.drawMap(document.createElement('canvas'), Object.assign({}, q, { map: { width: 2, height: 3, rows: [[0, 0], [0, 0], [0, 0]] } }));
+        var above = sc.getImageData(0, 5 * 8, 1, 1).data, below = sc.getImageData(0, 6 * 8 - 1, 1, 1).data;
+        if (above[0] !== C64.rgb[6][0] || below[0] !== C64.rgb[q.colours.background][0]) bad.push('the upper background is not drawn');
+        q.colours.skyRow = 0;
         var pm = LevelIO.packMap(q.map);
         if (JSON.stringify(LevelIO.unpackMap(pm, 0, 50, 14)) !== JSON.stringify(q.map.rows)) bad.push('the packed map does not read back');
         var back = LevelIO.importLevel(LevelIO.exportLevel(q));

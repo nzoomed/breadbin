@@ -115,9 +115,11 @@ SG.make = function () {
         def.tiles.forEach(function (t) { byName[t.name] = t; });
         function four(v) { return Array.isArray(v) ? v : [v, v, v, v]; }
         function inFront(front, behind) {
-            var f = byName[front], b = byName[behind], key = front + '/' + behind;
+            var f = byName[front], b = byName[behind], key = front + '/' + (f.outline ? 'outline' : behind);
             if (f.frames || !f.rows.some(function (r) { return r.indexOf('.') >= 0; }) || !b.rows.some(function (r) { return /[^.]/.test(r); })) return tileIndex[front];
             if (key in made) return made[key];
+            // (a tile with an outline, such as a cliff's edge: brown there, whatever is behind, which saves characters)
+            if (f.outline) b = { rows: f.rows.map(function () { return 'kkkkkkkk'; }), colour: f.colour };
             var fc = four(f.colour), bc = four(b.colour), fa = four(f.attr), tile = { chars: [], colours: [] };
             for (var k = 0; k < 4; k++) {
                 var x0 = (k & 1) * 4, y0 = (k >> 1) * 8, fr = f.rows.slice(y0, y0 + 8), br = b.rows.slice(y0, y0 + 8), own = false, y;
@@ -134,7 +136,7 @@ SG.make = function () {
                 tile.chars.push(addChar(quarter(rows, k & 1, key), attrOf(fa[k] || '')));
                 tile.colours.push(8 + (own ? fc[k] : bc[k]));
             }
-            if (chars.length > 256) throw new Error(def.name + ': more than 256 characters');
+            if (chars.length > 256) throw new Error(def.name + ': more than 256 characters (at ' + key + ')');
             attrs.forEach(function (v, i) { charAttr[i] = v; });
             tiles.push(tile);
             return made[key] = tiles.length - 1;

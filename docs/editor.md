@@ -129,6 +129,9 @@ Open the **Tiles** tab (or double-click a tile in the map view). Choose a tile o
   checks collisions per cell: empty, solid, platform (solid from above only), coin, a pickup (a coin
   that gives an extra life, the power-up or 1000 points), a block (solid; bumped from below it gives a
   coin or one of those items), goal (touching it finishes the level), locked goal or checkpoint.
+* **A second background colour** (under Colours: *Upper background* and the row where it ends): the top
+  of the map can have a background of its own, so a sky can go through more colours. The row of
+  characters where it changes must not show any background: fill it with the other colours.
 * **New / Duplicate / Delete** tiles. Deleting a tile used on the map asks first and puts tile 0
   (or 1) there instead; the map is renumbered for you.
 * **Animation:** "Animate this tile" adds a second frame. Choose a frame below the preview to draw

@@ -138,6 +138,7 @@ From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` 
 .\tests\pickups.ps1       # pickups, frame by frame in VICE: an item on top of its block, taken: a life (up to 9), the power-up (its colour, lost with a life), 1000 points; on the map; remembered; on NTSC; a game with a block made by the editor (after editor_roundtrip.ps1)
 .\tests\hearts.ps1        # hearts and ammunition, frame by frame in VICE: a hit takes a heart (bounce, blink), the last a life, every heart again; shots counted, none left; heart and ammunition pickups (up to their most); the status bar
 .\tests\eshots.ps1        # enemies that shoot back, frame by frame in VICE: facing the player at its height, half speed, a heart lost; how often; facing away, the player above, a jump over it: no hit; waiting when it comes on screen
+.\tests\sky.ps1           # a second background colour for the sky, in VICE, PAL and NTSC: it changes on the right line at every height of the screen
 .\tests\goals.ps1         # checkpoints and locked goals, frame by frame in VICE: locked while enemies near it are not beaten, open once they are; a checkpoint becomes the start, a life lost starts there
 .\tests\sundown.ps1       # Sundown Gulch (games\sundown-gulch) built and played in VICE: the title picture and song, hearts and shots, gunmen that shoot, a jump in each of the 4 levels, a chasm, each level's goal locked until the ambush is beaten, a lamp post (checkpoint)
 .\tests\speed.ps1         # Sundown Gulch's ambushes (after make.ps1), the sheriff fighting in them: the frames the game misses; the music must not miss any
@@ -165,6 +166,7 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/efboot.s` | the start-up code of an EasyFlash cartridge (bank 0): copies the game to `$0801` and starts it |
 | `src/picview.s` | the title picture's viewer: stored after the picture, copied to `$C400` and run when the game loads (shows it, plays the title song, waits for fire) |
 | `src/mux.inc` | sprite multiplexer and the raster IRQ chain (flip, sprite reuse, status bar) |
+| `src/sky.inc` | a second background colour for the top of the map, changed by a timer when the beam gets there |
 | `src/enemies.inc` | enemy behaviours, stomp and damage |
 | `src/shots.inc` | the player's shots: firing, flying, walls, hits on enemies; enemies that shoot back (at $0400) |
 | `src/blocks.inc` | blocks bumped from below: the used tile, what they give; pickups (a life, the power-up, a bonus, a heart, ammunition) |
