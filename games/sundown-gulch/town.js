@@ -89,6 +89,32 @@ function signTiles(word) {
 var SIGNS = [];
 Object.keys(FRONTS).forEach(function (n) { if (FRONTS[n].sign) SIGNS = SIGNS.concat(signTiles(FRONTS[n].sign)); });
 
+// ---- inside the saloon (a room: doors.inc) ---------------------------------------------------
+// Everything in front of a wall of planks, all filled in: no sky shows inside. The wall is one
+// character, which is also what the key leaves behind.
+var INSIDE = WALLS.planks.map(function (r) { return r.substr(0, 4) + r.substr(0, 4); });
+function within(rows) {                         // rows with the wall showing through their dots
+    return rows.map(function (r, y) { return r.split('').map(function (c, x) { return c === '.' ? INSIDE[y][x] : c; }).join(''); });
+}
+var BAR = ['YYYYYYYY', 'YYYYYYYY', 'bbbbbbbb', 'kkkkkkkk', 'kbbbkbbb', 'kbYbkbYb', 'kbYbkbYb', 'kbYbkbYb',
+           'kbYbkbYb', 'kbYbkbYb', 'kbYbkbYb', 'kbbbkbbb', 'kkkkkkkk', 'bbbbbbbb', 'YYYYYYYY', 'kkkkkkkk'];
+var SHELF = ['kkkkkkkk', 'kkYkkkkk', 'kkYkkYkk', 'kYYYkYkk', 'kYbYYYYk', 'kYbYYbYk', 'kYYYYYYk', 'bbbbbbbb'];
+var ROOM = [
+    { name: 'room wall', colour: RED, rows: INSIDE },
+    { name: 'room side', colour: RED, attr: 'solid', rows: rep('kbkkkbkk', 16) },
+    { name: 'room ledge', colour: YELLOW, attr: LEDGE_ATTR, rows: CORNICE.concat(INSIDE.slice(8)) },
+    { name: 'room lamp', colour: YELLOW, rows: within(rep('...kk...', 3).concat(['..kkkk..', '.kYYYYk.', '.kYYYYk.', 'kYYYYYYk', 'kkkkkkkk', '..YYYY..', '...YY...'], rep('........', 6))) },
+    { name: 'bar', colour: GREEN, attr: LEDGE_ATTR, rows: BAR },
+    { name: 'bottles', colour: GREEN, rows: SHELF.concat(SHELF) },
+    { name: 'red bottles', colour: [RED, YELLOW, WHITE, RED], rows: SHELF.concat(SHELF) },
+    { name: 'card table', colour: GREEN, rows: within(rep('........', 8).concat(['YYYYYYYY', 'kYYYYYYk', 'kkkkkkkk', '...kk...', '...kk...', '...kk...', '..kkkk..', '.kkkkkk.'])) },
+    { name: 'jail key', colour: YELLOW, attr: 'key', rows: within(['........', '..kkkk..', '.kYYYYk.', 'kYYkkYYk', 'kYkkkkYk', 'kYYkkYYk', '.kYYYYk.', '..kYYk..',
+                                                                  '..kYYk..', '..kYYkk.', '..kYYYYk', '..kYYkk.', '..kYYYYk', '..kYYkk.', '...kk...', '........']) }
+];
+// what SG.town.place draws for the symbols of a room
+var ROOM_SYMBOLS = { '#': 'room side', '=': 'room ledge', 'L': 'room lamp', 'b': 'bar', 'o': 'bottles', 'O': 'red bottles', 'T': 'card table',
+                     'K': 'jail key', 'r': 'saloon wall', 'R': 'saloon window', 'd': 'saloon door top', 'D': 'saloon door' };
+
 // ---- the street: sand, the ground under it, and the boardwalk along the fronts --------------
 function earth(x, y) {
     var h = (x * 13 + y * 29 + ((x * y) % 7) * 5) % 47;
@@ -150,7 +176,7 @@ var SMOKE = [
     ['......Y.', '.....YY.', '........', '....Y...', '...YYY..', '...YYY..', '....Y...', '........', '..YY....', '..YYY...', '...Y....', '........', '...Y....', '...YY...', '....Y...', '........'],
     ['.....YY.', '........', '....YY..', '...YYYY.', '....YY..', '........', '...Y....', '..YYY...', '..YY....', '........', '........', '...Y....', '..YY....', '...Y....', '........', '...Y....']
 ];
-// the jail's door: reaching it rescues the prisoner and ends the level
+// the jail's door: reaching it with the key, the gang around it beaten, frees the prisoner and ends the level
 var JAIL_TOP = ['YYYYYYYY', 'kkkkkkkk', 'bbbbbbbb', 'bbbbbbbb'].concat(rep('bkYkYkYb', 5), ['bbbbbbbb'], rep('bkYkYkYb', 6));
 var JAIL = ['bkYkYkYb', 'bkYkYkYb', 'bbbbbbYb', 'bbYYYbYb', 'bbYkYbYb', 'bbbbbbYb', 'bkYkYkYb', 'bbbbbbbb'].concat(rep('bkYkYkYb', 7), ['bbbbbbbb']);
 
@@ -162,8 +188,8 @@ var TILES = [
     { name: 'boardwalk', colour: YELLOW, attr: 'solid', rows: WALK },
     { name: 'crate', colour: YELLOW, attr: 'solid', rows: CRATE },
     { name: 'barrel', colour: YELLOW, attr: 'solid', rows: BARREL },
-    { name: 'jail door top', colour: WHITE, attr: 'locked', rows: JAIL_TOP },
-    { name: 'jail door', colour: WHITE, attr: 'locked', rows: JAIL },
+    { name: 'jail door top', colour: WHITE, attr: 'locked+key', rows: JAIL_TOP },
+    { name: 'jail door', colour: WHITE, attr: 'locked+key', rows: JAIL },
     // scenery
     { name: 'cactus', colour: GREEN, rows: P.CACTUS },
     { name: 'rail', colour: YELLOW, rows: RAIL },
@@ -180,7 +206,7 @@ var TILES = [
     { name: 'chimney', colour: RED, rows: CHIMNEY },
     { name: 'smoke', colour: WHITE, delay: 14, frames: SMOKE }
 ]
-    .concat(P.timber(YELLOW), P.basics({ coin: YELLOW, box: YELLOW, canteen: BLUE, star: YELLOW, bag: YELLOW }).filter(function (t) { return t.name !== 'box bonus' && t.name !== 'box heart'; }), FRONT_TILES, SIGNS, BACK, HILLS.tiles);
+    .concat(P.timber(YELLOW), P.basics({ coin: YELLOW, box: YELLOW, canteen: BLUE, star: YELLOW, bag: YELLOW }).filter(function (t) { return t.name !== 'box bonus' && t.name !== 'box heart'; }), FRONT_TILES, SIGNS, ROOM, BACK, HILLS.tiles);
 
 var own = {
     '.': 'sky', 'X': 'crate', 'U': 'barrel', '[': 'jail door top', ']': 'jail door',
@@ -191,7 +217,7 @@ var own = {
 // what place() draws: symbols of their own
 var SYM = {}, code = 0x100;
 function sym(tile) { SYM[tile] = String.fromCharCode(code++); own[SYM[tile]] = tile; }
-FRONT_TILES.concat(SIGNS).forEach(function (t) { sym(t.name); });
+FRONT_TILES.concat(SIGNS, ROOM).forEach(function (t) { sym(t.name); });
 ['sand 0', 'sand 1', 'earth 0', 'boardwalk'].forEach(sym);
 
 SG.tileSets.push({
@@ -214,12 +240,18 @@ SG.tileSets.push({
 // Segments of 12 rows side by side (each padded with sky to its widest row), then two rows of
 // street: sand, or a boardwalk along a building. A segment that is a front is [its name in
 // FRONTS, its rows] (two fronts in one segment: [name, name, column where the second starts, rows]).
+// A segment { room: rows } is a room with a wooden floor: ROOM_SYMBOLS, and . its wall.
 // In a front:  _ roof   - awning   r wall   R window   d D door   S sign
 function lines(s) { return s.replace(/^\n/, '').replace(/\n\s*$/, '').split('\n').map(function (r) { return r.trim(); }); }
 SG.town = {
     place: function (segments) {
         var walk = '';
         var map = SG.joinSegments(12, '.', segments.map(function (seg) {
+            if (seg.room) {
+                var inside = lines(seg.room);
+                walk += rep('=', inside[0].length).join('');
+                return inside.map(function (r) { return r.split('').map(function (c) { return ROOM_SYMBOLS[c] ? SYM[ROOM_SYMBOLS[c]] : c; }).join(''); }).join('\n');
+            }
             var front = typeof seg !== 'string', g = lines(front ? seg[seg.length - 1] : seg);
             var w = Math.max.apply(null, g.map(function (r) { return r.length; })), next = {};
             function part(x) { return seg.length > 2 && x >= seg[2] ? seg[1] : seg[0]; }

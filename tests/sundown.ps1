@@ -190,6 +190,13 @@ foreach ($g in @(@(1, 163, 11, 'the jail door', 2, 7), @(2, 199, 10, 'the stagec
         $n = (Get-Mem $vm $lbl['ob_n'] 1)[0]
         Check "level $($g[0]): $($g[3]) stays locked while the gang is there" $held
         Save-Shot $vm "$out\shot-$($g[0])-locked.png"
+        if ($g[0] -eq 1) {                                         # the jail also needs the key
+            Check 'level 1: without the key the status bar asks for it, whoever is there' ((Get-Mem $vm $lbl['gl_msg'] 1)[0] -gt 0 -and (Get-Mem $vm $lbl['gl_n'] 1)[0] -eq 0)
+            Set-Mem $vm $lbl['key_on'] ([byte[]](1))
+            Start-Sleep -Milliseconds 2500
+            Check 'level 1: with the key it stays locked while the gang is there' ((Get-Mem $vm $lbl['gstate'] 1)[0] -eq 0)
+            Save-Shot $vm "$out\shot-1-locked2.png"
+        }
         $m = (Get-Mem $vm $lbl['gl_msg'] 1)[0]; $left = (Get-Mem $vm $lbl['gl_n'] 1)[0]
         Check "level $($g[0]): and the status bar says how many are left ($left)" ($m -gt 0 -and $m -le 64 -and $left -eq $g[5])
         Get-Mem $vm $lbl['ob_st'] 1 -Hold | Out-Null
@@ -199,6 +206,58 @@ foreach ($g in @(@(1, 163, 11, 'the jail door', 2, 7), @(2, 199, 10, 'the stagec
         Check "level $($g[0]): the gang beaten, $($g[3]) ends the level ($what)" (Wait-Mem $vm $lbl['gstate'] $g[4] 5)
     } finally { Stop-ViceMon $vm }
 }
+
+# the saloon (level1.js): its door is column 36 of the street, and column 174 of the room
+# from column 172 on; the key is upstairs, at column 193 in row 8
+function Get-Word($vm, [string]$n) { $b = Get-Mem $vm $lbl[$n] 2 -Hold; return $b[0] + 256 * $b[1] }
+function Put-At($vm, [int]$x, [int]$row) {
+    $y = ($row + 1) * 16 - 20
+    Put $vm $lbl['px'] ([byte[]](($x -band 255), ($x -shr 8)))
+    Put $vm $lbl['py'] ([byte[]](($y -band 255), ($y -shr 8)))
+}
+$vm = Start-Game (New-GameAt 1 36 11 'saloon-door')
+try {
+    Hold $vm 0 5
+    Hold $vm 1 12                                                 # (up held: in, not back out, and no jump)
+    $x = Get-Word $vm 'px'; $r = Get-Row $vm
+    Check "the saloon's door: up goes inside (x $x, row $r, camera $(Get-Word $vm 'camx'))" ($x -eq 174 * 16 + 2 -and $r -eq 11 -and (Get-Word $vm 'camx') -eq 172 * 16)
+    Save-Shot $vm "$out\shot-1-inside.png"
+    $n = (Get-Mem $vm $lbl['ob_n'] 1 -Hold)[0]
+    $st = (Get-Mem $vm $lbl['ob_st'] $n -Hold)
+    Check "and the gang inside is there ($(($st | Select-Object -Last 4) -join ' '))" ($st[$n - 1] -eq 1)
+    Put $vm ($lbl['ob_st'] + $n - 1) ([byte[]](2))                # one of them beaten
+    Put $vm $lbl['e_state'] ([byte[]](,0 * 16))
+    Hold $vm 4 40
+    Check "the room's left wall stops the sheriff and the camera (x $(Get-Word $vm 'px'), camera $(Get-Word $vm 'camx'))" ((Get-Word $vm 'px') -ge 173 * 16 -and (Get-Word $vm 'camx') -eq 172 * 16)
+    Put-At $vm (174 * 16) 11
+    Hold $vm 0 3
+    Hold $vm 1 2
+    Hold $vm 0 6
+    $x = Get-Word $vm 'px'
+    Check "up at the door again: back in the street (x $x, camera $(Get-Word $vm 'camx'))" ($x -eq 36 * 16 + 2 -and (Get-Word $vm 'camx') -lt 36 * 16)
+    Hold $vm 1 2
+    Hold $vm 0 6
+    Check 'and in once more: who was beaten stays so' ((Get-Mem $vm ($lbl['ob_st'] + $n - 1) 1 -Hold)[0] -eq 2 -and (Get-Word $vm 'px') -ge 172 * 16)
+} finally { Stop-ViceMon $vm }
+$vm = Start-Game (New-GameAt 1 36 11 'key' -NoEnemies)
+try {
+    Hold $vm 0 5
+    Hold $vm 1 2
+    Put-At $vm (183 * 16) 11
+    Hold $vm 0 50
+    $r = Jump $vm 8 30
+    Check "the saloon: a jump from the floor lands upstairs (row $r)" ($r -eq 8)
+    Check 'the sheriff has no key yet' ((Get-Mem $vm $lbl['key_on'] 1 -Hold)[0] -eq 0)
+    Save-Shot $vm "$out\shot-1-upstairs.png"
+    for ($i = 0; $i -lt 20 -and -not (Get-Mem $vm $lbl['key_on'] 1 -Hold)[0]; $i++) { Hold $vm 8 10 }
+    Check 'walking right gets the key, and the status bar says so' ((Get-Mem $vm $lbl['key_on'] 1 -Hold)[0] -eq 1 -and (Get-Mem $vm $lbl['gl_msg'] 1 -Hold)[0] -gt 0)
+    Hold $vm 0 4
+    Save-Shot $vm "$out\shot-1-key.png"
+    Hold $vm 0 80
+    Put $vm $lbl['py'] ([byte[]](0x80, 0x03))                       # (fallen out of the map)
+    Hold $vm 0 30
+    Check "a life lost inside: the start in the street again, the key kept (x $(Get-Word $vm 'px'), camera $(Get-Word $vm 'camx'))" ((Get-Mem $vm $lbl['key_on'] 1 -Hold)[0] -eq 1 -and (Get-Word $vm 'px') -eq 36 * 16 -and (Get-Word $vm 'camx') -lt 36 * 16)
+} finally { Stop-ViceMon $vm }
 
 # a checkpoint: Main Street's first lamp post (column 48); walking past it makes
 # it where the sheriff starts again, and a life lost starts him there

@@ -1547,7 +1547,7 @@ mirror_byte:
 ; Move the camera by (cvx, cvy), flip screens when a prepared step is ready,
 ; otherwise hold the camera at the edge of the current character for now.
 move_camera:
-        ; --- newx = clamp(camx + cvx, 0, camx_max)
+        ; --- newx = clamp(camx + cvx, camx_min, camx_max)
         lda cvx
         bpl @xpos
         clc
@@ -1556,11 +1556,17 @@ move_camera:
         lda camx+1
         adc #$ff
         sta newx+1
-        bpl @xok
-        lda #0
+        bmi @xlo
+        lda newx
+        cmp camx_min
+        lda newx+1
+        sbc camx_min+1
+        bcs @xok
+@xlo:   lda camx_min
         sta newx
+        lda camx_min+1
         sta newx+1
-        beq @xok
+        jmp @xok
 @xpos:  clc
         adc camx
         sta newx
@@ -1831,14 +1837,20 @@ flip_buffers:
         sta col_next            ; colour RAM: from the top row (colour_pre)
         rts
 
-; Clamp newx/newy (signed) to 0..camx_max / 0..camy_max
+; Clamp newx/newy (signed) to camx_min..camx_max / 0..camy_max
 clamp_new:
         lda newx+1
-        bpl :+
-        lda #0
+        bmi @xlo
+        lda newx
+        cmp camx_min
+        lda newx+1
+        sbc camx_min+1
+        bcs :+
+@xlo:   lda camx_min
         sta newx
+        lda camx_min+1
         sta newx+1
-        beq @y
+        jmp @y
 :       lda camx_max
         cmp newx
         lda camx_max+1
@@ -1906,8 +1918,12 @@ predict:
         adc #1
         sta tmp
         lda cx                  ; at the left end already?
-        ora cxh
+        eor cx_min
+        bne :+
+        lda cxh
+        eor cx_min + 1
         beq @y
+:
         lda camx
         and #7
         clc
@@ -2038,6 +2054,7 @@ init_charset:
 .include "blocks.inc"
 .include "hearts.inc"
 .include "goals.inc"
+.include "doors.inc"
 
 ; ---------------------------------------------------------------------------
 .segment "RODATA"

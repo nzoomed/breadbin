@@ -1,7 +1,8 @@
 // level1.js - Sundown Gulch, level 1: Main Street.
 // The Gallows Gang holds the town. Ride in from the desert, clear the street,
 // and free the deputy from the jail at the far end, where the gang waits in
-// ambush.
+// ambush. The jail is locked: its key is in the saloon, upstairs (up goes through
+// the saloon's door, and back). The saloon is a room after the end of the street.
 //
 // The map is made of segments of 12 rows, side by side; SG.town.place (town.js) adds the
 // street under them and draws the fronts (a segment that names one). Symbols: the Town
@@ -17,7 +18,10 @@ SG.levels.push({
     name: 'Main Street',
     tileSet: 'Town',
     song: 2,                    // the gallop (tune.s)
-    backdrop: SG.town.backdrop,
+    // the saloon: from column 172 on; its door, in the street and inside
+    rooms: [172],
+    doors: [{ x: 36, y: 11, tx: 174, ty: 11 }],
+    backdrop: function (x, y) { return x >= 172 ? 'room wall' : SG.town.backdrop(x, y); },
     map: SG.town.place([
 // the edge of town
 `
@@ -72,7 +76,7 @@ XX....XU
 ..$....$.....
 __________...
 rrrSSSSrrr...
-rRrRrrRrRr...
+rRrRZrRrRr...
 ----------...
 rRrrdrrrRr...
 rrrrDrrrrr.x.
@@ -223,6 +227,21 @@ rRrZrrRr...
 --------...
 rRr[rrRr...
 rrr]rrrr.x.x
-`]
+`],
+// inside the saloon
+{ room: `
+#......................#
+#......................#
+#======================#
+#...L......L......L....#
+#rrrrrrrrrrrrrrrrrrrrrr#
+#rrrrrrrrrrrrrrrrrrrrrr#
+#rRrrRrrrRrrRrrrRrrrRrr#
+#rrrrrrrrrrrrrrrrrrrrrr#
+#............g.....g.K.#
+#...........===========#
+#.dR..R......oOoOoO...X#
+#.D..T...x.T.bbbbbb.x.X#
+` }
     ])
 });

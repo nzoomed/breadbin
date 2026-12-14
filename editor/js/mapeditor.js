@@ -12,6 +12,7 @@ var MapEditor = (function () {
     var base = null, over = null;
     var tool = 'paint', tile = 0, etype = 0;
     var hover = null;           // {x, y} cell under the mouse
+    var doorFrom = null;        // the first tile of a door being placed
     var drag = null;            // what the mouse is doing while a button is held
 
     var TOOLS = {
@@ -21,6 +22,8 @@ var MapEditor = (function () {
         pick:  { key: 'i', name: 'Pick', help: 'Click a tile on the map to paint with it.' },
         start: { key: 'p', name: 'Player start', help: 'Click or drag to set where the player starts.' },
         enemy: { key: 'e', name: 'Enemies', help: 'Click to place an enemy, drag one to move it, right-click to remove it.' },
+        door:  { key: 'd', name: 'Doors', help: 'Click the two tiles a door joins, where the player stands (up goes through it). Drag one to move it, right-click to remove the door.' },
+        room:  { key: 'o', name: 'Rooms', help: 'Click a column to start a new room there, or a room\u2019s edge to remove it. The player and the camera stay inside a room; doors lead to the others.' },
         play:  { key: 'g', name: 'Play from here', help: 'Click where the player should start: the game starts there in VICE. The level is not changed. (Shift+F9 plays from the mouse in any tool.)' }
     };
 
@@ -58,6 +61,7 @@ var MapEditor = (function () {
     // A new project (keepView: stay where the view is, e.g. after undo).
     function load(project, keepView) {
         p = project;
+        doorFrom = null;
         if (tile >= p.tiles.length) tile = 0;
         if (etype >= p.enemyTypes.length) etype = 0;
         var c = keepView ? centre() : null;
@@ -145,7 +149,7 @@ var MapEditor = (function () {
             var a = MapOps.tileAttr(p, i);
             if (a) {
                 var tag = document.createElement('i');
-                tag.textContent = (a & LF.ATTR_BLOCK ? 'B' : a & LF.ATTR_SOLID ? 'S' : '') + (a & LF.ATTR_ONEWAY ? 'P' : '') + (a & LF.ATTR_COIN ? 'C' : '') + (a & LF.ATTR_GOAL ? ((a & LF.ATTR_GIVES) === LF.GOAL_CHECK ? 'K' : (a & LF.ATTR_GIVES) === LF.GOAL_LOCKED ? 'L' : 'G') : '');
+                tag.textContent = (a & LF.ATTR_BLOCK ? 'B' : a & LF.ATTR_SOLID ? 'S' : '') + (a & LF.ATTR_ONEWAY ? 'P' : '') + (a & LF.ATTR_COIN ? 'C' : '') + (a & LF.ATTR_GOAL ? ((a & LF.ATTR_GIVES) === LF.GOAL_CHECK ? 'K' : (a & LF.ATTR_GIVES) ? 'L' : 'G') : '');
                 b.appendChild(tag);
             }
             b.onclick = function () { selectTile(i); };
@@ -186,6 +190,7 @@ var MapEditor = (function () {
 
     function setTool(id) {
         tool = id;
+        doorFrom = null;
         var bs = $('tools').children;
         for (var k = 0; k < bs.length; k++) bs[k].classList.toggle('selected', bs[k].dataset.tool === id);
         $('tool-help').textContent = TOOLS[id].help;
@@ -231,6 +236,15 @@ var MapEditor = (function () {
                     E.changed('map');
                     drawOverlay();
                 }
+            } else if (tool === 'door') {
+                var old = MapOps.doorAt(p, c.x, c.y);
+                doorFrom = null;
+                if (old) {
+                    E.before('Remove door');
+                    p.doors.splice(old.i, 1);
+                    E.changed('map');
+                }
+                drawOverlay();
             } else {
                 pickAt(c);
             }
@@ -260,6 +274,28 @@ var MapEditor = (function () {
             break;
         case 'play':
             E.play(c);
+            break;
+        case 'door':
+            var d = MapOps.doorAt(p, c.x, c.y);
+            if (d && !doorFrom) {
+                E.before('Move a door');
+                drag = { tool: 'door', at: d, changed: false };
+            } else if (!doorFrom) {
+                doorFrom = c;
+                E.status('Now click the tile this door leads to (right-click: never mind).');
+            } else {
+                E.before('Place a door');
+                var no = MapOps.addDoor(p, doorFrom.x, doorFrom.y, c.x, c.y);
+                doorFrom = null;
+                if (no) { E.nothingChanged(); E.status(no, 'error'); }
+                else { E.changed('map'); E.status('Door ' + p.doors.length + ' placed: up in front of it goes to the other side.', 'ok'); }
+            }
+            break;
+        case 'room':
+            E.before('Change the rooms');
+            var bad = MapOps.toggleRoom(p, c.x);
+            if (bad) { E.nothingChanged(); E.status(bad, 'error'); }
+            else E.changed('map');
             break;
         case 'enemy':
             var k = MapOps.enemyAt(p, c.x, c.y);
@@ -299,6 +335,8 @@ var MapEditor = (function () {
             if (MapOps.setStart(p, c.x, c.y)) drag.changed = true;
         } else if (drag.tool === 'enemy') {
             if (MapOps.moveEnemy(p, drag.index, c.x, c.y)) drag.changed = true;
+        } else if (drag.tool === 'door') {
+            if (MapOps.moveDoor(p, drag.at, c.x, c.y)) drag.changed = true;
         }
     }
 
@@ -326,6 +364,12 @@ var MapEditor = (function () {
         var i = MapOps.enemyAt(p, hover.x, hover.y);
         if (i >= 0) s += ', enemy ' + (i + 1) + ' (' + LF.BEHAVIOURS[p.enemyTypes[p.objects[i].type].behaviour] + ')';
         if (p.start.x === hover.x && p.start.y === hover.y) s += ', player start';
+        var d = MapOps.doorAt(p, hover.x, hover.y);
+        if (d) {
+            var q = p.doors[d.i];
+            s += ', door ' + (d.i + 1) + ' to column ' + (d.end ? q.x : q.tx) + ', row ' + (d.end ? q.y : q.ty);
+        }
+        if (p.rooms.length) s += ', room ' + (MapOps.roomOf(p, hover.x) + 1);
         el.textContent = s;
     }
 
@@ -382,6 +426,20 @@ var MapEditor = (function () {
         if (hover && !drag && (tool === 'start' || tool === 'play') && (hover.x !== p.start.x || hover.y !== p.start.y)) {
             drawSpriteAt(ctx, sprites.player, hover.x, hover.y, 0.6);
         }
+
+        // rooms: their edges; doors: both tiles, with the door's number
+        p.rooms.forEach(function (r) { ctx.fillStyle = '#ffe060'; for (var y = 0; y < over.height; y += 6) ctx.fillRect(r * 16 - 1, y, 2, 4); });
+        ctx.font = 'bold 9px sans-serif';
+        p.doors.forEach(function (d, i) {
+            [[d.x, d.y], [d.tx, d.ty]].forEach(function (e) {
+                box(ctx, e[0], e[1] - 1, 1, 2, '#60ffff');
+                ctx.fillStyle = '#000'; ctx.fillRect(e[0] * 16 + 1, e[1] * 16 - 15, 10, 9);
+                ctx.fillStyle = '#60ffff'; ctx.fillText(i + 1, e[0] * 16 + 2, e[1] * 16 - 7);
+            });
+        });
+        if (doorFrom) box(ctx, doorFrom.x, doorFrom.y - 1, 1, 2, '#fff');
+        if (hover && !drag && tool === 'door') box(ctx, hover.x, hover.y - 1, 1, 2, '#fff');
+        if (hover && tool === 'room') { ctx.fillStyle = '#fff'; ctx.fillRect(hover.x * 16 - 1, 0, 2, over.height); }
 
         if ($('show-screen').checked) {
             // what one screen shows (38 x 22 characters), around the mouse or the player start

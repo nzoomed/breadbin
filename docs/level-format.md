@@ -72,6 +72,7 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 80 | 2 | offset of the hearts and ammunition, or 0 for none (version 9) |
 | 82 | 1 | the character row (8 pixels) where the background changes colour, 0 = one background |
 | 83 | 1 | the background colour above that row (below it: byte 5) |
+| 84 | 2 | offset of the doors and rooms, or 0 for none |
 
 The change at byte 82 comes about 3 lines into that row, give or take a line: fill the row with the
 other three colours, so that the background doesn't show there.
@@ -124,7 +125,19 @@ $20, a **checkpoint**: touched, its tile becomes where the player starts again a
 (standing on the tile's bottom), if it is further right than the start now, with the pickup sound;
 $40, a **locked goal**: it finishes the level only once every enemy starting within 320 pixels (20
 tiles) of the touched cell is beaten (squashed, shot or fallen out), and until then plays the block
-sound and shows how many are left in the status bar (`LOCKED - 3 TO BEAT`). Enemies come back with a life lost, so they must be beaten again.
+sound and shows how many are left in the status bar (`LOCKED - 3 TO BEAT`). Enemies come back with a life lost, so they must be beaten again. Only enemies of the goal's
+own room count (Doors and rooms);
+$80, a **goal that needs the key**, and $C0, one that needs the key and those enemies beaten: without
+the key the status bar shows `LOCKED - FIND THE KEY`. The **key** is a coin with $C0: taken, the player
+has it until the end of the level, also after losing a life.
+
+**Doors and rooms** (version 10, `src/doors.inc`): the character and the colour RAM value a taken coin
+leaves in the rooms after the first (the first uses header bytes 15-16); the number of those rooms
+(0-7), then the first column of each, in characters (tile column x 2; 2 bytes), left to right; then
+twice the number of doors (0-16 doors), then for each door its two tiles: column in characters (2
+bytes) and tile row, the one the player stands in. A room is at least 20 tiles wide. The camera and the
+player stay in the room the player is in. A press of up while the player stands in one tile of a door
+puts the player in the other; it isn't a jump then.
 
 **Tiles**: 8 tables, each one byte per tile, one after the other:
 characters top-left, top-right, bottom-left, bottom-right, then the colour RAM values in the same

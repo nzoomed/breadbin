@@ -24,6 +24,7 @@ var BlockOps = (function () {
         [LF.ATTR_COIN | LF.GIVE_BONUS, 'Pickup: 1000 points', '1000 points'],
         [LF.ATTR_COIN | LF.GIVE_HEART, 'Pickup: a heart', 'heart'],
         [LF.ATTR_COIN | LF.GIVE_AMMO, 'Pickup: ammunition', 'ammunition'],
+        [LF.ATTR_COIN | LF.GIVE_KEY, 'Pickup: the key (for goals that need it)', 'key'],
         [BLOCK | LF.GIVE_COIN, 'Block: gives a coin (bump it from below)', 'block (a coin)'],
         [BLOCK | LF.GIVE_LIFE, 'Block: gives an extra life', 'block (extra life)'],
         [BLOCK | LF.GIVE_POWER, 'Block: gives the power-up', 'block (power-up)'],
@@ -32,6 +33,8 @@ var BlockOps = (function () {
         [BLOCK | LF.GIVE_AMMO, 'Block: gives ammunition', 'block (ammunition)'],
         [LF.ATTR_GOAL, 'Goal (touching it finishes the level)', 'goal'],
         [LF.ATTR_GOAL | LF.GOAL_LOCKED, 'Goal, locked until the enemies near it are beaten', 'locked goal'],
+        [LF.ATTR_GOAL | LF.GOAL_KEY, 'Goal, locked until the player has the key', 'goal (key)'],
+        [LF.ATTR_GOAL | LF.GOAL_KEY | LF.GOAL_LOCKED, 'Goal, locked until the player has the key and the enemies near it are beaten', 'locked goal (key)'],
         [LF.ATTR_GOAL | LF.GOAL_CHECK, 'Checkpoint (the player starts here again after a life)', 'checkpoint']
     ];
 
@@ -45,7 +48,9 @@ var BlockOps = (function () {
         return 'behaviour ' + a;
     }
     function isBlock(a) { return (a & BLOCK) === BLOCK; }
-    function isPickup(a) { return (a & LF.ATTR_COIN) !== 0 && (a & LF.ATTR_GIVES) !== 0; }
+    // (the key is not one of the blocks' items: it works in any level)
+    function isKey(a) { return (a & LF.ATTR_COIN) !== 0 && (a & LF.ATTR_GIVES) === LF.GIVE_KEY; }
+    function isPickup(a) { return (a & LF.ATTR_COIN) !== 0 && (a & LF.ATTR_GIVES) !== 0 && !isKey(a); }
     // the item (1-5) a block or pickup cell gives; 0 none (a coin)
     function itemOf(a) { return (a & LF.ATTR_GIVES) >> 5; }
 

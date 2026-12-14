@@ -237,7 +237,7 @@ var Editor = (function () {
         var w = p.map.width, h = p.map.height;
         p.map.rows = [];
         for (var y = 0; y < h; y++) p.map.rows.push(new Array(w).fill(y === h - 3 ? 2 : y > h - 3 ? 3 : 0));
-        p.objects = [];
+        p.objects = []; p.doors = []; p.rooms = [];
         p.start = { x: 2, y: h - 4 };
         setProject(p, 'A new game: draw the map, then add enemies with the Enemies tool. Add levels in the Levels panel.');
     }

@@ -161,6 +161,17 @@
         log(taken && outside && full && !moved && q.objects.length === LF.MAX_OBJECTS, 'enemy placement rules',
             [taken, outside, full].join(' / '));
     });
+    attempt('doors and rooms', function () {
+        var q = Project.open(Project.save(p));
+        var narrow = MapOps.toggleRoom(q, 70), far = MapOps.toggleRoom(q, 50), lost = MapOps.placementWarnings(q).length;
+        var same = MapOps.addDoor(q, 5, 4, 5, 4), ok = MapOps.addDoor(q, 5, 4, 60, 4), twice = MapOps.addDoor(q, 7, 4, 60, 4);
+        var b = LevelIO.exportLevel(q), r = LevelIO.importLevel(b, 'x'), s = Project.open(Project.save(q));
+        MapOps.resize(q, 90, 25, true, false);
+        log(narrow && !far && lost && same && !ok && twice && JSON.stringify([r.doors, r.rooms]) === JSON.stringify([s.doors, s.rooms]) &&
+            r.rooms[0] === 50 && r.doors[0].tx === 60 && q.rooms[0] === 60 && q.doors[0].x === 15 && q.doors[0].tx === 70,
+            'doors and rooms: placed, in the level block and back, saved, moved with the map',
+            [narrow, far, lost, same, ok, twice, JSON.stringify([r.doors, r.rooms, s.doors, s.rooms, q.doors, q.rooms])].join(' / '));
+    });
     attempt('placement warnings', function () {
         var q = Project.open(Project.save(p));
         var none = MapOps.placementWarnings(q).length;

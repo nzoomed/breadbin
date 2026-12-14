@@ -15,6 +15,15 @@ player_init:
         sta py
         lda lv_start_y+1
         sta py+1
+        jsr player_still
+        lda #0
+        sta facing
+        sta pw_on               ; the power-up is lost with a life (blocks.inc)
+        jmp hearts_fill         ; every heart, the shots to start with (hearts.inc)
+
+; Put somewhere else (here, or through a door: doors.inc): standing still, and
+; the limits of the room it is in
+player_still:
         lda #0
         sta pxf
         sta pyf
@@ -24,9 +33,7 @@ player_init:
         sta pvy+1
         sta jump_buf
         sta coyote
-        sta facing
-        sta pw_on               ; the power-up is lost with a life (blocks.inc)
-        jmp hearts_fill         ; every heart, the shots to start with (hearts.inc)
+        jmp room_set
 
 ; ---------------------------------------------------------------------------
 player_update:
@@ -35,6 +42,9 @@ player_update:
         lda pal_tick            ; (game time: NTSC as fast as PAL)
         beq :+
         dec invul
+:       jsr door_try            ; through a door (doors.inc): that is all for now
+        bcc :+
+        rts
 :
         ; --- jump button: up or fire (a new press is remembered for a few frames);
         ; with shooting on, up only (sh_jmask: shots.inc)
@@ -174,10 +184,17 @@ player_update:
         txa
         adc px+1
         sta px+1
-        bpl @xnn
-        lda #0
+        bmi @xlo
+        lda px                  ; the room's left end
+        cmp camx_min
+        lda px+1
+        sbc camx_min+1
+        bcs @xnn
+@xlo:   lda camx_min
         sta px
+        lda camx_min+1
         sta px+1
+        lda #0
         sta pxf
         sta pvx
         sta pvx+1
@@ -651,6 +668,10 @@ collect_coin:
         lda cattr               ; a pickup (blocks.inc)?
         and #ATTR_GIVES
         beq add_coin
+        cmp #GIVE_KEY           ; the key (goals.inc)
+        bne :+
+        jmp take_key
+:
         lda bk_on
         beq add_coin            ; (a level without blocks: only a coin)
         jmp take_item

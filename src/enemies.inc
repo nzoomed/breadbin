@@ -161,10 +161,22 @@ enemies_load:
 ; Place the level's enemies again (at the start, and after losing a life):
 ; every slot free, every enemy waiting; the next enemies_update places those
 ; starting around the screen.
+; enemies_room: the player went through a door (doors.inc): the same, but those
+; beaten stay so, also one still lying there squashed.
+enemies_room:
+        lda #2
+        .byte $2c               ; (skip the next instruction)
 enemies_init:
-        ldx #MAXE - 1
         lda #0
-@clr:   sta e_state,x
+        sta ob_key              ; what is kept of ob_st
+        ldx #MAXE - 1
+@clr:   lda e_state,x
+        cmp #2
+        bne :+
+        ldy e_obj,x
+        sta ob_st,y
+:       lda #0
+        sta e_state,x
         sta e_act,x
         dex
         bpl @clr
@@ -174,13 +186,15 @@ enemies_init:
         bpl :-
         lda #1
         sta sh_fire
-        lda #0
         ldx ob_n
         beq @none
-:       sta ob_st - 1,x
+:       lda ob_st - 1,x
+        and ob_key
+        sta ob_st - 1,x
         dex
         bne :-
-@none:  sta ob_retry
+@none:  lda #0
+        sta ob_retry
         lda #1
         sta ob_all
         rts

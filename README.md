@@ -140,7 +140,7 @@ From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` 
 .\tests\eshots.ps1        # enemies that shoot back, frame by frame in VICE: facing the player at its height, half speed, a heart lost; how often; facing away, the player above, a jump over it: no hit; waiting when it comes on screen
 .\tests\sky.ps1           # a second background colour for the sky, in VICE, PAL and NTSC: it changes on the right line at every height of the screen
 .\tests\goals.ps1         # checkpoints and locked goals, frame by frame in VICE: locked while enemies near it are not beaten, open once they are; a checkpoint becomes the start, a life lost starts there
-.\tests\sundown.ps1       # Sundown Gulch (games\sundown-gulch) built and played in VICE: the title picture and song, hearts and shots, gunmen that shoot, a jump in each of the 4 levels, a chasm, each level's goal locked until the ambush is beaten, a lamp post (checkpoint)
+.\tests\sundown.ps1       # Sundown Gulch (games\sundown-gulch) built and played in VICE: the title picture and song, hearts and shots, gunmen that shoot, a jump in each of the 4 levels, a chasm, the saloon's door, the room behind it and the key upstairs, each level's goal locked until the ambush is beaten, a lamp post (checkpoint)
 .\tests\speed.ps1         # Sundown Gulch's ambushes (after make.ps1), the sheriff fighting in them: the frames the game misses; the music must not miss any
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC; -Level build\measure-long.bin: a long level; -Shoot: shooting on)
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work (-Ntsc too)
@@ -171,7 +171,8 @@ The tools are in `tools\`: cc65 (snapshot) and VICE 3.10 (GTK3, win64), both por
 | `src/shots.inc` | the player's shots: firing, flying, walls, hits on enemies; enemies that shoot back (at $0400) |
 | `src/blocks.inc` | blocks bumped from below: the used tile, what they give; pickups (a life, the power-up, a bonus, a heart, ammunition) |
 | `src/hearts.inc` | hearts and ammunition: a hit takes a heart, the last a life; shots counted; their pickups (format 9) |
-| `src/goals.inc` | checkpoints, and goals locked until the enemies near them are beaten (format 9, at $0400) |
+| `src/goals.inc` | checkpoints, and goals locked until the enemies near them are beaten or the player has the key (format 9, at $0400) |
+| `src/doors.inc` | doors (up goes through), and the rooms of a level: the limits the camera and the player stay in (format 10) |
 | `src/anim.inc` | animated characters: timers, and copying frames into the character set |
 | `src/stream.inc` | the map around the camera: unpacks the packed map column by column into the map strips as the camera moves, remembers taken coins |
 | `src/level.inc` | reads the level block at start-up: colours, physics, enemy types, characters, sprites |

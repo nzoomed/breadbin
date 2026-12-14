@@ -28,7 +28,7 @@ SG.make = function () {
     var GIVES = { coin: LF.GIVE_COIN, life: LF.GIVE_LIFE, power: LF.GIVE_POWER, bonus: LF.GIVE_BONUS,
                   heart: LF.GIVE_HEART, ammo: LF.GIVE_AMMO };
     // a behaviour in words: '', solid, oneway, coin, goal, locked (a goal that opens once the enemies
-    // near it are beaten), checkpoint, block:<gives>, pickup:<gives>
+    // near it are beaten), checkpoint, block:<gives>, pickup:<gives>; key (a pickup), goal+key and locked+key (goals that need it)
     function attrOf(w) {
         if (!w) return 0;
         var m = /^(block|pickup):(\w+)$/.exec(w);
@@ -37,7 +37,8 @@ SG.make = function () {
             return m[1] === 'block' ? LF.ATTR_SOLID | LF.ATTR_BLOCK | GIVES[m[2]] : LF.ATTR_COIN | GIVES[m[2]];
         }
         var a = { solid: LF.ATTR_SOLID, oneway: LF.ATTR_ONEWAY, coin: LF.ATTR_COIN, goal: LF.ATTR_GOAL,
-              locked: LF.ATTR_GOAL | LF.GOAL_LOCKED, checkpoint: LF.ATTR_GOAL | LF.GOAL_CHECK }[w];
+              locked: LF.ATTR_GOAL | LF.GOAL_LOCKED, checkpoint: LF.ATTR_GOAL | LF.GOAL_CHECK, key: LF.ATTR_COIN | LF.GIVE_KEY,
+              'goal+key': LF.ATTR_GOAL | LF.GOAL_KEY, 'locked+key': LF.ATTR_GOAL | LF.GOAL_LOCKED | LF.GOAL_KEY }[w];
         if (a === undefined) throw new Error('Unknown behaviour "' + w + '"');
         return a;
     }
@@ -209,7 +210,7 @@ SG.make = function () {
         });
         if (!start) throw new Error(L.name + ': no player start (@)');
         notes.push(L.name + ' (' + L.tileSet + '): ' + w + ' x ' + h + ' tiles, ' + objects.length + ' enemies');
-        return { name: L.name, map: { width: w, height: h, rows: rows }, objects: objects, start: start, song: L.song || 0,
+        return { name: L.name, map: { width: w, height: h, rows: rows }, objects: objects, doors: L.doors || [], rooms: L.rooms || [], start: start, song: L.song || 0,
                  tileSet: setIndex[L.tileSet] };
     }
 

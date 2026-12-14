@@ -122,6 +122,8 @@ block code already turns a tile into another and remembers it).
 
 ### F5. Keys and doors (M)
 
+**Partly done** (with F16): a key opens a goal. Not done: a key that opens a door.
+
 A key pickup opens a door tile somewhere else in the level. The pickup code and the taken list
 already do most of the work.
 
@@ -271,6 +273,10 @@ What it costs:
   plus fire).
 
 ### F16. Doors to other places (L, engine and editor)
+
+**Done** for rooms of the same level, with a key that opens the goal (level format 10: `src/doors.inc`,
+the editor's Doors and Rooms tools; Sundown Gulch's saloon). Not done: a door that opens as the player goes
+through, the dark screen in between, and doors to another level.
 
 A door the player opens (up, in front of it) that leads inside: a saloon, a cave, a shop. Asked for
 Sundown Gulch: go into buildings to beat whoever is there, or to get something the level can't be

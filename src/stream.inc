@@ -108,6 +108,7 @@ stream_init:
 :       lda #0
         sta taken_n
         sta sm_phase
+        sta key_on              ; (doors.inc: nor the key)
 
         ; the copy codes: for each row r, from the last up,
         ;   lda buffer + r / sta strip + r * RING_STRIDE,x

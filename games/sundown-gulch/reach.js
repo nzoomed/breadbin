@@ -74,6 +74,12 @@ SG.unreachable = function (v) {
     while (queue.length) {
         var q = queue.pop(), x = q[0], y = q[1];
         touch(x, y);
+        (v.doors || []).forEach(function (d) {                   // through a door, from either side
+            [[d.x, d.y, d.tx, d.ty], [d.tx, d.ty, d.x, d.y]].forEach(function (e) {
+                if (Math.floor((x + PW / 2) / 16) === e[0] && Math.floor((y + PH - 1) / 16) === e[1])
+                    stand(e[2] * 16 + 4, (e[3] + 1) * 16 - PH);
+            });
+        });
         [-1, 1].forEach(function (d) {
             if (!inSide(x + 4 * d, y)) {
                 if (inRow(x + 4 * d, y + PH, LAND)) stand(x + 4 * d, y);

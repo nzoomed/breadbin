@@ -77,7 +77,20 @@ LF_OFS_HEALTH   = 80    ; -> hearts and ammunition (HL_* below), 0 = none: a hit
 ; version 10 also: a second background colour, for the top of the map (sky.inc)
 LF_SKY_ROW      = 82    ; the character row (8 pixels) where the background changes, 0 = one background
 LF_SKY_COL      = 83    ; the background colour above it
-LF_HEADER_SIZE  = 84
+; version 10 also: doors and rooms (doors.inc)
+LF_OFS_DOORS    = 84    ; -> doors and rooms (DR_* below), 0 = none: the map is one room
+LF_HEADER_SIZE  = 86
+
+; doors and rooms: the character and colour a taken coin leaves in the rooms after the first (in the
+; first: LF_COIN_CHAR), the number of those rooms, then the first column of each, in characters
+; (tile column x 2: 2 bytes), left to right; then twice the number of doors, and the two tiles of
+; each door: column in characters (2 bytes), tile row the player stands in
+DR_CHAR         = 0
+DR_COLOUR       = 1
+DR_NROOMS       = 2
+DR_END          = 3     ; bytes of one tile of a door
+DR_MAX_ROOMS    = 8     ; rooms, with the first
+DR_MAX_DOORS    = 16    ; (the engine reads the section with an 8-bit index)
 
 ; the title picture: a Koala picture (multicolour bitmap) without its load
 ; address, then the viewer that shows it. Only the game file's level holds
@@ -196,10 +209,12 @@ ATTR_GOAL       = 8     ; touching it finishes the level
 GOAL_CHECK      = $20   ; with ATTR_GOAL: a checkpoint, where the player starts again after a life
 GOAL_LOCKED     = $40   ; with ATTR_GOAL: a goal that opens once every enemy starting within
                         ; GOAL_NEAR pixels of it is beaten
+GOAL_KEY        = $80   ; with ATTR_GOAL, also with GOAL_LOCKED: it needs the key (GIVE_KEY)
 GOAL_NEAR       = 320   ; (20 tiles: a screen)
 ATTR_BLOCK      = 16    ; (version 8) with ATTR_SOLID: bumped from below, it turns into
                         ;   the used-block tile and gives what ATTR_GIVES says
 ATTR_GIVES      = $E0   ; a block: what it gives; a coin (ATTR_COIN): what it is (item = attr >> 5)
+GIVE_KEY        = $C0   ; (version 10) a coin with these bits: the key (doors.inc)
 GIVE_COIN       = $00   ;   a coin (a block: counted at once)
 GIVE_LIFE       = $20   ;   an extra life (a block: the item appears on top of it)
 GIVE_POWER      = $40   ;   the power-up: shooting, in a level that shoots after one

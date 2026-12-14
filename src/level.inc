@@ -36,6 +36,8 @@ cx_max:     .res 2              ; the last coarse camera position (characters)
 cy_max:     .res 1
 camx_max:   .res 2              ; and in pixels
 camy_max:   .res 2
+camx_min:   .res 2              ; (a room's left end: doors.inc sets the x limits)
+cx_min:     .res 2
 px_max:     .res 2              ; the player's rightmost X (its hitbox ends at the edge)
 py_out:     .res 2              ; below this Y the player or an enemy has fallen out
 map_px:     .res 2              ; the map's width in pixels
@@ -89,19 +91,12 @@ level_init:
 @wtop:  lda level_data + LF_MAP_W
         cmp #<MAP_MAX_W + 1
         bcs @bad1
-@wok:   lda level_data + LF_MAP_W   ; map_cw = width x 2, cx_max = map_cw - 40
+@wok:   lda level_data + LF_MAP_W   ; map_cw = width x 2 (the x limits: room_set)
         asl a
         sta map_cw
         lda level_data + LF_MAP_WH
         rol a
         sta map_cw + 1
-        lda map_cw
-        sec
-        sbc #SCR_COLS
-        sta cx_max
-        lda map_cw + 1
-        sbc #0
-        sta cx_max + 1
         lda level_data + LF_MAP_H
         cmp #MAP_MIN_H
         bcc @bad1
@@ -112,33 +107,18 @@ level_init:
         sec
         sbc #SCR_ROWS
         sta cy_max
-        lda cx_max              ; camx_max = cx_max * 8
-        ldy cx_max + 1
-        ldx #camx_max - camx_max
-        jsr @x8
-        lda cy_max
+        lda cy_max              ; camy_max = cy_max * 8
         ldy #0
         ldx #camy_max - camx_max
-        jsr @x8
+        jsr lim_x8
         lda map_ch
         ldy #0
         ldx #py_out - camx_max
-        jsr @x8
+        jsr lim_x8
         lda map_cw
         ldy map_cw + 1
-        ldx #px_max - camx_max
-        jsr @x8
-        lda px_max
-        sta map_px
-        lda px_max + 1
-        sta map_px + 1
-        lda px_max
-        sec
-        sbc #PL_W
-        sta px_max
-        bcs :+
-        dec px_max + 1
-:
+        ldx #map_px - camx_max
+        jsr lim_x8
 
         ; --- colours
         lda level_data + LF_BORDER
@@ -156,10 +136,6 @@ level_init:
         sta $d026
         lda level_data + LF_PLAYER_COL
         sta lv_player_col
-        lda level_data + LF_COIN_CHAR
-        sta lv_coin_char
-        lda level_data + LF_COIN_COLOUR
-        sta lv_coin_col
 
         ; --- player start: x = column * 16, y = (row + 1) * 16 - PL_H
         lda level_data + LF_START_XH
@@ -278,18 +254,6 @@ level_init:
         sta et_sle,x
         dex
         bpl @step
-        rts
-
-; (Y:A) x 8 to camx_max + X (2 bytes)
-@x8:    sta camx_max,x
-        tya
-        sta camx_max + 1,x
-        asl camx_max,x
-        rol camx_max + 1,x
-        asl camx_max,x
-        rol camx_max + 1,x
-        asl camx_max,x
-        rol camx_max + 1,x
         rts
 
 @bad:   lda #2                  ; not a level block, a newer format or a map of a size it can't play: red border, stop

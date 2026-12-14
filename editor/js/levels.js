@@ -10,10 +10,10 @@
 // holds the whole of its set, so a set of its own costs a level nothing.
 //
 // In the editor the level being edited keeps its part in the project itself
-// (p.map, p.objects, p.start), and so does its tile set (p.chars, p.charAttr,
+// (p.map, p.objects, p.doors, p.rooms, p.start), and so does its tile set (p.chars, p.charAttr,
 // p.tiles, p.anims, p.blocks, p.coin, and those 4 colours in p.colours), so
 // the editors need not know about levels or sets. p.levels lists every level
-// ({name, map, objects, start, song, tileSet}); the entry of the level being
+// ({name, map, objects, doors, rooms, start, song, tileSet}); the entry of the level being
 // edited (p.level) holds only its name, song and tile set meanwhile.
 // p.tileSets lists the sets ({name, chars, ...}); the one in use (p.tileSet,
 // the current level's) holds only its name meanwhile. In a saved project file
@@ -95,9 +95,13 @@ var Levels = (function () {
         if (!(p.titleSong >= 0)) p.titleSong = 0;
         var L = p.levels[p.level];
         if (L.map) {                                    // from a file: take the current level out
-            p.map = L.map; p.objects = L.objects || []; p.start = L.start;
-            delete L.map; delete L.objects; delete L.start;
+            p.map = L.map; p.objects = L.objects || []; p.start = L.start; p.doors = L.doors; p.rooms = L.rooms;
+            delete L.map; delete L.objects; delete L.start; delete L.doors; delete L.rooms;
         }
+        p.levels.filter(function (l) { return l.map; }).concat([p]).forEach(function (l) {      // (levels from before doors)
+            if (!l.doors) l.doors = [];
+            if (!l.rooms) l.rooms = [];
+        });
         p.levels.forEach(function (l, i) { if (!l.name) l.name = 'Level ' + (i + 1); if (!(l.song >= 0)) l.song = 0; });
         return p;
     }
@@ -106,8 +110,8 @@ var Levels = (function () {
     // p.tileSets, nothing outside.
     function forFile(p) {
         var q = copy(p), L = q.levels[q.level];
-        L.map = q.map; L.objects = q.objects; L.start = q.start;
-        delete q.map; delete q.objects; delete q.start;
+        L.map = q.map; L.objects = q.objects; L.start = q.start; L.doors = q.doors; L.rooms = q.rooms;
+        delete q.map; delete q.objects; delete q.start; delete q.doors; delete q.rooms;
         q.tileSets[q.tileSet] = takeSet(q);
         SET_FIELDS.forEach(function (f) { delete q[f]; });
         SET_COLOURS.forEach(function (c) { delete q.colours[c]; });
@@ -120,7 +124,7 @@ var Levels = (function () {
         if (i === p.level) return p;
         var v = {}, L = p.levels[i];
         Object.keys(p).forEach(function (k) { v[k] = p[k]; });
-        v.map = L.map; v.objects = L.objects; v.start = L.start; v.level = i;
+        v.map = L.map; v.objects = L.objects; v.start = L.start; v.doors = L.doors; v.rooms = L.rooms; v.level = i;
         if (L.tileSet !== p.tileSet) {
             var S = p.tileSets[L.tileSet];
             SET_FIELDS.forEach(function (f) { v[f] = S[f]; });
@@ -134,9 +138,9 @@ var Levels = (function () {
     function select(p, i) {
         if (i === p.level || !(i >= 0 && i < p.levels.length)) return false;
         var cur = p.levels[p.level], L = p.levels[i];
-        cur.map = p.map; cur.objects = p.objects; cur.start = p.start;
-        p.map = L.map; p.objects = L.objects; p.start = L.start;
-        delete L.map; delete L.objects; delete L.start;
+        cur.map = p.map; cur.objects = p.objects; cur.start = p.start; cur.doors = p.doors; cur.rooms = p.rooms;
+        p.map = L.map; p.objects = L.objects; p.start = L.start; p.doors = L.doors; p.rooms = L.rooms;
+        delete L.map; delete L.objects; delete L.start; delete L.doors; delete L.rooms;
         p.level = i;
         swapSet(p, L.tileSet);
         return true;
@@ -147,11 +151,11 @@ var Levels = (function () {
     function add(p) {
         var w = p.map.width, h = p.map.height, rows = [], n = p.tiles.length;
         for (var y = 0; y < h; y++) rows.push(new Array(w).fill(y === h - 3 ? Math.min(2, n - 1) : y > h - 3 ? Math.min(3, n - 1) : 0));
-        return insert(p, { name: 'Level ' + (p.levels.length + 1), map: { width: w, height: h, rows: rows }, objects: [], start: { x: 2, y: h - 4 },
+        return insert(p, { name: 'Level ' + (p.levels.length + 1), map: { width: w, height: h, rows: rows }, objects: [], doors: [], rooms: [], start: { x: 2, y: h - 4 },
                            song: p.levels[p.level].song || 0, tileSet: p.tileSet });
     }
     function duplicate(p) {
-        return insert(p, { name: p.levels[p.level].name + ' copy', map: copy(p.map), objects: copy(p.objects), start: copy(p.start),
+        return insert(p, { name: p.levels[p.level].name + ' copy', map: copy(p.map), objects: copy(p.objects), doors: copy(p.doors), rooms: copy(p.rooms), start: copy(p.start),
                            song: p.levels[p.level].song || 0, tileSet: p.tileSet });
     }
     function insert(p, L) {
@@ -240,11 +244,11 @@ var Levels = (function () {
     function lockedAlone(v) {
         var locked = {}, near = LF.GOAL_NEAR / 16;
         v.tiles.forEach(function (t, i) {
-            for (var k = 0; k < 4; k++) { var a = v.charAttr[t.chars[k]]; if ((a & LF.ATTR_GOAL) && (a & LF.ATTR_GIVES) === LF.GOAL_LOCKED) locked[i] = true; }
+            for (var k = 0; k < 4; k++) { var a = v.charAttr[t.chars[k]]; if ((a & LF.ATTR_GOAL) && (a & LF.ATTR_GIVES & ~LF.GOAL_KEY) === LF.GOAL_LOCKED) locked[i] = true; }
         });
         return v.map.rows.some(function (r) {
             return r.some(function (t, x) {
-                return locked[t] && !v.objects.some(function (o) { return Math.abs(o.x - x) < near; });
+                return locked[t] && !v.objects.some(function (o) { return Math.abs(o.x - x) < near && MapOps.roomOf(v, o.x) === MapOps.roomOf(v, x); });
             });
         });
     }

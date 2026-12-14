@@ -5,7 +5,7 @@ A western for the Commodore 64, made with Breadbin to show what the engine can d
 The Gallows Gang has taken over the town of Sundown Gulch. You're the new sheriff. Ride in,
 clear them out, and free the people they've locked up. Each level ends with an ambush.
 
-1. **Main Street**: free the deputy from the jail at the far end of town.
+1. **Main Street**: free the deputy from the jail at the far end of town. It's locked: the key is upstairs in the saloon.
 2. **Red Rock Canyon**: cross the chasms and cliffs to the stolen stagecoach and its driver.
 3. **The Silver Mine**: go down into the mine, over its shafts, and free the miners.
 4. **The Hideout**: the gang's camp in the hills at sundown, where they hold the town's banker.
@@ -16,7 +16,8 @@ A heart lying about gives one back. Gunmen shoot back when they face the sheriff
 jump over their bullets.
 
 Each level ends at the place under the yellow arrow sign: the jail's door, the stagecoach, the mine's
-gate, the cabin's door. (The other doors are only painted on.) It is locked until the gang waiting
+gate, the cabin's door. The saloon's door has the sign too: press up in front of it to go in, and
+again to come out. (The other doors are only painted on.) The way out is locked until the gang waiting
 there is beaten: touch it to see how many are left, and once they are, walk into it to finish the
 level. Lamp posts along the way are checkpoints: after a life lost the sheriff starts again at the
 last one. A star in a strongbox gives rapid fire (hold fire) until a life is lost.

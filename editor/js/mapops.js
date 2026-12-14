@@ -46,7 +46,7 @@ var MapOps = (function () {
     }
     function tileWords(p, tile) {
         var a = tileAttr(p, tile), w = [];
-        var it = (a & LF.ATTR_GIVES) >> 5, item = ['', 'extra life', 'power-up', '1000 points', 'heart', 'ammunition'][it];
+        var it = (a & LF.ATTR_GIVES) >> 5, item = ['', 'extra life', 'power-up', '1000 points', 'heart', 'ammunition', 'key'][it];
         if (a & LF.ATTR_BLOCK) w.push('block' + (it ? ' (' + item + ')' : ''));
         else if (a & LF.ATTR_SOLID) w.push('solid');
         if (a & LF.ATTR_ONEWAY) w.push('platform');
@@ -56,7 +56,7 @@ var MapOps = (function () {
     }
     function goalWord(a) {
         var g = a & LF.ATTR_GIVES;
-        return g === LF.GOAL_CHECK ? 'checkpoint' : g === LF.GOAL_LOCKED ? 'locked goal' : 'goal';
+        return g === LF.GOAL_CHECK ? 'checkpoint' : g === LF.GOAL_KEY ? 'goal (needs the key)' : g === (LF.GOAL_KEY | LF.GOAL_LOCKED) ? 'locked goal (needs the key)' : g === LF.GOAL_LOCKED ? 'locked goal' : 'goal';
     }
     function solid(p, x, y) { return inside(p, x, y) && (tileAttr(p, tileAt(p, x, y)) & LF.ATTR_SOLID) !== 0; }
 
@@ -87,6 +87,70 @@ var MapOps = (function () {
 
     function removeEnemy(p, i) { p.objects.splice(i, 1); }
 
+    // ---- doors and rooms ----------------------------------------------------------
+    // p.doors: [{x, y, tx, ty}, ...], the two tiles a door joins (the player stands in them);
+    // p.rooms: the first column of each room after the first, left to right
+    function doorAt(p, x, y) {                  // {i, end: 0 (x, y) or 1 (tx, ty)} or null
+        for (var i = 0; i < p.doors.length; i++) {
+            if (p.doors[i].x === x && p.doors[i].y === y) return { i: i, end: 0 };
+            if (p.doors[i].tx === x && p.doors[i].ty === y) return { i: i, end: 1 };
+        }
+        return null;
+    }
+    // Both return what is wrong, or nothing
+    function addDoor(p, x, y, tx, ty) {
+        if (p.doors.length >= LF.MAX_DOORS) return 'A level can have ' + LF.MAX_DOORS + ' doors; this one is full.';
+        if (x === tx && y === ty) return 'A door leads to another tile.';
+        if (doorAt(p, x, y) || doorAt(p, tx, ty)) return 'There is a door on that tile already.';
+        p.doors.push({ x: x, y: y, tx: tx, ty: ty });
+    }
+    function moveDoor(p, at, x, y) {            // at: what doorAt gave; true if it moved
+        if (!inside(p, x, y) || doorAt(p, x, y)) return false;
+        var d = p.doors[at.i];
+        if (at.end) { d.tx = x; d.ty = y; } else { d.x = x; d.y = y; }
+        return true;
+    }
+    function toggleRoom(p, x) {
+        var i = p.rooms.indexOf(x);
+        if (i >= 0) { p.rooms.splice(i, 1); return; }
+        if (p.rooms.length >= LF.MAX_ROOMS - 1) return 'A level can have ' + LF.MAX_ROOMS + ' rooms; this one is full.';
+        var edges = [0].concat(p.rooms, [p.map.width]);
+        if (edges.some(function (e) { return Math.abs(e - x) < LF.MAP_MIN_W; })) return 'A room is at least ' + LF.MAP_MIN_W + ' tiles wide (a screen).';
+        p.rooms.push(x);
+        p.rooms.sort(function (a, b) { return a - b; });
+    }
+    // the room (0 the first) of column x
+    function roomOf(p, x) { return p.rooms.filter(function (r) { return r <= x; }).length; }
+    // any tile of the map with a cell for which test(attr) is true?
+    function anyCell(p, test) {
+        var t = p.tiles.map(function (tl) { return tl.chars.some(function (c) { return test(p.charAttr[c]); }); });
+        return p.map.rows.some(function (r) { return r.some(function (v) { return t[v]; }); });
+    }
+    function doorWarnings(p) {
+        var w = [], reach = { 0: true }, more = true;
+        p.doors.forEach(function (d, i) {
+            [[d.x, d.y], [d.tx, d.ty]].forEach(function (e) {
+                if (solid(p, e[0], e[1])) w.push('Door ' + (i + 1) + ' is inside a solid tile (column ' + e[0] + ', row ' + e[1] + ').');
+                else if (!(tileAttr(p, tileAt(p, e[0], e[1] + 1)) & (LF.ATTR_SOLID | LF.ATTR_ONEWAY)))
+                    w.push('Nothing to stand on at door ' + (i + 1) + ' (column ' + e[0] + ', row ' + e[1] + '): it opens only to a player standing in that tile.');
+            });
+        });
+        reach = {}; reach[roomOf(p, p.start.x)] = true;
+        while (more) {
+            more = false;
+            p.doors.forEach(function (d) {
+                var a = roomOf(p, d.x), b = roomOf(p, d.tx);
+                if (!reach[a] !== !reach[b]) { reach[a] = reach[b] = more = true; }
+            });
+        }
+        for (var r = 0; r <= p.rooms.length; r++)
+            if (!reach[r]) w.push('No door leads to the room that starts at column ' + (r ? p.rooms[r - 1] : 0) + '.');
+        if (anyCell(p, function (a) { return (a & LF.ATTR_GOAL) && (a & LF.GOAL_KEY); }) &&
+            !anyCell(p, function (a) { return (a & LF.ATTR_COIN) && (a & LF.ATTR_GIVES) === LF.GIVE_KEY; }))
+            w.push('A goal needs the key, but there is no key on the map: give a tile the behaviour "Pickup: the key" (Tiles) and put it in the level.');
+        return w;
+    }
+
     function setStart(p, x, y) {
         if (!inside(p, x, y) || (p.start.x === x && p.start.y === y)) return false;
         p.start.x = x; p.start.y = y;
@@ -116,6 +180,16 @@ var MapOps = (function () {
             return inside(p, o.x, o.y);
         });
         p.start = { x: clamp(p.start.x + ox, w), y: clamp(p.start.y + oy, h) };
+        p.doors = p.doors.filter(function (d) {
+            d.x += ox; d.tx += ox; d.y += oy; d.ty += oy;
+            return inside(p, d.x, d.y) && inside(p, d.tx, d.ty);
+        });
+        var last = 0;                           // rooms too narrow now join their neighbour
+        p.rooms = p.rooms.map(function (r) { return r + ox; }).filter(function (r) {
+            var keep = r - last >= LF.MAP_MIN_W && w - r >= LF.MAP_MIN_W;
+            if (keep) last = r;
+            return keep;
+        });
         return { removed: before - p.objects.length };
     }
 
@@ -140,13 +214,14 @@ var MapOps = (function () {
         if (most > LF.NEAR_ENEMIES)
             w.push(most + ' enemies start in columns ' + at + '-' + (at + LF.NEAR_TILES - 1) + ': the game moves at most ' +
                 LF.NEAR_ENEMIES + ' at a time near the screen, so some of them won’t appear. Spread them out.');
-        return w.concat(BlockOps.mapWarnings(p));
+        return w.concat(doorWarnings(p), BlockOps.mapWarnings(p));
     }
 
     return {
         inside: inside, tileAt: tileAt, paint: paint, fill: fill, rect: rect,
         tileAttr: tileAttr, tileWords: tileWords, enemyAt: enemyAt,
         addEnemy: addEnemy, moveEnemy: moveEnemy, removeEnemy: removeEnemy,
+        doorAt: doorAt, addDoor: addDoor, moveDoor: moveDoor, toggleRoom: toggleRoom, roomOf: roomOf,
         setStart: setStart, resize: resize, placementWarnings: placementWarnings
     };
 })();

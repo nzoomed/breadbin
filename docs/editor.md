@@ -78,7 +78,8 @@ A level is finished when the player touches a tile with the **Goal** behaviour (
 the right end of its map). Problems warns about a level with no goal on its map. A **Goal, locked
 until the enemies near it are beaten** finishes it only once every enemy starting within 20 tiles of
 it is squashed, shot or fallen out (Problems warns if there are none); until then, touching it shows how many are left. A **Checkpoint** tile, once
-touched, is where the player starts again after losing a life. The game:
+touched, is where the player starts again after losing a life. A goal can also need the **key**: a
+tile with the *Pickup: the key* behaviour, anywhere in the level (Problems warns if there is none). The game:
 
 * shows its **title picture** first, if it has one (Settings), with the title screen's song; fire goes on.
 * starts on a **title screen**: level 1 runs without the player while the status bar shows the game's
@@ -98,10 +99,20 @@ touched, is where the player starts again after losing a life. The game:
 | Pick | I | click a tile on the map to paint with it |
 | Player start | P | click or drag to move where the player starts |
 | Enemies | E | click to place the selected enemy type, drag one to move it, right-click to remove it |
+| Doors | D | click the two tiles a door joins; drag either to move it, right-click to remove the door |
+| Rooms | O | click a column to start a new room there; click a room's edge to remove it |
 | Play from here | G | click a spot: the game starts with the player there (the level is not changed). Shift+F9 does the same from the mouse with any tool |
 
+* **Doors and rooms:** a level can have rooms the player can't walk to, such as the inside of a house.
+  Draw the room to the right of the level's end (make the map wider first), then click its first column
+  with the **Rooms** tool: the player and the camera stay inside a room, so neither sees the other. Then
+  join two tiles with the **Doors** tool: where the player stands outside the door, and where inside. In
+  the game, up in front of a door goes through it. Nothing is loaded, and what was taken or beaten stays
+  so. A room is at least 20 tiles wide (a screen); a level has at most 8 rooms, the first included, and
+  16 doors. A coin taken inside leaves what is most common there (the wall). Keep checkpoints out of the
+  rooms: only one further right than the last counts.
 * With the tile tools, right-click picks up the tile under the mouse.
-* Pick a tile from the **Tiles** panel; the letters show what it does: S solid, P platform, C coin or pickup, B block, G goal, L locked goal, K checkpoint.
+* Pick a tile from the **Tiles** panel; the letters show what it does: S solid, P platform, C coin or pickup, B block, G goal, L locked goal (by enemies or the key), K checkpoint.
 * **Undo / Redo** (Ctrl+Z, Ctrl+Y) cover every change, 200 steps back.
 * **Screen size** shows a dashed frame of what fits on the C64 screen (38 x 22 characters) around
   the mouse.

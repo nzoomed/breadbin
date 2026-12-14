@@ -25,6 +25,10 @@ gl_msg:     .res 1              ; frames the locked goal's message stays (0: non
 .pushseg
 .segment "LOWCODE"
 
+; With GOAL_KEY (alone, or with GOAL_LOCKED) it also needs the key: without it
+; the same sound, and the status bar says so. Only enemies of the goal's room
+; count (doors.inc).
+;
 ; The player touches a goal cell (coin_at, player.inc): cattr its behaviour,
 ; cidx/cidxh its column, ridx its row
 goal_touch:
@@ -37,11 +41,21 @@ goal_touch:
 :       cmp #GOAL_CHECK
         bne :+
         jmp @check
-:       cmp #GOAL_LOCKED
-        bne @no                 ; (other bits: nothing, for now)
-        lda gl_msg              ; just told: count again when it is about to go
-        cmp #GL_AGAIN
+:       ldx gl_msg              ; just told: look again when it is about to go
+        cpx #GL_AGAIN
         bcs @no
+        asl a                   ; GOAL_KEY to the carry, GOAL_LOCKED to bit 7
+        bcc @count
+        tay
+        lda key_on
+        bne :+
+        lda #<msg_key
+        ldy #>msg_key
+        ldx #SFX_BLOCK
+        jmp gl_say
+:       tya
+        bpl @goal
+@count:
         lda #0
         sta gl_n
         lda cidx                ; the cell's x in pixels: column x 8
@@ -51,6 +65,16 @@ goal_touch:
 @each:  lda ob_st - 1,x         ; beaten (gone until a life is lost)?
         cmp #2
         beq @next
+        lda ob_xl - 1,x         ; in another room?
+        cmp camx_min
+        lda ob_xh - 1,x
+        sbc camx_min + 1
+        bcc @next
+        lda px_max
+        cmp ob_xl - 1,x
+        lda px_max + 1
+        sbc ob_xh - 1,x
+        bcc @next
         lda ob_xl - 1,x         ; near: start x - goal x + GOAL_NEAR in 0 .. 2 x GOAL_NEAR - 1
         sec
         sbc t16
@@ -75,16 +99,10 @@ goal_touch:
         lda gl_n
         bne :+
         jmp @goal
-:       lda gl_msg              ; the block sound, when the message is new
-        bne :+
-        lda #SFX_BLOCK
-        jsr sfx_play
-:       lda #GL_SHOW
-        sta gl_msg
-        lda #<msg_locked
+:       lda #<msg_locked
         ldy #>msg_locked
-        ldx #7                  ; yellow
-        jsr hud_message
+        ldx #SFX_BLOCK
+        jsr gl_say
         lda gl_n                ; how many, in two digits
         ldx #0
 :       cmp #10
@@ -137,6 +155,29 @@ goal_touch:
         lda #SFX_POWER
         jmp sfx_play
 
+; The key (GIVE_KEY, collect_coin)
+take_key:
+        lda #1
+        sta key_on
+        lda #<msg_taken
+        ldy #>msg_taken
+        ldx #SFX_POWER
+        ; fall through
+
+; Message A/Y in the status bar for a second, in yellow, with sound X when it is new
+gl_say: sta msg_ptr
+        sty msg_ptr + 1
+        lda gl_msg
+        bne :+
+        txa
+        jsr sfx_play
+:       lda #GL_SHOW
+        sta gl_msg
+        lda msg_ptr
+        ldy msg_ptr + 1
+        ldx #7
+        jmp hud_message
+
 ; Every frame while playing (game_logic): the message goes after a while
 goal_tick:
         lda gl_msg
@@ -147,6 +188,8 @@ goal_tick:
 :       rts
 
 msg_locked: MSG "LOCKED -    TO BEAT"
+msg_key:    MSG "LOCKED - FIND THE KEY"
+msg_taken:  MSG "YOU HAVE THE KEY"
 GL_SLOT     = 9                 ; where its number goes
 GL_SHOW     = 64                ; frames it stays after the last touch
 GL_AGAIN    = 16                ; still touched with fewer left: counted and shown again

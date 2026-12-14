@@ -84,7 +84,7 @@ var LevelIO = (function () {
             coin: { char: b[LF.COIN_CHAR], colour: b[LF.COIN_COLOUR] },
             chars: [], charAttr: [], tiles: [],
             map: { width: w, height: h, rows: [] },
-            objects: [], enemyTypes: [],
+            objects: [], doors: [], rooms: [], enemyTypes: [],
             sprites: { player: [], enemies: [], squash: '' },
             physics: {}, anims: [],
             sounds: SoundOps.defaults()     // (version 3 blocks have their own: below)
@@ -205,6 +205,15 @@ var LevelIO = (function () {
                 powerRapid: !!(b[o + 1 + nItems] & LF.BKF_POWER_RAPID)
             };
             while (p.blocks.items.length < LF.BK_NITEMS) p.blocks.items.push(p.blocks.items[0]);
+        }
+        o = ver >= 10 && u16(b, LF.OFS_DOORS) ? section(LF.OFS_DOORS, 4, 'doors') : 0;
+        if (o) {
+            o += 2;             // (what a taken coin leaves in the rooms: worked out again, below)
+            for (i = b[o++]; i > 0; i--, o += 2) p.rooms.push(u16(b, o) >> 1);
+            for (i = b[o++] >> 1; i > 0; i--, o += 6) {
+                if (o + 6 > b.length) throw new Error('The doors are cut short.');
+                p.doors.push({ x: u16(b, o) >> 1, y: b[o + 2], tx: u16(b, o + 3) >> 1, ty: b[o + 5] });
+            }
         }
         p.health = null;
         o = ver >= 9 && u16(b, LF.OFS_HEALTH) ? section(LF.OFS_HEALTH, LF.HL_SIZE, 'hearts') : 0;
@@ -349,6 +358,17 @@ var LevelIO = (function () {
         if (p.objects.length > LF.MAX_OBJECTS)
             warnings.push('Only the first ' + LF.MAX_OBJECTS + ' enemies are used; the level has ' + p.objects.length + '.');
 
+        var edges = [0].concat(p.rooms, [m.width]);
+        if (p.rooms.length > LF.MAX_ROOMS - 1) err('A level can have ' + LF.MAX_ROOMS + ' rooms; it has ' + (p.rooms.length + 1) + '.');
+        edges.forEach(function (e, i) {
+            if (i && !(e - edges[i - 1] >= LF.MAP_MIN_W)) err('The room that starts at column ' + edges[i - 1] + ' is less than ' + LF.MAP_MIN_W + ' tiles wide (a screen).');
+        });
+        if (p.doors.length > LF.MAX_DOORS) err('A level can have ' + LF.MAX_DOORS + ' doors; it has ' + p.doors.length + '.');
+        p.doors.forEach(function (d, i) {
+            if (!inRange(d.x, 0, m.width - 1) || !inRange(d.tx, 0, m.width - 1) || !inRange(d.y, 0, m.height - 1) || !inRange(d.ty, 0, m.height - 1))
+                err('Door ' + (i + 1) + ' is outside the map.');
+        });
+
         var sb = LF.SPRITE_BYTES * 2;
         if (p.sprites.player.length !== LF.PLAYER_FRAMES) err('The player needs ' + LF.PLAYER_FRAMES + ' sprite frames.');
         p.sprites.player.forEach(function (s, i) { if (s.length !== sb) err('Player frame ' + i + ' is not 64 bytes.'); });
@@ -411,6 +431,24 @@ var LevelIO = (function () {
             a.frames.forEach(function (f, k) { if (f.length !== a.numChars * 16) err(n + ', frame ' + (k + 1) + ', has the wrong size.'); });
         });
         return { errors: errors, warnings: warnings };
+    }
+
+    // What a taken coin or key leaves in the rooms after the first: [character, colour], the
+    // commonest there of those that do nothing (the wall behind things).
+    function roomBack(p) {
+        var n = {}, best = [p.coin.char, p.coin.colour], most = 0;
+        if (p.rooms.length) p.map.rows.forEach(function (r) {
+            for (var x = p.rooms[0]; x < r.length; x++) {
+                var t = p.tiles[r[x]];
+                t.chars.forEach(function (c, k) {
+                    var key = c + ',' + t.colours[k];
+                    if (p.charAttr[c]) return;
+                    n[key] = (n[key] || 0) + 1;
+                    if (n[key] > most) { most = n[key]; best = [c, t.colours[k]]; }
+                });
+            }
+        });
+        return best;
     }
 
     // ---- project -> level block --------------------------------------------
@@ -499,6 +537,15 @@ var LevelIO = (function () {
         ofs(LF.OFS_BLOCKS, bk ? put([bk.used].concat(bk.items, [(bk.powerShoot ? LF.BKF_POWER_SHOOT : 0) | (bk.powerRapid ? LF.BKF_POWER_RAPID : 0)])) : 0);
         var hl = p.health;
         ofs(LF.OFS_HEALTH, hl ? put([hl.hearts, toBcd(hl.ammo), toBcd(hl.ammoMax), toBcd(hl.ammoPickup)]) : 0);
+        var dr = [];
+        if (p.rooms.length || p.doors.length) {
+            dr.push.apply(dr, roomBack(p));
+            dr.push(p.rooms.length);
+            p.rooms.forEach(function (x) { dr.push(x * 2 & 255, x * 2 >> 8); });
+            dr.push(p.doors.length * 2);
+            p.doors.forEach(function (d) { dr.push(d.x * 2 & 255, d.x * 2 >> 8, d.y, d.tx * 2 & 255, d.tx * 2 >> 8, d.ty); });
+        }
+        ofs(LF.OFS_DOORS, dr.length ? put(dr) : 0);
 
         // the map, packed by columns, after everything the engine reads in place; then what it
         // copies on when a level starts: characters, their behaviour, sprites. All of these go
