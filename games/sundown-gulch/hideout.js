@@ -147,7 +147,7 @@ SG.hideout = {
         }).join('\n');
     },
     backdrop: function (x, y) {
-        var m = x % 40;
+        var m;
         if (x >= 173) return y < 6 || y > 10 ? 'deep' : 'sky';          // in the cabin
         if (y >= 11) return y === 11 ? 'deep 1' : 'deep';
         if (y === 10) return 'sky';
@@ -156,7 +156,7 @@ SG.hideout = {
         if (y === 7) return HILLS.at(x % HILLS_W, 0);
         if (y === 6) return 'dusk 3';
         if (y === 5) return 'dusk 2';
-        if ((y === 2 || y === 3) && m >= 9 && m < 11) return MOON.at(m - 9, y - 2);
+        if ((y === 2 || y === 3) && x >= 9 && x < 11) return MOON.at(x - 9, y - 2);     // (one moon, as the level starts)
         if (y === 4) return 'dusk 1';
         m = Math.sin((x % 40) * 12.9898 + y * 78.233) * 43758.5453;       // (scattered)
         m -= Math.floor(m);

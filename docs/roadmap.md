@@ -301,6 +301,22 @@ is F5.
 
 **The look:** the door opens (a tile animation), the screen goes dark, and the new place appears.
 
+### F17. Scenery that moves slower than the foreground (L, engine and editor) - an idea
+
+The VIC-II has one character layer, so the far scenery has to be moved by hand. Three ways, cheapest first:
+
+1. **Things that stand still in the sky as sprites** (a moon, a sun). At the top of the screen, above the
+   action, the multiplexer can reuse the sprite further down, so it costs little.
+2. **Redrawn characters.** The far hills are made of a short pattern that repeats (8 tiles in the Hideout), and
+   their characters' pixels are rotated as the camera moves, so they seem to move at half its speed.
+   Needs characters of their own (about 32 for a ridge one tile high) and time to rotate them. Characters that mix
+   the hills with something in front (a post, a tree) can't move with them, so in those rows what
+   stands in front must have straight edges, or a black gap around it.
+3. **A band of the screen with its own scrolling** (a raster split). Only for rows where nothing stands in
+   front: good for clouds high up, not for hills behind buildings. Its colours must be moved too.
+
+Time is what limits it: in the biggest fights the game already misses up to 9% of the frames on NTSC.
+
 ## Smaller improvements
 
 * The editor could show how high and far the current settings jump right in the Map tab (a ghost

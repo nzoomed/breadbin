@@ -656,6 +656,8 @@ collect_coin:
         lda ridx
         and #$fe
         sta sc_row
+        jsr box_item            ; an item on top of a block (blocks.inc)?
+        bcs @got
         lda cattr
         jsr stream_take         ; remembered when its column is filled again
         lda lv_coin_char
@@ -669,7 +671,7 @@ collect_coin:
         jsr set_cell
         dec sc_col
         jsr set_cell
-        lda cattr               ; a pickup (blocks.inc)?
+@got:   lda cattr               ; a pickup (blocks.inc)?
         and #ATTR_GIVES
         beq add_coin
         cmp #GIVE_KEY           ; the key (goals.inc)

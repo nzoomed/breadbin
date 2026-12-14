@@ -96,8 +96,8 @@ try {
     Stand $vm ($c * 8 + 2) ($r * 8 - 20)
     Check "standing on the block takes the heart: lives $lives -> $(Get-B $vm 'lives')" ((Get-B $vm 'lives') -eq $lives + 1)
     Check "its cells are sky ($(Get-Tile $vm $c ($r - 2)))" ((Get-Tile $vm $c ($r - 2)) -eq '0,0,0,0')
-    Check ("the block's entry lost its item ({0:x2}), the heart is a taken coin ({1:x2})" -f (Last-Taken $vm 2), (Last-Taken $vm)) (
-        (Get-B $vm 'taken_n') -eq $n0 + 2 -and (Last-Taken $vm 2) -eq ($r -bor 0x40) -and (Last-Taken $vm) -eq ($r - 2))
+    Check ("the block's entry lost its item ({0:x2})" -f (Last-Taken $vm)) (
+        (Get-B $vm 'taken_n') -eq $n0 + 1 -and (Last-Taken $vm) -eq ($r -bor 0x40))
 
     # --- the power-up, from a block one tile further left
     Stand $vm ($x0 - 32) $y0

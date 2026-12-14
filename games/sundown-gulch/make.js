@@ -140,6 +140,13 @@ SG.make = function () {
             tiles.push(tile);
             return made[key] = tiles.length - 1;
         }
+        // Is there nothing of the backdrop's tile to see (only the background)?
+        function plain(n) { return !byName[n] || !byName[n].rows.some(function (r) { return /[^.]/.test(r); }); }
+        // Is the tile gone once the player takes it: a coin, a pickup, a key?
+        function taken(n) {
+            var a = four(byName[n].attr).map(attrOf).reduce(function (s, v) { return s | v; }, 0);
+            return !!(a & LF.ATTR_COIN) && !(a & (LF.ATTR_BLOCK | LF.ATTR_GOAL));
+        }
         // Once every map is made (their rows, changed here to the new numbers): only the tiles they use
         // stay, with the items their blocks and pickups give, and only the characters of those
         // (character 0, left by a taken coin, stays first).
@@ -179,7 +186,7 @@ SG.make = function () {
         return {
             compact: compact,
             describe: function () { return 'Tile set ' + def.name + ': ' + this.stored.chars.length + ' characters, ' + this.stored.tiles.length + ' tiles, ' + this.stored.anims.length + ' animation(s)'; },
-            inFront: inFront,
+            inFront: inFront, plain: plain, taken: taken,
             stored: {
                 name: def.name, chars: chars, charAttr: charAttr, tiles: tiles, anims: anims,
                 blocks: def.blocks ? { used: tileNamed(def.blocks.used), items: def.blocks.items.map(tileNamed), powerShoot: !!def.blocks.powerShoot, powerRapid: !!def.blocks.powerRapid } : null,
@@ -235,7 +242,7 @@ SG.make = function () {
     }
 
     // ---- levels ---------------------------------------------------------------------
-    var ENEMY = {};
+    var ENEMY = {}, holes = [];
     SG.enemies.forEach(function (e, i) { ENEMY[e.symbol] = i; });
     function level(L) {
         if (!(L.tileSet in setIndex)) throw new Error(L.name + ': no tile set called "' + L.tileSet + '"');
@@ -260,6 +267,10 @@ SG.make = function () {
                 if (c === null) { row.push(back ? set.tileNamed(back) : x ? row[x - 1] : L.under ? set.tileNamed(L.under) : 0); continue; }
                 if (!(c in set.symbols)) throw new Error(L.name + ', row ' + (y + 1) + ', column ' + (x + 1) + ': "' + c + '" is not a tile symbol of ' + L.tileSet);
                 var name = set.symbols[c];
+                // a coin or pickup leaves plain background when it is taken (and a coin has it around it), so it
+                // would cut a hole in the scenery. (In the rooms the engine puts their wall back.)
+                if (back && !(L.rooms && x >= L.rooms[0]) && set.taken(name) && !set.plain(back))
+                    holes.push(L.name + ': the ' + name + ' at column ' + x + ', row ' + y + ' is in front of ' + back);
                 row.push(!back ? set.tileNamed(name) : c === '.' ? set.tileNamed(back) : set.inFront(name, back));
             }
             rows.push(row);
@@ -311,6 +322,7 @@ SG.make = function () {
     p.picture = SG.titlePicture ? LevelIO.hex(SG.titlePicture(notes)) : null;      // (title.js)
     delete p.map; delete p.objects; delete p.start;
     p.levels = SG.levels.map(level);
+    if (holes.length) throw new Error('These would cut a hole in the scenery:\n' + holes.join('\n'));
     sets.forEach(function (s, i) { s.compact(p.levels.filter(function (L) { return L.tileSet === i; }).map(function (L) { return L.map.rows; })); });
     sets.forEach(function (s) { notes.push(s.describe()); });
     p.level = 0;

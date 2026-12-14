@@ -355,6 +355,31 @@ foreach ($many in 1, 7) {
     } finally { Stop-ViceMon $vm }
 }
 
+# a strongbox on a chain (level 3, column 42, row 7): bumped, its cartridges stand on it, in front of
+# the chain; taken, the chain is whole again
+$vm = Start-Game (New-GameAt 3 42 10 'chain' -NoEnemies)
+try {
+    function Get-Cells($vm, [int]$col, [int]$row) {                # a tile's characters and colours, in the map strips
+        $o = @()
+        foreach ($r in ($row * 2), ($row * 2 + 1)) {
+            $a = (Get-Mem $vm ($lbl['maprow_lo'] + $r) 1 -Hold)[0] + 256 * (Get-Mem $vm ($lbl['maprow_hi'] + $r) 1 -Hold)[0] + (($col * 2) -band 63)
+            $o += Get-Mem $vm (0x8000 + $a) 2 -Hold
+            $o += Get-Mem $vm (0x9500 + $a) 2 -Hold
+        }
+        return $o -join ' '
+    }
+    Hold $vm 0 20
+    $chain = Get-Cells $vm 42 6
+    $null = Jump $vm
+    $item = Get-Cells $vm 42 6
+    Put-At $vm (42 * 16 + 2) 6
+    Hold $vm 0 3
+    $after = Get-Cells $vm 42 6
+    $shots = '{0:x2}' -f (Get-Mem $vm $lbl['ammo'] 1 -Hold)[0]
+    Check "a box on a chain: its cartridges taken ($shots shots), the chain is whole again" ($item -ne $chain -and $after -eq $chain -and $shots -eq '35')
+    Save-Shot $vm "$out\shot-3-chain.png"
+} finally { Stop-ViceMon $vm }
+
 # cartridges taken after a checkpoint are there again after a life lost (level 3: the lamp post at
 # column 97, the cartridges at 99), and stay where they are while the sheriff has 99 shots
 $vm = Start-Game (New-GameAt 3 95 10 'again' -NoEnemies)

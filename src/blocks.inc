@@ -20,7 +20,7 @@
 ; they are still there when the column is filled again: TK_USED a used block,
 ; TK_ITEM a used block with its item still on top (which item: the block's
 ; own character says). Taking that item makes it TK_USED, and the item's
-; cells are remembered as a taken coin.
+; cells show the map again (box_item).
 ; A level without a blocks section (LF_OFS_BLOCKS 0) has no blocks or
 ; pickups: those characters are only solid, those coins only coins.
 ; ---------------------------------------------------------------------------
@@ -205,35 +205,66 @@ bk_tile:
         sta sc_colour
         jmp set_cell
 
-; The player took a pickup (collect_coin, player.inc): cattr is its
-; character's behaviour; its top-left cell is (sc_col, sc_row - 1). An item
-; that stood on a block: the block's entry in the taken list loses it.
-take_item:
+; The player touches a coin or pickup whose top-left cell is (sc_col, sc_row). Is it an
+; item standing on a block? Then the block's entry in the taken list loses it, its cells
+; show the map again (a rope, the sky) and the carry is set.
+.pushseg
+.segment "EXCODE"
+box_item:
         lda sc_row              ; the block's row: 2 below the item's top
         clc
-        adc #1
+        adc #2
         ora #TK_ITEM
         sta bk_k
         ldx taken_n
-        beq @give
-@find:  dex
+@find:  txa
+        clc
+        beq @no
+        dex
         lda TAKEN_ROW,x
         cmp bk_k
-        bne @next
+        bne @find
         lda TAKEN_LO,x
         cmp sc_col
-        bne @next
+        bne @find
         lda TAKEN_HI,x
         and #TK_COL
         cmp sc_colh
-        bne @next
+        bne @find
         lda TAKEN_ROW,x         ; now only a used block
         eor #TK_ITEM | TK_USED
         sta TAKEN_ROW,x
-        bne @give               ; (always)
-@next:  txa
-        bne @find
-@give:  lda cattr
+        lda sc_col              ; its two columns, unpacked again
+        sta sm_c
+        lda sc_colh
+        sta sm_c + 1
+        jsr @col
+        inc sc_col
+        inc sm_c                ; (an even column before: no carry)
+        jsr @col
+        dec sc_col
+        lda #0                  ; a column unpacked for the strips is gone: again
+        sta sm_phase
+        sec
+@no:    rts
+@col:   jsr stream_unpack
+        jsr @cell
+        inc sc_row
+        jsr @cell
+        dec sc_row
+        rts
+@cell:  ldy sc_row
+        lda SM_CBUF,y
+        sta sc_char
+        lda SM_OBUF,y
+        sta sc_colour
+        jmp set_cell
+.popseg
+
+; The player took a pickup (collect_coin, player.inc): cattr is its
+; character's behaviour
+take_item:
+        lda cattr
         and #ATTR_GIVES
         lsr a
         lsr a
