@@ -122,10 +122,12 @@ Bit pairs: 00 background, 01 multicolour 1, 10 multicolour 2, 11 the cell's colo
 pickup gives (bit 7: version 9).
 With the goal bit (version 9) those bits say what kind of goal it is (`src/goals.inc`): none, a goal;
 $20, a **checkpoint**: touched, its tile becomes where the player starts again after losing a life
-(standing on the tile's bottom), if it is further right than the start now, with the pickup sound;
+(standing on the tile's bottom), if it is further right than the start now, with the pickup sound,
+and the enemies beaten by then stay gone;
 $40, a **locked goal**: it finishes the level only once every enemy starting within 320 pixels (20
 tiles) of the touched cell is beaten (squashed, shot or fallen out), and until then plays the block
-sound and shows how many are left in the status bar (`LOCKED - 3 TO BEAT`). Enemies come back with a life lost, so they must be beaten again. Only enemies of the goal's
+sound and shows how many are left in the status bar (`LOCKED - 3 TO BEAT`). Enemies beaten
+since the last checkpoint come back with a life lost, so they must be beaten again. Only enemies of the goal's
 own room count (Doors and rooms);
 $80, a **goal that needs the key**, and $C0, one that needs the key and those enemies beaten: without
 the key the status bar shows `LOCKED - FIND THE KEY`. The **key** is a coin with $C0: taken, the player

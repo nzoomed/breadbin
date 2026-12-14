@@ -64,7 +64,7 @@ goal_touch:
         beq @goal
 @each:  lda ob_st - 1,x         ; beaten (gone until a life is lost)?
         cmp #2
-        beq @next
+        bcs @next
         lda ob_xl - 1,x         ; in another room?
         cmp camx_min
         lda ob_xh - 1,x
@@ -152,6 +152,7 @@ goal_touch:
         lda t16 + 1
         sbc #0
         sta lv_start_y + 1
+        jsr enemies_keep        ; whoever is beaten stays so (enemies.inc)
         lda #SFX_POWER
         jmp sfx_play
 

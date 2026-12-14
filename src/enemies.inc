@@ -55,12 +55,13 @@ vis_i:   .res 1
 
 .pushseg
 .segment "BSS2"
+OB_KEPT  = $82          ; ob_st: beaten before the last checkpoint
 ; the level's enemies, sorted by x (enemies_load)
 ob_t:    .res MAXOBJ    ; type
 ob_xl:   .res MAXOBJ    ; start x in pixels
 ob_xh:   .res MAXOBJ
 ob_ty:   .res MAXOBJ    ; start row in tiles
-ob_st:   .res MAXOBJ    ; 0 waiting, 1 in a slot, 2 gone (squashed or fallen out)
+ob_st:   .res MAXOBJ    ; 0 waiting, 1 in a slot, 2 gone (squashed or fallen out), $82 gone for good
 ob_n:    .res 1
 ob_lo:   .res 1         ; ob_lo .. ob_hi - 1: the enemies starting in act_lo .. act_hi
 ob_hi:   .res 1
@@ -83,7 +84,8 @@ e_obj:   .res MAXE      ; the slot's enemy in the list
 ; around the screen, stream_active) as the camera moves; away from that area
 ; it is frozen, as long as no other enemy needs its slot (then it starts again
 ; from its start the next time).
-; A squashed enemy, or one that fell out, stays gone until a life is lost.
+; A squashed enemy, or one that fell out, stays gone until a life is lost; one that
+; was gone when the player touched a checkpoint stays gone after that too.
 .segment "HICODE"
 enemies_load:
         ldx #0
@@ -109,6 +111,8 @@ enemies_load:
         iny
         lda (lv_obj),y
         sta ob_ty,x
+        lda #0                  ; (not beaten)
+        sta ob_st,x
         iny
         inx
         bne @obj
@@ -158,16 +162,36 @@ enemies_load:
 
 .segment "CODE"
 
+; The player touched a checkpoint: whoever is beaten now stays so, also after a life
+enemies_keep:
+        ldx #MAXE - 1
+@lie:   lda e_state,x           ; (one still lying there squashed: gone at once)
+        cmp #2
+        bne :+
+        jsr e_free
+:       dex
+        bpl @lie
+        ldx ob_n
+        beq @done
+@obj:   lda ob_st - 1,x
+        cmp #2
+        bne :+
+        lda #OB_KEPT
+        sta ob_st - 1,x
+:       dex
+        bne @obj
+@done:  rts
+
 ; Place the level's enemies again (at the start, and after losing a life):
-; every slot free, every enemy waiting; the next enemies_update places those
+; every slot free, every enemy waiting (but those gone for good, enemies_keep); the next enemies_update places those
 ; starting around the screen.
 ; enemies_room: the player went through a door (doors.inc): the same, but those
 ; beaten stay so, also one still lying there squashed.
 enemies_room:
-        lda #2
+        lda #OB_KEPT
         .byte $2c               ; (skip the next instruction)
 enemies_init:
-        lda #0
+        lda #OB_KEPT & $80
         sta ob_key              ; what is kept of ob_st
         ldx #MAXE - 1
 @clr:   lda e_state,x

@@ -118,7 +118,9 @@ try {
     $sx = Get-W $vm 'lv_start_x'; $sy = Get-W $vm 'lv_start_y'
     Go-Flag $vm
     Check "above the checkpoint, not touching it: no change ($(Get-W $vm 'lv_start_x'))" ((Get-W $vm 'lv_start_x') -eq $sx)
+    Set-B $vm 'ob_st' 0 2                                          # (one beaten before the checkpoint)
     for ($i = 0; $i -lt 4; $i++) { Put-Player $vm $FX $FY; Step $vm 0 }
+    Set-B $vm 'ob_st' 1 2                                          # (and one after it)
     Check "the checkpoint is where the player starts now ($sx, $sy -> $(Get-W $vm 'lv_start_x'), $(Get-W $vm 'lv_start_y'))" (
         (Get-W $vm 'lv_start_x') -eq $FX -and (Get-W $vm 'lv_start_y') -eq $FY)
     Check 'and the level goes on' ((Get-B $vm 'gstate') -eq 0)
@@ -127,6 +129,8 @@ try {
     Steps $vm 4
     Check "a life lost ($lives -> $(Get-B $vm 'lives')): the player starts again on the checkpoint ($(Get-W $vm 'px'), $(Get-W $vm 'py'))" (
         (Get-B $vm 'lives') -eq $lives - 1 -and (Get-W $vm 'px') -eq $FX -and (Get-W $vm 'py') -eq $FY)
+    Check "the enemy beaten before the checkpoint stays gone ($(Get-B $vm 'ob_st' 0)), the one beaten after it is back ($(Get-B $vm 'ob_st' 1))" (
+        (Get-B $vm 'ob_st' 0) -ge 2 -and (Get-B $vm 'ob_st' 1) -lt 2)
     Set-W $vm 'lv_start_x' ($FX + 160)
     for ($i = 0; $i -lt 4; $i++) { Put-Player $vm $FX $FY; Step $vm 0 }
     Check "a checkpoint left of the start now changes nothing ($(Get-W $vm 'lv_start_x'))" ((Get-W $vm 'lv_start_x') -eq $FX + 160)
