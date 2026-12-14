@@ -15,6 +15,7 @@
 ;                              the status bar
 ; ---------------------------------------------------------------------------
 
+MAXM            = MAXV + 1 ; entries in a finished list: the player's outline too
 MUX_COST        = 2     ; raster lines allowed for writing one reused sprite
 
 .pushseg
@@ -27,15 +28,72 @@ v_col:   .res MAXV
 v_order: .res MAXV      ; indices sorted by Y
 mo_count: .res 1       ; how many there were last frame (v_order is their order)
 hwfree:  .res 8         ; raster line where each hardware sprite is free again
-m_x:     .res MAXV * 2  ; finished lists, two halves of MAXV entries
-m_y:     .res MAXV * 2
-m_ptr:   .res MAXV * 2
-m_col:   .res MAXV * 2
-m_hw:    .res MAXV * 2  ; hardware sprite 0-7
-m_hw2:   .res MAXV * 2  ; hardware sprite * 2 (register offset)
-m_d010:  .res MAXV * 2  ; $D010 after writing this entry
-m_irq:   .res MAXV * 2  ; raster line to write this entry (entries 8+)
+m_x:     .res MAXM * 2  ; finished lists, two halves of MAXM entries
+m_y:     .res MAXM * 2
+m_ptr:   .res MAXM * 2
+m_col:   .res MAXM * 2
+m_hw:    .res MAXM * 2  ; hardware sprite 0-7
+m_hw2:   .res MAXM * 2  ; hardware sprite * 2 (register offset)
+m_d010:  .res MAXM * 2  ; $D010 after writing this entry
+m_irq:   .res MAXM * 2  ; raster line to write this entry (entries 8+)
 m_count: .res 2
+.segment "BSS3"
+pl_ov:   .res 1         ; the player is virtual sprite 0 and has an outline
+ov_off:  .res 1         ; frames to go without it: a sprite was dropped
+mb_hn:   .res 1         ; the next hardware sprite
+mb_first: .res 1        ;   and the one after 7: 1 when the outline has sprite 0 to itself
+d01c_next: .res 1       ; $D01C for the list being built, and for the one shown
+d01c_show: .res 1
+.popseg
+
+; The player's outline: a hires sprite over the player's, always hardware sprite 0, which
+; is in front of the others, and the first entry of the list; the multiplexer then
+; shares out 1-7. That is one sprite fewer, so when one had to be dropped the outline stays
+; away until there are few sprites again, or for a while. (mux_finish, after clearing mb_*)
+OV_WAIT         = 100
+.pushseg
+.segment "EXCODE"
+mux_outline:
+        lda #0
+        sta mb_hn
+        sta mb_first
+        ldy #$ff                ; all multicolour
+        lda pl_ov
+        beq @set
+        lda ov_off
+        beq @on
+        dec ov_off
+        lda v_count
+        cmp #8
+        bcs @set
+        lda #0
+        sta ov_off
+@on:    ldx mb_out
+        lda v_xh                ; (virtual sprite 0: the player)
+        sta m_d010,x
+        sta mb_d010
+        lda v_xl
+        sta m_x,x
+        lda v_y
+        sta m_y,x
+        lda #0
+        sta m_irq,x
+        sta m_hw,x
+        sta m_hw2,x
+        sta m_col,x             ; black
+        lda v_ptr
+        sec
+        sbc #PTR_PLAYER - XS_OUTLINE
+        clc
+        adc level_data + LF_XSPR
+        sta m_ptr,x
+        inc mb_out
+        inc mb_n
+        inc mb_first
+        inc mb_hn
+        dey                     ; sprite 0 hires
+@set:   sty d01c_next
+        rts
 .popseg
 
 ; Write list entry X to its hardware sprite. Keeps X, uses A and Y.
@@ -59,6 +117,7 @@ m_count: .res 2
 mux_begin:
         lda #0
         sta v_count
+        sta pl_ov
         rts
 
 ; Add a sprite: mv_xl/mv_xh (sprite X, 9 bits), mv_y, mv_ptr, mv_col
@@ -122,7 +181,7 @@ mux_finish:
 @build: lda #0
         ldx build_half
         beq :+
-        lda #MAXV
+        lda #MAXM
 :       sta mb_out
         lda #0
         sta mb_n
@@ -130,15 +189,14 @@ mux_finish:
         sta mb_d010
         sta mb_est
         sta mb_irq
+        jsr mux_outline
 
 @each:  ldx mb_k
         cpx v_count
         bcc :+
         jmp @done
 :       ldy v_order,x           ; Y = virtual sprite
-        lda mb_n
-        and #7
-        tax                     ; X = hardware sprite
+        ldx mb_hn               ; X = hardware sprite
         lda mb_n
         cmp #8
         bcc @keep               ; the first 8 are written at the flip
@@ -187,9 +245,19 @@ mux_finish:
         sta m_col,x
         inc mb_out
         inc mb_n
+        ldx mb_h
+        inx
+        cpx #8
+        bcc :+
+        ldx mb_first
+:       stx mb_hn
         jmp @next
 
-@drop:
+@drop:  lda mb_first            ; the outline gives its sprite up for a while
+        beq :+
+        lda #OV_WAIT
+        sta ov_off
+:
 .ifdef DEBUG
         inc dbg_drops
         bne @next
@@ -231,6 +299,8 @@ flip_irq:
         sta show_half
         eor #1
         sta build_half
+        lda d01c_next
+        sta d01c_show
         lda #0
         sta frame_ready
         lda #1
@@ -258,13 +328,13 @@ flip_irq:
         sta $d021               ; changes it further down (sky_nmi)
         lda sky_go
         sta $dd0e
-        lda #$ff                ; game sprites are multicolour
+        lda d01c_show           ; game sprites are multicolour, but the player's outline
         sta $d01c
         lda #0
         sta $d010
         ldx show_half
         beq :+
-        lda #MAXV
+        lda #MAXM
 :       sta mux_pos
         clc
         adc m_count,x

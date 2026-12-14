@@ -87,6 +87,7 @@ var SettingsOps = (function () {
         if (p.enemyTypes.length >= LF.MAX_ETYPES) throw new Error('A level can have ' + LF.MAX_ETYPES + ' enemy types.');
         p.enemyTypes.push(JSON.parse(JSON.stringify(p.enemyTypes[t])));
         p.sprites.enemies.push(p.sprites.enemies[t].slice());
+        if (p.sprites.more) p.sprites.more.enemies.push(p.sprites.more.enemies[t].slice());
         return p.enemyTypes.length - 1;
     }
 
@@ -98,6 +99,7 @@ var SettingsOps = (function () {
         p.objects.forEach(function (o) { if (o.type > t) o.type--; });
         p.enemyTypes.splice(t, 1);
         p.sprites.enemies.splice(t, 1);
+        if (p.sprites.more) p.sprites.more.enemies.splice(t, 1);
         return before - p.objects.length;
     }
 

@@ -296,6 +296,21 @@
             'sprite frames by ref: ' + l.length + ' frames listed, a change exports to the right place');
     });
 
+    attempt('extra sprite frames', function () {
+        var q = fresh(), h = p.sprites.player[0];
+        q.sprites.more = { enemies: q.enemyTypes.map(function (e, t) { return [SpriteOps.flip(q.sprites.enemies[t][0]), q.sprites.enemies[t][1]]; }),
+            outline: [h, SpriteOps.flip(h), SpriteOps.clear(h), h] };
+        var withTune = LevelIO.importLevel(LevelIO.exportLevel(q)), tuneOk = !q.music || withTune.music.play === q.music.play;
+        q.music = null;
+        var without = LevelIO.importLevel(LevelIO.exportLevel(q)), l = SpriteOps.list(q);
+        q.sprites.more.outline.pop();
+        log(tuneOk && without.music === null && l.length === 4 + q.enemyTypes.length * 4 + 1 &&
+            LevelIO.check(q).errors.length > 0 && withTune.sprites.more.outline.length === 4 &&
+            JSON.stringify(withTune.sprites.more) === JSON.stringify(without.sprites.more) &&
+            withTune.sprites.more.enemies[0][0] === SpriteOps.flip(p.sprites.enemies[0][0]) && withTune.sprites.more.outline[1] === SpriteOps.flip(h),
+            'extra sprite frames: kept after the tune, also without one; a missing one is an error');
+    });
+
     // ---- settings (settingsops.js) ----
     attempt('jump simulation', function () {
         // by hand: v = -1088, +38 a frame; the peak is the sum of the upward steps

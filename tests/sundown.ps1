@@ -318,6 +318,43 @@ try {
     Check "and up at the door goes back out (x $(Get-Word $vm 'px'))" ((Get-Word $vm 'px') -eq 97 * 16 + 2)
 } finally { Stop-ViceMon $vm }
 
+# the sheriff's outline: hardware sprite 0, the only one that isn't multicolour, over his own sprite;
+# it gives way when seven gunmen beside him need all eight; the gunmen walk in four frames
+function Get-Ptr($vm, [int]$n) { (Get-Mem $vm (0x43f8 + $n) 1 -Hold)[0] }
+foreach ($many in 1, 7) {
+    $f = New-GameAt 1 4 10 'outline'
+    $b = [IO.File]::ReadAllBytes($f)
+    $o = $lvAt + $b[$lvAt + 28] + 256 * $b[$lvAt + 29]
+    for ($i = 0; $i -lt $many; $i++) { $b[$o++] = 0; $b[$o++] = 8 + $i; $b[$o++] = 0; $b[$o++] = 10 }
+    $b[$o] = 0xff
+    $xs = $b[$lvAt + 86]
+    [IO.File]::WriteAllBytes($f, $b)
+    $vm = Start-Game $f
+    try {
+        Put $vm $lbl['invul'] ([byte[]](0))
+        $seen = @{}; $outline = 0; $least = 99
+        for ($i = 0; $i -lt 40; $i++) {
+            Hold $vm 0 1
+            if ($i -lt 4) { continue }
+            foreach ($n in 1..7) { $seen[[int](Get-Ptr $vm $n)] = 1 }
+            if ((Get-Mem $vm $lbl['d01c_show'] 1 -Hold)[0] -eq 0xfe) { $outline++ }
+            $half = (Get-Mem $vm $lbl['show_half'] 1 -Hold)[0]
+            $least = [Math]::Min($least, (Get-Mem $vm ($lbl['m_count'] + $half) 1 -Hold)[0])
+        }
+        if ($many -eq 1) {
+            Check "the sheriff's outline is always there ($outline of 36 frames, sprite $(Get-Ptr $vm 0))" ($outline -eq 36 -and (Get-Ptr $vm 0) -eq $xs + 16)
+            $walk = @($seen.Keys | ? { ($_ -ge 0x50 -and $_ -lt 0x50 + 16 -and ($_ -band 7) -lt 2) -or ($_ -ge $xs -and $_ -lt $xs + 16 -and (($_ - $xs) -band 7) -lt 2) })
+            Check "a gunman walks in four frames ($(($walk | sort) -join ' '))" ($walk.Count -ge 4)
+            Hold $vm 4 6
+            Check "facing left, the outline does too (sprite $(Get-Ptr $vm 0))" ((Get-Ptr $vm 0) -ge $xs + 20)
+            Save-Shot $vm "$out\shot-outline.png"
+        } else {
+            Check "seven gunmen at his height: the outline gives way ($outline frames), nobody is left out ($least sprites)" ($outline -le 2 -and $least -ge 8)
+            Save-Shot $vm "$out\shot-crowd.png"
+        }
+    } finally { Stop-ViceMon $vm }
+}
+
 # cartridges taken after a checkpoint are there again after a life lost (level 3: the lamp post at
 # column 97, the cartridges at 99), and stay where they are while the sheriff has 99 shots
 $vm = Start-Game (New-GameAt 3 95 10 'again' -NoEnemies)

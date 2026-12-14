@@ -213,6 +213,27 @@ SG.make = function () {
         return hex(b);
     }
 
+    // The sheriff's picture, 24 pixels a row (art.js): its colours, 12 double-wide pixels a row ...
+    function colours(rows, what) {
+        return rows.map(function (r, y) {
+            return r.match(/../g).map(function (two) {
+                var c = two.replace(/[K.]/g, '');
+                if (c.length === 2 && c[0] !== c[1]) throw new Error(what + ', row ' + (y + 1) + ': two colours in the pair "' + two + '"');
+                return c ? c[0] : two === 'KK' ? 'K' : '.';
+            }).join('');
+        });
+    }
+    // ... and its black, a sprite of 24 pixels a row
+    function outline(rows, what) {
+        if (rows.length !== 21) throw new Error(what + ': ' + rows.length + ' rows instead of 21');
+        var b = [];
+        rows.forEach(function (r, y) {
+            if (!/^[.KSR]{24}$/.test(r)) throw new Error(what + ', row ' + (y + 1) + ': "' + r + '" is not 24 pixels (. K R S)');
+            for (var i = 0; i < 24; i += 8) b.push(parseInt(r.substr(i, 8).replace(/[^K]/g, '0').replace(/K/g, '1'), 2));
+        });
+        return hex(b.concat(0));
+    }
+
     // ---- levels ---------------------------------------------------------------------
     var ENEMY = {};
     SG.enemies.forEach(function (e, i) { ENEMY[e.symbol] = i; });
@@ -265,9 +286,13 @@ SG.make = function () {
     });
     p.enemyTypes.forEach(function (e, i) { if (e.behaviour === undefined) throw new Error('Enemy ' + SG.enemies[i].name + ': unknown behaviour'); });
     p.sprites = {
-        player: SG.player.map(function (f, i) { return sprite(f, 'Player frame ' + (i + 1)); }),
-        enemies: SG.enemies.map(function (e) { return e.frames.map(function (f, i) { return sprite(f, e.name + ' frame ' + (i + 1)); }); }),
-        squash: sprite(SG.squash, 'Squashed enemy')
+        player: SG.player.map(function (f, i) { return sprite(colours(f, 'Player frame ' + (i + 1)), 'Player frame ' + (i + 1)); }),
+        enemies: SG.enemies.map(function (e) { return e.frames.slice(0, 2).map(function (f, i) { return sprite(f, e.name + ' frame ' + (i + 1)); }); }),
+        squash: sprite(SG.squash, 'Squashed enemy'),
+        more: {
+            enemies: SG.enemies.map(function (e) { return e.frames.slice(2).map(function (f, i) { return sprite(f, e.name + ' frame ' + (i + 3)); }); }),
+            outline: SG.player.map(function (f, i) { return outline(f, 'Player frame ' + (i + 1)); })
+        }
     };
     if (SG.physics) Object.keys(SG.physics).forEach(function (k) { p.physics[k] = SG.physics[k]; });
     p.shooting = JSON.parse(JSON.stringify(SG.shooting));

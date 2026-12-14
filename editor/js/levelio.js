@@ -181,6 +181,7 @@ var LevelIO = (function () {
         p.levels[0].song = ver >= 4 ? b[LF.SONG] : 0;
         o = ver >= 4 && u16(b, LF.OFS_MUSIC) ? section(LF.OFS_MUSIC, LF.MS_DATA, 'music') : 0;
         if (o) p.music = MusicOps.fromBytes(b, o);
+        if (ver >= 10 && b[LF.XSPR] && p.music) splitExtra(p, b[LF.XSPR]);
         p.picture = null;
         o = ver >= 6 && u16(b, LF.OFS_PICTURE) ? section(LF.OFS_PICTURE, LF.PICTURE_SIZE, 'title picture') : 0;
         if (o) p.picture = hex(b.slice(o, o + LF.PICTURE_SIZE));
@@ -378,6 +379,14 @@ var LevelIO = (function () {
             f.forEach(function (s) { if (s.length !== sb) err('An enemy frame of type ' + (i + 1) + ' is not 64 bytes.'); });
         });
         if (p.sprites.squash.length !== sb) err('The squashed enemy frame is not 64 bytes.');
+        var more = p.sprites.more;
+        if (more) {
+            if (more.enemies.length !== nTypes || more.outline.length !== LF.PLAYER_FRAMES ||
+                more.outline.concat.apply(more.outline, more.enemies).some(function (s) { return s.length !== sb; }))
+                err('The player\'s outline and the enemies\' frames 3 and 4 must be whole sprites, one set for each.');
+            var over = extraAt(p) + 24 * LF.SPRITE_BYTES - LF.MUSIC_MAX;
+            if (over > 0) err('The tune is ' + over + ' bytes too long for the player\'s outline and the enemies\' frames 3 and 4, which are kept after it.');
+        }
 
         LF.PHYSICS_WORDS.forEach(function (k) {
             if (!inRange(p.physics[k], -32768, 32767)) err('Physics value "' + k + '" is out of range.');
@@ -431,6 +440,38 @@ var LevelIO = (function () {
             a.frames.forEach(function (f, k) { if (f.length !== a.numChars * 16) err(n + ', frame ' + (k + 1) + ', has the wrong size.'); });
         });
         return { errors: errors, warnings: warnings };
+    }
+
+    // More sprite frames (p.sprites.more = {enemies: [[frame 3, frame 4] for each type], outline: [the
+    // player's 4 frames, hires]} or nothing): kept in memory after the tune (LF_XSPR in
+    // src/level_format.inc), so they go with it in the game file, also without a tune.
+    function mirrorHires(h) {
+        var b = unhex(h), out = [];
+        for (var y = 0; y < 21; y++) for (var k = 2; k >= 0; k--) {
+            for (var v = b[y * 3 + k], r = 0, i = 0; i < 8; i++) r = r << 1 | (v >> i & 1);
+            out.push(r);
+        }
+        return hex(out.concat(0));
+    }
+    function extraAt(p) { return Math.ceil((p.music ? p.music.data.length / 2 : 0) / LF.SPRITE_BYTES) * LF.SPRITE_BYTES; }
+    function extraFrames(p) {
+        var none = new Array(LF.SPRITE_BYTES * 2 + 1).join('0'), m = p.sprites.more, en = [];
+        for (var t = 0; t < LF.MAX_ETYPES; t++) for (var f = 0; f < 2; f++) en.push(m.enemies[t] ? m.enemies[t][f] : none);
+        return en.concat(en.map(SpriteOps.flip), m.outline, m.outline.map(mirrorHires));
+    }
+    function withExtra(p) {
+        if (!p.sprites.more) return p.music;
+        var m = p.music ? JSON.parse(JSON.stringify(p.music)) : { songs: 0, load: LF.MUSIC_ADDR, init: LF.MUSIC_ADDR, play: 0, data: '' };
+        while (m.data.length < extraAt(p) * 2) m.data += '00';
+        m.data += extraFrames(p).join('');
+        return m;
+    }
+    function splitExtra(p, ptr) {
+        var at = ptr * 64 + 0x4000 - LF.MUSIC_ADDR, SB = LF.SPRITE_BYTES, f = [];
+        for (var i = 0; i < 24; i++) f.push(p.music.data.substr((at + i * SB) * 2, SB * 2));
+        p.sprites.more = { enemies: p.enemyTypes.map(function (e, t) { return [f[t * 2], f[t * 2 + 1]]; }), outline: f.slice(16, 20) };
+        p.music.data = p.music.data.substr(0, at * 2);
+        if (!p.music.play) p.music = null;
     }
 
     // What a taken coin or key leaves in the rooms after the first: [character, colour], the
@@ -576,9 +617,10 @@ var LevelIO = (function () {
         var L = p.levels && p.levels[p.level || 0];
         out[LF.SONG] = (L && L.song) || 0;
         out[LF.TITLE_SONG] = p.titleSong || 0;
+        if (p.sprites.more) out[LF.XSPR] = (LF.MUSIC_ADDR + extraAt(p) - 0x4000) / 64;
         // the tune last: only the game file's level holds it (the engine copies
         // it into place at the start), so it may reach past $4000
-        if (p.music && opts.music !== false) ofs(LF.OFS_MUSIC, put(MusicOps.toBytes(p.music)));
+        if ((p.music || p.sprites.more) && opts.music !== false) ofs(LF.OFS_MUSIC, put(MusicOps.toBytes(withExtra(p))));
         // and the title picture after it with its viewer, also only in the game file: the engine
         // shows it when the game loads, before anything is moved, and never again
         // (not with Play, which starts without the title)

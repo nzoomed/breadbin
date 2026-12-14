@@ -15,7 +15,7 @@ var SpriteOps = (function () {
         var out = [];
         PLAYER_NAMES.forEach(function (n, i) { out.push({ ref: { kind: 'player', i: i }, group: 'Player', label: n }); });
         p.enemyTypes.forEach(function (et, t) {
-            for (var f = 0; f < LF.ENEMY_FRAMES; f++)
+            for (var f = 0; f < (p.sprites.more ? 4 : LF.ENEMY_FRAMES); f++)
                 out.push({ ref: { kind: 'enemy', t: t, f: f }, group: 'Enemy ' + (t + 1) + ' (' + LF.BEHAVIOURS[et.behaviour] + ')', label: 'Frame ' + (f + 1) });
         });
         out.push({ ref: { kind: 'squash' }, group: 'All enemies', label: 'Squashed' });
@@ -26,14 +26,18 @@ var SpriteOps = (function () {
 
     function get(p, r) {
         if (r.kind === 'player') return p.sprites.player[r.i];
-        if (r.kind === 'enemy') return p.sprites.enemies[r.t][r.f];
+        if (r.kind === 'enemy') return r.f > 1 ? p.sprites.more.enemies[r.t][r.f - 2] : p.sprites.enemies[r.t][r.f];
         return p.sprites.squash;
     }
     function set(p, r, hex) {
         if (r.kind === 'player') p.sprites.player[r.i] = hex;
+        else if (r.kind === 'enemy' && r.f > 1) p.sprites.more.enemies[r.t][r.f - 2] = hex;
         else if (r.kind === 'enemy') p.sprites.enemies[r.t][r.f] = hex;
         else p.sprites.squash = hex;
     }
+
+    // The fine black outline the engine shows over this frame of the player, if the game has one.
+    function outline(p, r) { return r.kind === 'player' && p.sprites.more ? p.sprites.more.outline[r.i] : null; }
 
     // The sprite's own colour (the squashed frame is shown in enemy 1's colour).
     function ownColour(p, r) {
@@ -102,6 +106,6 @@ var SpriteOps = (function () {
 
     return {
         W: W, H: H, list: list, same: same, get: get, set: set, ownColour: ownColour, setOwnColour: setOwnColour,
-        partner: partner, pixel: pixel, setPixel: setPixel, flip: flip, shift: shift, clear: clear
+        partner: partner, outline: outline, pixel: pixel, setPixel: setPixel, flip: flip, shift: shift, clear: clear
     };
 })();

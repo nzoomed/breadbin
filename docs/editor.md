@@ -170,6 +170,11 @@ per enemy type, and the squashed enemy shared by all types.
 * **In the game** previews the frames as the engine shows them: animated at its speed (a new
   running or enemy frame every 8 game frames) and mirrored for facing left.
 
+A project can also have four frames per enemy type and a fine black **outline** (24 pixels a row) over
+the player: `sprites.more` in the project file (docs/level-format.md, Extra sprite frames), as Sundown
+Gulch's `make.js` writes it. The tab then shows all four enemy frames to draw in, and the outline over the player; the
+outline itself can't be drawn there yet. These frames take 1536 bytes of the tune's 3584.
+
 ## Settings
 
 * **Player movement:** sliders for running speed, speeding up and slowing down, jump strength, the

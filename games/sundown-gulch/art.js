@@ -15,85 +15,96 @@ SG.colours = {
 
 
 // ---- sprites -----------------------------------------------------------------------
-// 21 rows of 12 double-wide pixels:  .  none   K  black   S  skin   R  the sprite's colour
-// All face right (the engine mirrors them).
+// The sheriff is two sprites, one over the other: the colours (12 double-wide pixels a row) and a
+// fine black outline (24 pixels a row). He is drawn here as one picture, 24 pixels a row:
+//   .  none   K  black   S  skin   R  the sprite's colour (white: hat, shirt)
+// make.js splits it: two pixels side by side share one colour, and black may be one pixel wide.
+// (When many enemies are at his height there is no sprite to spare and only the colours show.)
+// All face right (the engine mirrors the enemies, make.js the sheriff's outline).
 var SHERIFF_TOP = [
-    '....KKKK....',
-    '...KRRRRK...',
-    '...KRRRRK...',
-    '..KKKKKKKK..',
-    'KKRRRRRRRRKK',
-    '.KKKKKKKKKK.',
-    '...KSSSKSK..',
-    '...KSSSSSSK.',
-    '....KSSSSK..',
-    '...KRKKKRK..',
-    '..KRRRRRRRK.',
-    '..KRRRRRKSKK',
-    '..KRRRRRRKK.',
-    '..KRRRRRRK..',
-    '..KKKKKKKK..'
+    '........KKKKKKKK........',
+    '.......KRRRRKRRRK.......',
+    '.......KRRRRRRRRK.......',
+    '..KKK..KKKKKKKKKK..KKK..',
+    '..KRRKKRRRRRRRRRRKKRRK..',
+    '...KKRRRRRRRRRRRRRRKK...',
+    '.....KKKKKKKKKKKKKKK....',
+    '.......KSSSSSKSSKSK.....',
+    '.......KSKSSSKSSKSSK....',
+    '.......KSSSSKKKKKKK.....',
+    '........KKSSSSSSK.......',
+    '......KKRRKKKKKKRRKK....',
+    '.....KRRRRKKRRKKRRRRK...',
+    '.....KRRKRKKRRKKKRRRSSK.',
+    '.....KRRKRKKRRKKKKKKSSKK',
+    '.....KSSKKKKKKKKKK..KK..'
 ];
 SG.player = [
-    // idle
-    SHERIFF_TOP.concat(['...KK..KK...', '...KK..KK...', '...KK..KK...', '...KK..KK...', '..KKK..KKK..', '............']),
-    // run A
-    SHERIFF_TOP.concat(['...KKKKKK...', '..KK....KK..', '.KK......KK.', '.KK.......KK', 'KKK.......KK', '............']),
-    // run B
-    SHERIFF_TOP.concat(['....KKKK....', '....KKK.....', '....KKK.....', '....KKKK....', '...KKKKK....', '............']),
-    // jump
-    SHERIFF_TOP.concat(['...KK..KK...', '..KK...KK...', '.KK....KKK..', '.K......KK..', '............', '............'])
+    // standing
+    SHERIFF_TOP.concat(['......KKKKKKKKKKKK......', '......KKKKK..KKKKK......', '......KKKK....KKKK......', '......KKKKK...KKKKKK....', '........................']),
+    // running A
+    SHERIFF_TOP.concat(['.....KKKKKKKKKKKKKK.....', '...KKKKKK....KKKKKKK....', '..KKKKK.........KKKKK...', '..KKK............KKKKKK.', '........................']),
+    // running B
+    SHERIFF_TOP.concat(['......KKKKKKKKKKK.......', '.......KKKKKKKKKK.......', '....KKKKKKKKKKK.........', '....KKK..KKKKKKKK.......', '........................']),
+    // jumping
+    SHERIFF_TOP.concat(['.....KKKKKKKKKKKKKKK....', '....KKKKKK.....KKKKKK...', '...KKKKK........KKKK....', '...KKK..........KKKKK...', '........................'])
 ];
 
-// Enemies: the hitbox is the bottom 16 rows (feet on the last row); art may reach above it.
+// Enemies: 12 double-wide pixels a row, 4 frames played in turn. The hitbox is the bottom
+// 16 rows (feet on the last row); art may reach above it.
 var GUNMAN_TOP = [
-    '............',
-    '....KKKK....',
     '...KKKKKK...',
+    '...KKKKKK...',
+    '...KRRRRK...',
     '.KKKKKKKKKK.',
-    '...KSSSKSK..',
+    '...KSSKSK...',
     '...KSSSSSK..',
-    '...KKKKKKK..',
-    '....KSSSK...',
-    '...KRRRRRK..',
-    '..KRRRRRRRK.',
-    '..KRRRRRKSKK',
-    '..KRRRRRRK..',
-    '..KRRRRRRK..',
-    '..KKKKKKKK..',
-    '...KRRRRK...'
+    '...KSKKKK...',
+    '....KSSK....',
+    '..KRRKSKRK..',
+    '.KRRRKSKRRK.',
+    '.KRKRRKRRKSK',
+    '.KRKRRKRKKKK',
+    '.KSKRRKRRK..',
+    '..KKKKSKKK..',
+    '..KRRRKRRK..'
 ];
 var BANDIT_TOP = [
     '............',
-    '............',
     '....KKKK....',
     '...KKKKKK...',
-    '..KKKKKKKK..',
-    '...KSKSSK...',
+    '...KRRRRK...',
+    'KKKKKKKKKKKK',
+    '...KSKSKS...',
     '...KRRRRRK..',
     '....KRRRK...',
-    '...KKKKKK...',
-    '..KRRRRRRK..',
-    '.KSKRRRRKSK.',
-    '.KSKRRRRKSK.',
     '..KKRRRRKK..',
-    '...KKKKKK...'
+    '.KRSRRSRRSK.',
+    '.KRRRRRRRRK.',
+    'KRSRRSRRSRRK',
+    'KKRRRRRRRRKK',
+    '.KSKKKKKKSK.'
 ];
 var BLANK = '............';
+function blank(n) { for (var o = []; o.length < n;) o.push(BLANK); return o; }
 SG.enemies = [
     { name: 'Gunman', symbol: 'g', behaviour: 'walk', gravity: true, ledge: true, stomp: false, shoots: true,
       speed: 12, colour: 6, score: 50, hits: 2, frames: [
-        GUNMAN_TOP.concat(['...KRK.KRK..', '...KRK.KRK..', '...KRK.KRK..', '...KRK.KRK..', '..KKK..KKK..', '..KKK..KKK..']),
-        GUNMAN_TOP.concat(['...KRKKRK...', '....KRRK....', '....KRRK....', '....KRRK....', '...KKKKK....', '...KKKKK....'])
+        GUNMAN_TOP.concat(['..KRRK.KRRK.', '..KRK...KRK.', '.KRK....KRK.', '.KRK.....KRK', 'KKKK....KKKK', 'KKK.....KKKK']),
+        GUNMAN_TOP.concat(['...KRRKRK...', '...KRRKRK...', '....KRRKK...', '....KRKKK...', '...KKKK.....', '...KKKKK....']),
+        GUNMAN_TOP.concat(['..KRRKKRRK..', '..KKRK.KRRK.', '..KKK...KRK.', '.KKK....KRK.', '.KKK....KKKK', 'KKK.....KKKK']),
+        GUNMAN_TOP.concat(['...KRRKRK...', '...KRRKRRK..', '...KRRK.KRK.', '....KRK.KK..', '...KKKK.....', '...KKKKK....'])
     ] },
     { name: 'Bandit', symbol: 'x', behaviour: 'chase', gravity: true, ledge: true, stomp: false,
       speed: 20, colour: 4, score: 30, hits: 1, frames: [
-        BANDIT_TOP.concat(['...KK..KK...', '...KK..KK...', '...KK..KK...', '...KK..KK...', '...KK..KK...', '..KKK..KKK..', '..KKK..KKK..']),
-        BANDIT_TOP.concat(['...KKKKKK...', '...KK..KK...', '..KK....KK..', '..KK....KK..', '.KK......KK.', '.KK......KK.', 'KKK......KKK'])
+        BANDIT_TOP.concat(['...KKKKKK...', '...KKK.KKK..', '..KKK...KKK.', '.KKK.....KK.', '.KK......KK.', 'KKK......KKK', 'KK.......KKK']),
+        BANDIT_TOP.concat(['...KKKKKK...', '....KKKKK...', '....KKKK....', '...KKKKK....', '..KK.KKK....', '..K..KKK....', '.....KKKK...']),
+        BANDIT_TOP.concat(['...KKKKKK...', '..KKK.KKKK..', '..KKK...KKK.', '.KKK....KKK.', 'KKK.....KK..', 'KK.....KKK..', 'K......KKKK.']),
+        BANDIT_TOP.concat(['...KKKKKK...', '....KKKK....', '....KKKKK...', '....KKKKKK..', '....KKK.KK..', '....KKK.....', '....KKKK....'])
     ] },
     { name: 'Vulture', symbol: 'v', behaviour: 'fly', gravity: false, ledge: false, stomp: true,
       speed: 16, colour: 11, score: 20, hits: 1, frames: [
-        [BLANK, BLANK, BLANK, BLANK, BLANK, BLANK,
+        blank(6).concat([
          'K.........K.',
          'RK.......KR.',
          'RRK.....KRR.',
@@ -103,9 +114,17 @@ SG.enemies = [
          'KKRRRRRRKSKS',
          '.KKRRRRKKSS.',
          '...KKKKK.K..',
-         '....K.K.....',
-         BLANK, BLANK, BLANK, BLANK, BLANK],
-        [BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK,
+         '....K.K.....'], blank(5)),
+        blank(8).concat([
+         'KK......KKK.',
+         'RRKK..KKRSSK',
+         'KRRRKKRRKSKS',
+         '.KKRRRRRKSS.',
+         'KKRRRRRRK...',
+         '.KKRRRRK....',
+         '...KKKK.....',
+         '....K.K.....'], blank(5)),
+        blank(10).concat([
          '.......KKSSK',
          '..KKKKKRKSKS',
          'KKRRRRRRKSS.',
@@ -114,29 +133,56 @@ SG.enemies = [
          'KRRK...KRRK.',
          'RRK.....KRR.',
          'RK.......KR.',
-         'K.........K.',
-         BLANK, BLANK]
+         'K.........K.'], blank(2)),
+        blank(9).concat([
+         '........KSSK',
+         '..KKKKKKKSKS',
+         'KKRRRRRRKSS.',
+         'RRRRRRRRRRK.',
+         'RKKKRRRKKRRK',
+         'KK..KKK..KRR',
+         '....K.K...KK'], blank(5))
     ] },
     { name: 'Rattlesnake', symbol: 's', behaviour: 'hop', gravity: true, ledge: false, stomp: true,
       speed: 10, colour: 13, score: 10, hits: 1, frames: [
-        [BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK,
+        blank(12).concat([
          '........KKK.',
-         '.......KRRKK',
-         '.......KRK..',
-         '.......KRK..',
-         '...KKKKKRK..',
+         '.......KRKRK',
+         '.......KRRRK',
+         'S......KRKK.',
+         'SK.KKKKKRK..',
+         'KRKRSRSRRK..',
+         '.KRRRRRRRRK.',
+         '.KRSRSRSRSRK',
+         '..KKKKKKKKK.']),
+        blank(12).concat([
+         '........KKK.',
+         '.S.....KRKRK',
+         '.S.....KRRRK',
+         '.K.....KRKKS',
+         '.RKKKKKKRK..',
+         '.KRRSRSRRK..',
+         '..KRRRRRRRK.',
+         '.KRRSRSRSRRK',
+         '.KKKKKKKKKK.']),
+        blank(13).concat([
+         'S.......KKK.',
+         'SK.....KRKRK',
+         'KRK....KRRRK',
+         '.KRKKKKKRKKS',
          '..KRSRSRRK..',
          '.KRRRRRRRRK.',
-         'KSKRSRSRSRK.',
-         '.KKKKKKKKK..'],
-        [BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK,
-         'K...........',
-         'SK......KKK.',
-         'KRK....KRRKK',
-         '.KRKKKKRRK..',
-         '..KRSRSRK...',
-         '.KRRRRRRRK..',
-         'KKKKKKKKKK..',]
+         'KRSRSRSRSRRK',
+         '.KKKKKKKKKK.']),
+        blank(13).concat([
+         '.S......KKK.',
+         '.S.....KRKRK',
+         '.KK....KRRRK',
+         '.KRKKKKKRKK.',
+         '..KRRSRSRK..',
+         '.KRRRRRRRRK.',
+         'KRRSRSRSRSRK',
+         '.KKKKKKKKKK.'])
     ] }
 ];
 // a beaten enemy: a puff of dust

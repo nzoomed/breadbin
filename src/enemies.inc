@@ -162,6 +162,11 @@ enemies_load:
 
 .segment "CODE"
 
+.pushseg
+.segment "BSS3"
+dbase:  .res 1                  ; the sprite number of the enemies' frames shown now
+.popseg
+
 ; The player touched a checkpoint: whoever is beaten now stays so, also after a life
 .pushseg
 .segment "EXCODE"
@@ -1268,12 +1273,20 @@ enemy_touch:
 draw_enemies:
         lda #0
         sta vis_n
-        lda anim_tick           ; 2 frames, 8 game frames each: which one now
+        lda anim_tick           ; 2 frames, or 4 (LF_XSPR), 8 game frames each: which one now
         lsr a
         lsr a
         lsr a
-        and #1
+        ldx #PTR_ENEMY
+        ldy level_data + LF_XSPR
+        beq :+
+        and #3
+        cmp #2
+        bcc :+
+        ldx level_data + LF_XSPR
+:       and #1
         sta danim
+        stx dbase
         lda camx
         sec
         sbc #27
@@ -1355,7 +1368,7 @@ draw_enemies:
         lda #8                  ; mirrored frames follow the right-facing ones
 :       ora et
         clc
-        adc #PTR_ENEMY
+        adc dbase
         jmp @ptr
 @sq:    lda #PTR_SQUASH
 @ptr:   sta v_ptr,y

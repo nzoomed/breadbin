@@ -131,12 +131,12 @@
             ty += Math.ceil(tiles.length / cols) * 20;
         });
         var sy = tileRows * 20 + 4, sx = 2;
-        function spr(hexb, own, flip) {
+        function spr(hexb, own, flip, over) {
             s2.fillStyle = C64.css(p.colours.background); s2.fillRect(sx, sy, 24, 21);
-            Render.drawSprite(s2, hexb, own, p.colours, sx, sy, flip); sx += 28;
+            Render.drawSprite(s2, hexb, own, p.colours, sx, sy, flip, over); sx += 28;
         }
-        p.sprites.player.forEach(function (f) { spr(f, p.colours.player); });
-        p.sprites.player.forEach(function (f) { spr(f, p.colours.player, true); });
+        p.sprites.player.forEach(function (f, i) { spr(f, p.colours.player, false, p.sprites.more.outline[i]); });
+        p.sprites.player.forEach(function (f, i) { spr(f, p.colours.player, true, p.sprites.more.outline[i]); });
         sx = 2; sy += 30;
         p.sprites.enemies.forEach(function (fr, i) { fr.forEach(function (f) { spr(f, p.enemyTypes[i].colour); }); });
         spr(p.sprites.squash, 1);

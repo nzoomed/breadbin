@@ -75,7 +75,7 @@ var MapEditor = (function () {
         if (etype >= p.enemyTypes.length) etype = 0;
         if (tile >= p.tiles.length) tile = 0;
         tiles = Render.tileCanvases(p);
-        sprites.player = Render.spriteCanvas(p.sprites.player[0], p.colours.player, p.colours);
+        sprites.player = Render.spriteCanvas(p.sprites.player[0], p.colours.player, p.colours, false, SpriteOps.outline(p, { kind: 'player', i: 0 }));
         sprites.enemies = p.enemyTypes.map(function (et, i) {
             return Render.spriteCanvas(p.sprites.enemies[i][0], et.colour, p.colours);
         });

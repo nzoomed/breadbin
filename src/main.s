@@ -1416,6 +1416,8 @@ draw_player:
         lda a:bk_t + BT_POWER + 4
         and #7
 :       sta mv_col
+        lda level_data + LF_XSPR ; with an outline over it? (mux_outline)
+        sta pl_ov
         jmp mux_add
 @hide:  rts
 

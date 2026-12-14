@@ -79,7 +79,13 @@ LF_SKY_ROW      = 82    ; the character row (8 pixels) where the background chan
 LF_SKY_COL      = 83    ; the background colour above it
 ; version 10 also: doors and rooms (doors.inc)
 LF_OFS_DOORS    = 84    ; -> doors and rooms (DR_* below), 0 = none: the map is one room
-LF_HEADER_SIZE  = 86
+LF_XSPR         = 86    ; the sprite number of 24 more frames kept after the tune (XS_* below), 0 = none
+LF_HEADER_SIZE  = 87
+; the frames at LF_XSPR (the game file's music section holds them after the tune, on a 64 byte
+; border, also when there is no tune): enemy frames 3 and 4 of 4 types, the same facing left;
+; then the player's outline, a hires sprite shown black over each of its 4 frames, and facing left
+XS_OUTLINE      = 16
+XS_COUNT        = 24
 
 ; doors and rooms: the character and colour a taken coin leaves in the rooms after the first (in the
 ; first: LF_COIN_CHAR), the number of those rooms, then the first column of each, in characters

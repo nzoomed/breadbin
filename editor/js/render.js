@@ -103,16 +103,17 @@ var Render = (function () {
     }
 
     // A sprite as a 24x21 canvas with a transparent background.
-    function spriteCanvas(hexBytes, own, colours, flip) {
+    // over (optional): the player's outline, a black sprite of 24 pixels a row on top.
+    function spriteCanvas(hexBytes, own, colours, flip, over) {
         var c = document.createElement('canvas');
         c.width = 24; c.height = 21;
-        drawSprite(c.getContext('2d'), hexBytes, own, colours, 0, 0, flip);
+        drawSprite(c.getContext('2d'), hexBytes, own, colours, 0, 0, flip, over);
         return c;
     }
 
     // A multicolour sprite (24x21, 12 double-wide pixels per row) into ctx at x, y.
     //   01 sprite colour 1, 10 the sprite's own colour, 11 sprite colour 2.
-    function drawSprite(ctx, hexBytes, own, colours, x, y, flip) {
+    function drawSprite(ctx, hexBytes, own, colours, x, y, flip, over) {
         var b = LevelIO.unhex(hexBytes);
         var img = ctx.getImageData(x, y, 24, 21);
         for (var row = 0; row < 21; row++) {
@@ -124,6 +125,11 @@ var Render = (function () {
                 var sx = flip ? 22 - col * 2 : col * 2;
                 plot(img, sx, row, c); plot(img, sx + 1, row, c);
             }
+        }
+        if (over) {
+            b = LevelIO.unhex(over);
+            for (row = 0; row < 21; row++) for (col = 0; col < 24; col++)
+                if (b[row * 3 + (col >> 3)] & (128 >> (col & 7))) plot(img, flip ? 23 - col : col, row, 0);
         }
         ctx.putImageData(img, x, y);
     }

@@ -149,6 +149,15 @@ var SpriteEditor = (function () {
             var v = SpriteOps.pixel(hex, x, y);
             if (v) { ctx.fillStyle = C64.css(colourOf(v, own)); ctx.fillRect(x * PW, y * PH, PW, PH); }
         }
+        var over = SpriteOps.outline(p, ref);
+        if (over) {                                     // the outline over it: shown, not drawn here
+            var ob = LevelIO.unhex(over);
+            ctx.fillStyle = C64.css(0);
+            ctx.globalAlpha = 0.45;
+            for (y = 0; y < SpriteOps.H; y++) for (x = 0; x < 24; x++)
+                if (ob[y * 3 + (x >> 3)] & (128 >> (x & 7))) ctx.fillRect(x * PW / 2, y * PH, PW / 2, PH);
+            ctx.globalAlpha = 1;
+        }
         ctx.strokeStyle = 'rgba(0,0,0,0.25)';
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -176,13 +185,13 @@ var SpriteEditor = (function () {
             : 'Left button draws with the chosen colour; right button makes pixels transparent.';
     }
 
-    function small(hex, own, flip, scale) {
+    function small(hex, own, flip, scale, over) {
         var c = document.createElement('canvas');
         c.width = 24; c.height = 21;
         var ctx = c.getContext('2d');
         ctx.fillStyle = C64.css(p.colours.background);
         ctx.fillRect(0, 0, 24, 21);
-        Render.drawSprite(ctx, hex, own, p.colours, 0, 0, flip);
+        Render.drawSprite(ctx, hex, own, p.colours, 0, 0, flip, over);
         if (scale) { c.style.width = 24 * scale + 'px'; c.style.height = 21 * scale + 'px'; }
         return c;
     }
@@ -204,7 +213,7 @@ var SpriteEditor = (function () {
             }
             var b = document.createElement('button');
             b.className = 'spr-item' + (SpriteOps.same(it.ref, ref) ? ' selected' : '');
-            b.appendChild(small(SpriteOps.get(p, it.ref), SpriteOps.ownColour(p, it.ref), false));
+            b.appendChild(small(SpriteOps.get(p, it.ref), SpriteOps.ownColour(p, it.ref), false, 0, SpriteOps.outline(p, it.ref)));
             var s = document.createElement('span');
             s.textContent = it.label;
             b.appendChild(s);
@@ -266,13 +275,13 @@ var SpriteEditor = (function () {
         animate(true);
     }
 
-    function paintPv(id, hex, own, flip) {
+    function paintPv(id, hex, own, flip, over) {
         var c = $(id);
         if (!c) return;
         var ctx = c.getContext('2d');
         ctx.fillStyle = C64.css(p.colours.background);
         ctx.fillRect(0, 0, 24, 21);
-        Render.drawSprite(ctx, hex, own, p.colours, 0, 0, flip);
+        Render.drawSprite(ctx, hex, own, p.colours, 0, 0, flip, over);
     }
 
     // The engine changes running and enemy frames every 8 game frames (50 a second).
@@ -282,11 +291,12 @@ var SpriteEditor = (function () {
         if (!force && tick % 8) return;
         var ab = (tick >> 3) & 1, own = SpriteOps.ownColour(p, ref);
         if (ref.kind === 'player') {
+            var ol = function (i) { return SpriteOps.outline(p, { kind: 'player', i: i }); };
             var run = p.sprites.player[1 + ab];
-            paintPv('pv-0', run, own, false); paintPv('pv-1', run, own, true);
-            if (force) { paintPv('pv-2', p.sprites.player[0], own, false); paintPv('pv-3', p.sprites.player[3], own, false); }
+            paintPv('pv-0', run, own, false, ol(1 + ab)); paintPv('pv-1', run, own, true, ol(1 + ab));
+            if (force) { paintPv('pv-2', p.sprites.player[0], own, false, ol(0)); paintPv('pv-3', p.sprites.player[3], own, false, ol(3)); }
         } else if (ref.kind === 'enemy') {
-            var f = p.sprites.enemies[ref.t][ab];
+            var f = SpriteOps.get(p, { kind: 'enemy', t: ref.t, f: p.sprites.more ? (tick >> 3) & 3 : ab });
             paintPv('pv-0', f, own, false); paintPv('pv-1', f, own, true);
         } else if (force) {
             paintPv('pv-0', p.sprites.squash, own, false);
