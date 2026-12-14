@@ -55,7 +55,7 @@ it: change the sources instead, or keep your edited copy under another name.
 | `town.js`, `canyon.js`, `mine.js`, `hideout.js` | the tile sets, one for each level: tiles (drawn as text), their colours, and the symbols for the maps |
 | `level1.js` ... `level4.js` | each level's map, drawn as text, with its enemies and the player's start, its tile set and its song |
 | `tune.s` | the music: three songs (the title, a gallop, a tense theme) for the player in `music\player.inc` |
-| `title.js` | the title picture, drawn pixel by pixel |
+| `title.js` | the title picture, as Koala data; made from `title-source.png`, the author's own picture in the C64's colours |
 | `make.js`, `make.html`, `make.ps1` | turn the sources into the project and the game, with the editor's own code (in Microsoft Edge, without a window) |
 
 Each level has a tile set of its own, so each has the full room after the engine for its

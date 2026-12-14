@@ -186,7 +186,7 @@ var Pack = (function () {
         if (!stub) throw new Error('The unpacker is missing: run .\\build.ps1 once, then reload the editor.');
         var entry = sysAddress(prg), data = prg.subarray(2), packed = compress(data);
         var dataAt = 0x0801 + stub.length - 2, pages = Math.ceil(packed.length / 256);
-        var first = 0xd0 - pages;                         // packed bytes go just below $D000 (I/O)
+        var first = 0x100 - pages;                        // packed bytes go to the top of memory
         if ((first << 8) < 0x0801 + data.length || (first << 8) < dataAt + packed.length)
             throw new Error('The game is too big to pack.');
         var out = new Uint8Array(stub.length + packed.length);
@@ -196,7 +196,7 @@ var Pack = (function () {
         var p = stub.length - 7, srcLast = dataAt + (pages - 1) * 256;
         out[p] = pages;
         out[p + 1] = srcLast & 255; out[p + 2] = srcLast >> 8;
-        out[p + 3] = 0xcf;                                // the last page in high memory
+        out[p + 3] = 0xff;                                // the last page in high memory
         out[p + 4] = first;
         out[p + 5] = entry & 255; out[p + 6] = entry >> 8;
         return out;

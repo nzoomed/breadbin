@@ -1,156 +1,151 @@
-// title.js - Sundown Gulch: the title picture, drawn here pixel by pixel in the
-// C64's colours: the sun going down behind the mesas, the town in silhouette,
-// and the name. make.js turns it into a Koala picture (160 x 200 double-wide
-// pixels, at most 4 colours in each 4 x 8 block, black shared by all).
+// title.js - Sundown Gulch: the title picture. The sheriff faces the gang at
+// sundown, under the game's wooden sign: the game author's own picture
+// (title-source.png, 160 x 200 double-wide pixels in the C64's colours, at
+// most 4 in each 4 x 8 block with black shared by all, so nothing had to
+// change). Only PRESS FIRE TO START was drawn again, to read more clearly.
+// Kept here as a Koala picture without its load address (editor/js/picture.js), in base64.
 var SG = window.SG || (window.SG = {});
+
+SG.TITLE_B64 =
+    'VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVWX39VVVVVVZn//1VVVVVVVZWVVVVV' +
+    'VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVFITA4VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV' +
+    'VVVVVVVVVVWAP1VVVVVVVQCqVVVVVVVVlRVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUWCMDFVVVVVVVZWVVVVVVVVVVVVV' +
+    'VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVaalVVVVVVbf//VVVVVVVVlZVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV' +
+    'VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVtVVVVVW1///1VWVtqqqWhUVaqqqlUAP/9WampVqgD/' +
+    '/1alpapVAP//WVVVVaoA//9WVVVZqgDw8FVVlapVAP//VVVVqlUA//9VVVVVVQCqqlVVVVVVAKq6FuXJ8vIAVVUVheC/qwDg6lVQ' +
+    'p///PwCgVQCsrKyAAABACh85FgcEBGqqqqqqajkGVVVVVVWV19xC1P7X9lQAKFUACw8LAAAAVQWg//6pAABUUKv/+gADqxhQUw8P' +
+    'AKqqaqqqqqoA//9VVVVVVQCqqlVVVVpVAP//VVVVqlUAw/9VamqqVQD//2qppapVAP//VmWlqlUA//9aVZVVqgD8/1ZVVWr2JQDw' +
+    'VZWlpaqqatVVVVVVlaqqVVVVVVVVqqpVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVWqpVVVVVVVVVVaqqqqqqqllVqqqqqKOvVFZC' +
+    'DyK6//8aFX/66uW6qm5VVVVWXFBxWqqqpVUPv/9VVVWqqP3//1VVVaAqf///aqqr6jrPyc5VVatVVapV/1VVWdX31Vr/aVV1VZVa' +
+    '/6pVVVrVVaX/VlpV/1VdVar/ZVX/VVX9mtdAWKpVVf9V/wYFCYCAqPz8Bnambe0fHxdYXm1pac/OzhisoMHBBRcXASmaVVXVVVVW' +
+    'X/9VVVWqf1aq/6qqq1qqVVWldV3+VV9v//7//6r/VVVW/VVV/1VVaVVVVVWqdVVpVVVnXPNDQ1pVVaqq////VaqqVlT8/P5WqqqV' +
+    'RR8fH1ZVVf//qqqqWK+l6jrLyclVofj+6oD+/1VVlRUVVQHxVVVVVVVVaqpVVVVVqqqVmVVVVVVVpalaVVVqqla1qqpVVZWVpapq' +
+    'qlVUVVVVlKirGn8VABpqPx9VVpW/1VVVVVWWlPxUVFRUAS0lJSUlLQFVVVZXV1ZVVVWNwwAAAIBwVVWVlZX/AABAS0tLSwYAAABV' +
+    'qqqqqampAEGCgoLDAAAAVqqqqqlrawBJS0tLggACAFaqqqqqqqoQgcLS9fT4/QBqVVWV1dbWAGLi4uKAAAAWhX5cVdXV1WdcMglV' +
+    'qYKAAbCsqaqqqqpVZBQBR0dHR0AbeqqqqaSgAayrqqpqOgpACwtL0tLS0gBn3//+/v3/GomEQAEKDx9ACwsLAgJHiwGkrKysrKSk' +
+    'VSUlJSUlJydVVVVVVVVVVRoGRsaSsraqVVhYWFhYWFhKBg4aeuqqqlZVVVVWV1WVWPb4/l4ogMNVFj8/Pz///1VVqqqqqqqqVVWq' +
+    'qqqqqqpVVVVVVVVVVVWqqqqqqqqqVlBQT09PT5BABZ/1VVV9IhCq/6qmuq9FatX/VVVV/VoBgsDg+P6qAFWV5QoAAAAAVVVVVZUN' +
+    'AgAAYPj+//9/f1BQBgJAgMDAVlZVVVZWVlYAAEJCAAAAAGtrqapra2trAQGDgwEBEQFVVVZXV1dXV1ZXVZUVNSUNa+uqqqurq6sA' +
+    'AEJCAAAAAGpq6vpqampqQIDh4YBAQENVVVVVlZWVVUZG3t5GRkZGUFBYXFBQUFAaCjo6GhoaGmJieHhgYGBgVVWVlZWV1SUaeqqq' +
+    'qq2loUvH7///////WHBgYEBAwIAaGtbWGhoaGlVpbWFhYmNgVVVVVVVVVZVYWFhYWFhYWARqv6pqqrsFAFb/VZlV/yAGMGdaVlmX' +
+    '8FUl1cbFxsUZVVVVVVVVVZVVVVVVVVVVVVVaqqqqqqqqVaqqqqqqqqpUpKSQk5OQpQWfdQ1dVbUAVapVVVfVpj1W/VVVVVX9aRoa' +
+    'GhoaGho6WF5XVVVVVVMAAQaqqqqqqmpqqqqqq6jAQEBAQIAPDz9VVZUlOQPAAUGWqqqqVQD/VlZXWGywAFEGBwcHAQAA4FZVVWnD' +
+    'AAAFRoZCQUAAAP9VVVVVqgAAy2JiYmKCAAD/VVVVVaoAAMNVVVVVqgAA/1VWVFCgAAD8RkYDAEBQVFVUVlVV5ToA8BWVVVVaqAA/' +
+    'YGBggAgIAP4aGjo6DwAApFJgQGCAAAC/VZUVFioAAP9AQQEBAAAAKmqqqqppFAD/YHhcXFyoAIBq2jo6CgYCAVhYWFhXVVVVar9q' +
+    'CgpKT0Za/1VlWVX/WELg9L+rqqQAVVUVJSU1FdVVVVVVVVVVVVVVVWpVVVVVVVVVVVVVVVVVVVVVVVVVVVZcYGBjYHBYBRrq//86' +
+    'an9a/6qqqqr6qlWpVVVVVVV/GQCQrauqqlVgAAAqlVVVqlUAVVWvqqpVAAFaWqeqqlVUZJODQ5OQQxsv////////VVVVWmDAwGBV' +
+    'VVW1BQsAqmBgYGBg8AD/GhoaBwMDAwNVVVVWVlZWVklJScIDAwPDVVVVVldXV5dJTUnDAAAAAlVVVZWVlZWVWFhYfEBDQLBVVVUA' +
+    'AFQAFEFCSwsLCwsbaqqqq6ykpKRVVVW1DQEDAFhcXFxcWPwAampqHg4ODg5WVlZbXFxcVRoaGgYODgaqVZVVXFxcXFxKR0sJJ7+/' +
+    'vUFAkKSqr6pVaQAAqm1VVaoGH6qqqqqqVVr/VVVV9VelQpOk7enx/alVVZU1DYUFJVVVVVVVVVVVVVVVVVVVVVVVqqqqqtX9qmr/' +
+    '////alb/VVZUVFXV/1VCL78iQEL01VWpZdXqqgNQan9aQFVVVVVVqlUA/////1WqVQD/////VapVAP////9WVl4C/////0nCQ3JC' +
+    'QkJwauqqqqqqqnpjs4OAQGBaVVVVVaUFNdVVVlZWbGBcXFwGAgICAgLy822rq7urqqpqSQICAgJL1/8aVlZWVlZXXkEAAAAAAAkL' +
+    'br+/v7+///9g0MDAwMDq/1QAFWtr66urZhsPCwsLBgJqWFjYWFZVVQAAAQYGGvqqAABUrKysrLQZBwcHBwefv1taXJycXFpWb68H' +
+    'BwcHLy9uWFhYWFhWVRUUGGlqGsnKVarVAP////9VqlUA/////1Wq1QD/////Wl76Cqurqq9nXLDBUHynrxoqaqpq6ulqVaqqqqqV' +
+    '/6pVqqqqqmr/qlWqqlVV+6q1VaqqVVX/qlVVqqpVVd+8wlWqlVVV6gqjUvBcV1X//1VVFQAAqur/qlVVqgD/////VapVAP////9W' +
+    'VaoA/////2qq1QBKSkNQWFZWlv3VVQAaBgHA////AFVVqgD///8AVVKzAP+u/wBYWKwA/6r/AFBUZaaqr6oAagoFwP///wBVVaoA' +
+    '////AFhgggP///8ABgZBwP///wBVVaoA////AFWVPwCqqqoAVlarAP///wABACgu////AFWVKgD///8AVVWqAP///wBgwAAM////' +
+    'AGpqPwBVVVUAVlarAP///wAVFSoA////AFVVqgD///8ASkpLDKqrtABVVaoAj48vf1ZVqgD/////VapVAP////9VVVUAqqr/qkIJ' +
+    'Lr//qlX8Var/VVX/oApVqqpXQA//vFWqrA+qq7AOaqV9//9d//9WUoqA0vDy6hWqQABVRVpVVl8KoFVZV6pqyvUDysred1Wq+qpV' +
+    'qv//VVWrqlVV//9VVapaVVX6/1VVVb+/VVX/VVVVqqpV//9AVVWqqlX/9QBVVa61Vf9VAFVVvlpVqlUAVVWpqVWvbgBVVapVVf/q' +
+    'AFVVqlVV/6oAVVWmVVWvlQBVVaqqVb9VAFVVqqpV/1UAVVWqqlX/XwBVVaqqVf6/AFVVr79Vv+oAVVWqVVWq/wBVVapVVar/AFVV' +
+    'ZVVVqmkAVVW/f1WqqwBVVaqqVf/VAFVVrq1V/38AVVW7XVXq/wBVVVtXVa+qAFVVqlVV+akaqqr/f6p/VVVVWvr1Vf6oVVWqqlZY' +
+    'D/9VVaqogz//wFVWqi/+4AuvSy1XeAIl3dVVnMM2ZVaqnkAC4OBiwsDBG1w11V/N1VVVVbUl4/i8/GBeVl5e3t7eAEJq00paoUoA' +
+    'Qa6pgYaeogZ6evr6+nraVW9VVVVVVVVVqlZVV1VVVVWqqlVVdVVVVaqq+lXVVVVVVaqqVVVVDVZV//9VVVVAVar//6qqqiprVv+V' +
+    'VVpVVVWqVf//qv//VVZ+//+q//9VVrv/qlWqqlWv//+qVaqqav3/9WpVVVVVtamqX7+qqlVVVaqr/6qqaqqq//////9qVVWrqqqq' +
+    'qlW1qqpVVVVVVVWq/1VVVVVVVapVVVVVVVW//1VVqVVVaqmr//////9Vmu///+r//1Vrv/+qVaqqVb+rq31V//9W+vz8+Lj//1Vj' +
+    'OaZsA/b5Rn70QVr7/0pbgDmalqcG9ga+r/29Pn6+WVZUO/t7e4RWlDeGd3SIJmHtLc2BoZVVQoCOTkCDjk9WaqtVaqqkAGioCGyX' +
+    'OaumZ29h8wNcFRVq8fFPDzLB7WnKwnqrqIPKWlqfXlpbm1tVVaVVVaqpqlVVVVVVYAuCVVVVVWX2w/9bXGBwcECA/1CxFQAAAABV' +
+    'Gp9HBwdXBlZvx9f6+PnU5lVVVVVVWMLrVVVVVVUva6tVpVVVVapVVVVVVVVVqlVVVVVVVVWqVlZVVapVVaqqqlVVqqqqqqqqVVWq' +
+    'laqqqqpVVZVVqqqqqlVWVVWlqqqqVapVVZWqqqpVqlVVVaqVlVWqVVVVqlVVVapVVVWqVVVVqlVVpapVVVWqVVVVqlVVVapVVVWq' +
+    'VVVVqlVVVapVVVWmVVVVqlZWWVhdX15cSktKvg6JiS//+WWJmdt9/1iAZ/82qVVQD9Vbaqqt0AAAAGqVnM8VGRUVVVgAgMDAgMBA' +
+    'AAAAAAAAABUqKjopNCoqWdn9k6naBQBoaWhclfX/a1pRb2Vl3X+rS+Wuhpmenlpa3r6vKnaWqlVVVZX5rivrYFxWVVVVVf8FAKD1' +
+    '////qmoAAABAgOCmVQAAAAAAAL5WAAAAAwMNyVUAkOTt/bz5UAACV////6oaeuqqv6qq/1VVVVWqVVWqVVVVValVVaVVVVVVVVVV' +
+    'VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVlVVVVVVVVWVqZVVVVpVVVVVaVVZqlVq' +
+    'f7+/v7+7VZ6u7/////9Vampuurq6vlWV5eXq5ebqVVVVWapVaq9bQMyYmZiY2FAGC0raigpLQICAgICAgIBVlZXVlZVW7gAAAAAA' +
+    'ABqpFRUVFSo1dgZAQIDA1V8QEAAAFKpETYmNFhc4bx4YFhYAAAAAAAAAQAEAAAAAAAAAagEMGxsbGxtvVukDAAAAAFZ9p1oFAwV3' +
+    'Z+fflKTFKOhVVW+wAAAAAFa8AAAAAAAAFQAAACA4uHRqDwAAAAAAAFvlCgAAAAAAWQkKAAEHLx9VVSkC+PX/51VVVVqVNclxVVVV' +
+    'mlVVVVVVVVVVVVVVVVVVVVVVWmtrVVVVVVWlra9VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV' +
+    'VVVVVVVVVVZbflZWfmqqqqqqWVlppZZZpKxVVVVaqqXwAGlWWpalqeoqalZWVtVVdfVVVVVUKz46O2xsbiv+rGxuBQq1YoXFRUpB' +
+    'qvPzoWHj+laFp1dlSqX9SApKikVq/qQbO/s31alcDxAgP9VpXwAAbsqqv78AAAAWGJpVVQAAAEFBhYaTkpKWQKAFlHsAQEAbGxsb' +
+    'GxgbGAEBKysrqygoamJDS4WHp71srJxcbLywUAECAAAAAAAAVv+5agkOHy9WVfpfo/1VjVWroLBAwMCQAAABAgEBAABq66m9tddX' +
+    'V2efv7////9fY2NjY2NQXFRVVW+//7+/KlVVleb+6qquamq66uqqqqpWVlZVpampqlVVVZWl6ur/VVVVVVW1r6pVVVVVVVWV+lVV' +
+    'VVVVVVv/VVVVVVar//9VVlq/r//+/2mpqampVZWpVqmspKpaWapYWOMAs19TswAGpADKqlWnasAAAtoDUfBZGemr20kaAxoYFdUw' +
+    'tLa2Sq//6AMDU1da/lAAgICAwGlwAAAAAAA9aAAAAAB4VFoAAAAAAAAQQBUlKSkpKSkpQEBAQEBAQEAAAAAAAAAABgAAAAAAFRaq' +
+    'a2tra2tra2tAQEBAQEBAQBgYGBgYGBsbaGhiY1cfHx9v56u9pb3VtWxwmKyA7JywAAAAAAAAAABtYAAAAAAAAAEAAAAAAAAAYLAA' +
+    'AAAAAAAAAAAAAAAAAGsHBwsBAAICb39ub29bW5tsXFxV1/v//2pqH15KRoPiVVWqWlWqqv1lpVVVlWpZVWVpWVVVVmpVamqqqlpq' +
+    'WmVZqqqqlVWqalVVVVVVqVVVVVVWVFVVVVVaXGADwG5jz1YG9vAzUvE8VVWlJdWV6utVVFpra62tmgUGwsHAwMDAUQac9GAAABBA' +
+    'AAAAAAAAABUvf6uKFgAEWRmRpKjq+l4bAwMDA0ND00BAQEBAQEBAAAECAAIQ0HIAVuT/d5yQLAAAWCAAFJa1FhYaGhoaGipAQEBA' +
+    'QEBAQBUoEhkZOTk5VQGqngYGRgZra2traQAVmUBAQEBAAKm5GxgYGxk0FSoa6tk1BQX/c29/wL9XX1XlQglJwmD49PQAAAAAABsp' +
+    'AAAAAABRqv8AAAAAAFWq/wAAAAAAVKv/AAAAAAAAVao/AAABAgEBwOxqKioaNnD+flqvr1qlPvKzULh49PT+/P5VrVZlbWtpWFUA' +
+    'qqruqurjVVUAr6q+qupWVZUlJio/AFWqqqlVVVU/VmpWWqqqqqpWXnJqyigoqkWCTAsKDg8EYEFp4NDQ0EBK2rp8LQevLmVpGtqy' +
+    'LStqAGBHQHDPkJ8AABAAKHe9qgAAAQIDUQFQBQW1cDyxSvobG3+/fVTw8GNjgwMDAwMDQkJLS0lCQkBjQ4OCon5oYlBQUKCgcfIo' +
+    'WwoBBltKLi1vx+/Hz88PL0BAQEBAQEBFGhoeHh4aHi9vhwuLC2//31a/VVT/bwHTRlamoFdW+IYVKikUJSUdGmDS0aPT00HRagNA' +
+    'kLCwsLRYcPwYAPCgsAVmZlkADz8MSszMTwAAAABQIiKaAA8/PwBYVWYlyvD/AABgV1mVCcAUAAAAsLj7PFpUqgESNDwkWZXlNbOw' +
+    '75RaWlpb8/1W1UtLSwpeUnJiUVJdVWVfXaoG+vqqqmZmqhUVGhoVFZX/QL35+/9fe6pVlRUVFT+//0tbWlZU/vrxAQEZJWSQk0ZE' +
+    'QLj8L4/L8xSlZwc/GlqKVVVVVqT8/PNKemrq6qqrqFVVqUCAAQsPWFVVtSUNyWIBg6CsqKuqqmAAAAAAAAAvAQEBAQECAX1AQICA' +
+    'gEODgwUUFGS0kIBBVVUFAQEAAKlIUGRkWFgZBRoqGhoaGi8/QEVFQEVAAEsWNRUVNTUaahr////9/n9/UVFRsX31qqpmZmZGilX/' +
+    '/xoVFSUVVqq/YWJiYnLwVVVqaWtrqQlV9VAgFJS0tLS0AAAAAAAAAAAAAAAAAAAAABUFAQAAAAAAVVVVVSkAAABWVVVVZQkBFQYC' +
+    'wPz8/P//Wp7aWnkAFhpuLi0dHV2bl1kPD6OxdF3Tb6Srq1ff3HNpltra1dqZVVqp+apWmlq6ZpVlVlVpqmVpVnZValVllVqm+apV' +
+    'qryqanh4eED8AFUGORkZ6mXcVWCc1KdWqgOqVh4WMQPPAKpibn5+e/s6O1hw4IEBAYkJFbV/ddbVdV1aeHj2VVX3d1bVFQMMDYGD' +
+    'Gvezft5d1FRtvr5VVVVVVEJCympwYG4AAQkLBw8vLwVa+qpVVVVVqwVBQJDg4LQQblpKj0sHpgBKRUD/////r2/KgH1VVV1VVaoA' +
+    'df9///9VVVVaVV1dXVVVaVp1fXFRVlpVVVVffX1Vnf5df1XVV1Z1/VWlVVdXbHBAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQIN' +
+    'ORoAUKC4+K2r+xUCBgAAAMBAVVVVVZUVBQVKwsLw9Pz9/2NTUFRUmgODb5ullqmqqmoWX/r6r6+qqmq6qpWqq6mqVaVVmnX9pWpV' +
+    'mlWql19qpWqqVqn+/1WqWqqlWaamaqpVaaqqqZWqqlWl5aqqaqqpVaqqlau/qqpVZZZsw8CqlkRUAKSQAf//BgYLGwUF36pWWld/' +
+    'pQqqVWpq7qpVVar/YHDYWPio/1UEWBQZqgCq/2l7eh8aBVr/Varf/u5///pZ/6qbqbqq6lmv+qpaqqurVar//u30xUFVqv+qVQBV' +
+    'VVWqVar/AP/3alV/Zf8A//9VVZVVpQms8FY0pnmqtv0AUZLj8DAAwAxlpRbYYo01wGW19eVZWcX1a1dXXFxccEAAAAAAAAAABgAA' +
+    'AAAAAAGBAAAABBJSU0saJeVWVaWaVVWvr1X/qlf/QFBspFfX1lUBAAACAQDAsFVVlQlpVQEoUlNQVFRUVQVlmprq6uo2NlVVqv+v' +
+    'a6Xmalmu//P/aapVlWrV//+qf2dV/d9VVdqqVaqqaqrq//9aqqZqqqaq/2qqVf9VWlVVZpZ9/1elVWpVqlX/VWalV1qlZdVVqmX/' +
+    'Va+qlappmv9aqqpapaqv/1Wlmq+qlar+ZVqv/qlapqZZqVlVqlX/VWqqlVaq//+uVVZVVapV/1VWr7+VqqqZqm9WVvquqqmqaaqn' +
+    'Z1erqKhKhSUVFSagdwBlqq6+amj/BRVqampqJf4ARZuamplF/wAVVVVVVQFVAFVqV1dVV1cWV/f/v1Xnqmr/1/39Vd//a+r+/aig' +
+    '0NFAgAAAAADqqgAAGqqqKsB/UVUlpFRQU4JKCho6f3/98FaqVVWqqvDAW1X///Z1AABVlVVW6q8AAGBwXNz4gAAAZAYAFRoAAAAG' +
+    'gioqWQAAABpGwtLBAAAAVWpaVqoAAABZ1f///wAAAFZVVaqqAAAAVaqqqlUAAABVqqqqfQAAAFWqqapVAAAAalZVqVcAAABValr+' +
+    'AwAAAFVVqqqqAAAAWqqaWlUAAABqVpWVqgAAAFpfqqpVAAAAav6lplUAAABam6qq/wAAAGrVX1/9PwAAVWXVVVX/AABVVVVVrv8A' +
+    'AFVaZW1jnAMDVVVVaXmSq8NUqFSY+Oi4zBoQaW5ubm4aagBluqqqqrpVABa/v7+/v1YAovL6+vL6VQBFlZWVlZVZWVZebqSr/lq2' +
+    'xZPuBRqvSj5mUm6qQPxiQoKCgooEDlpaWmoqKipqVVVVVlZVVVUBs1xwcMAAAFZogAAAAAAAAAAAGhUAAAAAAABVqgAAAAAAAFWq' +
+    'AAAAAAAAVaoAAAAAAABYrAAAAAAAAAAAAAAAAAAAAAAAAABUQUFUQICAABUQEBUUIiAABUREBQQIigBQAQFAAACiAFQAAFAECKAA' +
+    'FUBAFAECqAAAAAAAAAAAABUQEBUQICAARQEBAQECCgBFBAQFBQiIAEEREUEBgiIAVAAAUAAAqAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+    'alUAAAAAAABVqgAAAAAAAFWqAAAAAAAAVqsAAAABAAAAAAACARg0AAAAAADQGXpqACUaCwppqv8AFbqqqhWV9QAqFZWVUvpVAACi' +
+    'qalqp6oAgEqqqhpQs3EAAAAAWOr/wAAAAAAAQIAAAAAAAAEFCgEAO2ZRVZVWVhWSWlZWWJiwgFieFQAAAAAAAABAAAAAAAAAAAAA' +
+    'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAVRAQEBAgIAAFEBAQ' +
+    'ECAKAABAQEBAgAAAAQQEAQAACgBRAABAECCAAFUQEBAQICAABRAQFRAgIAAFRERFRYiIAEEQEEAAgCAAVRAQEBAgIAAAAAAAAAAA' +
+    'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABoAAAAAAAABgkAAGBXBQPwUBAkDglBUtoWYFCSE5FVlhQFYaCQwQ4baFVV' +
+    'AChVYIIFWloFAAAABVZVVgAAAABU/1RUAAAAAFWqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVGoBAAAAAAAUlVUAAAAAABoFAAAA' +
+    'AAAAQQsAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVFQAAAAAAAFBVAQAAAAAAAFFaBQAAAAAABL3/BwEA' +
+    'AAAFbf3/VgEAAVpWQf///wBVaqqenqqqAFWWdW2qqqoAVaqVtaqqqgBVqqqlqaqqAFWqqupqqqoAVaqqqqqqqgBVqqqqqqqqAFWq' +
+    'qqqqqqoAVaqqqqqqqgBVutqqqqqqFWb///////9rqqqqqqqqqlvf////////GqqqrKqqqqpsVlyVVVVVVW8GAL7/////SoYCRqqq' +
+    'qqoYNPuqqqqqqmO+v6+qqqqqVLUBbVVVVVVpqqqqqqqqqgWVVVVVVVVVVVVVVVVVVVVgYGBgYGBkZG5gYGBgYGlgYGBga2lrYGBg' +
+    'a2tgYGBgbmRuYGBgYGBgYGBkZG5u5m7m5m5uamqpaGlvz/EX+2tvaYq2am5ubm5u5uZubm5gYGBu5ubpmIKYiYmoiYqCgoqKifnx' +
+    'HJ+JiqiJKYKJiomYmIeoaWtubm5ubm6aiYl5eHh6mKenp6mnmHqpe3iXkpeXmKmYmJd4cJd6mIqp5ObmYOZuiSiJeXh4qJp6iqeY' +
+    'eHiXiZeJepd6l3l4h6h5h3h4epiCim5uYG5ubomKiZd5l6d4eod4mnqXeXl5eXiXeHh5h3l4n5d4h3qYiZjr4Obg4OaamIqYiZiY' +
+    'mL8bGx+xHxwfGR8fkJ/BGx+xH/EXKZiJmIma6+DgrqTmaYqP8fHx+YvBHxsf/MH7HPufv7GfHLGx+x/PH5jx8fH4qE5OTurq6uTp' +
+    'romKiSiJwRwaGpixGxuxGxgcyRsbH4EcHBy4iYmYjqTq6uhOSZiJlOTk5OTq6urk5OTk5Orq6urq5OTk5Orq6uTkTuTk5OmpiimC' +
+    'qamYmJqkrq6urqRKpOTkSkqu6upO6q6urqRO5EpH5KiYqJioqKiomKiHkiiap6mnqJiSkqipp6enp6enp6enp6enp6enp6eYmImK' +
+    'moqJkJiKmIqYKHhympiMgpial3p6cHBwcHBwcHp6enR6dHp6mpiYgpiJgpiJkCCKqIqKenip8ft5enp6cHR+cHBwcHBwdHROTk5H' +
+    'qWmJKImYioqpiZiYikn7p5eYeZebsX8fdHR05HR0fH90dE5O5iiUTou5mIqJkIqQkpiJkIqYoXoAl4B4ALmn97RO5OROTuTk5E7k' +
+    '65IoILS/tqCCgomokImYiZiKcX+JupeXl4qKihfLmEjo5E7kS5ibm7S2uZK6vvupqYmYKZCoKZKJiomaqJiaqImJuImocciKKIma' +
+    'S0u8m7pGuImJeHKKqJiYmKiSiSmKiYqoqIoAAGBra5iYmpunenqnp3qrp3q6eImoqYqKoomJqJqYmKmJp6eoqKd6AACnmrZruYl6' +
+    'mnqnp3p6enp6epKHqIp5mIqHioqHh6enqKukq6Sntmtop3ina2tqenp6p6h6eqenp6d6enp6p3qneop6iZiYmJCKgomYyLZrmqiC' +
+    'qKm2trqop6iKioqKqKiKqIqKeqenpKirqJgoKbmYhIIoiZiJgomHeHh4eAAAHx8fHx8fAB8fHx8fAACHeHh4mJiYmImJKbpIKZiJ' +
+    'iYAAAAAAAAAAABAfHx8fHx8fHx8fAAAAAImJgomJmImYkpgAAACYkpiSggAAAJCQmJKSkpiYmJiYmJiYmJiSKJIogpKYKCiCmIKA' +
+    'AAAAAAAADg4AAAAAAAAKAAAAAAkAAAAAAAgAAAAAAAAOAAAAAAAAAAAADg4ECgoKCgoKCgAIBgoBCwELDwEPAQoGCgAKCAoKCgoE' +
+    'CwAAAAAAAAAICgoJBwcHCQICCgoCAgIICw8MAgIJAggJCgkHBwcJCQoJAAAABAALCAoKCgkJCQcACQkHAAcJBwkLCAcKCAcHBwcI' +
+    'CgAIAAICCAYAAAAACQoKCggJCQcHAAAICgkKCgAKCgAKCAoKCQoHCAkJAAAKCgkJAAAAAAgKAgoICAAICQkPCQcIDw8PDw8PCgkP' +
+    'DwkPDwAPCgkICgoKBgAAAAAECAoJAgACAgsBDwwLDAALDAsACwABDwwMDwsMDwgKAgoKCAYAAAQOBAoJAQgICAgJDwsPDAkPAQ8B' +
+    'AQEPAQcPDwELAQsLCAgICgkLCgoEBAQGBAQODg4JCggICAgKCAgICAgMCAgICAgMCAgIAg4ODgoOBAgJCgoACggKCgoKBAQECgoK' +
+    'CgoEBAQEBAoKAAoEBAQKCgoKCAgKCAkKCQgIAgoCDgQEBAkODg4KCgcHBwQECgQPBAAOCgoHCgoJCgkKCQkJCQIJCQgJBwAICQkC' +
+    'CAgJBwAAAAAAAAAAAAAAAAAAAAAACgoKCQgJAgAKAgoJCgkJCgcHDwkKBwoAAAAAAAAAAAAAAAAOBA4EBAIKAAkAAgkCAgAACQkJ' +
+    'CQkJBwkJAQEMAAAOBAAAAAAAAA4KBgsLDggIAgkKCgkJCAACAgkGAQsABwgIAAcBCg4OBgAODAQMDg4ACwsJAgYJCAoJAgAAAAAA' +
+    'CgAJAQcJAAoACgAHAQEOBgAAAAAAAAkJBg8LCgAPDgoACQkCAAAKAgoCCQkKCg8LCwwMDAkKAQoJCQYGAAYLCAgGCQgICQ8KCAIL' +
+    'CggACQgIAgIKCAkGCAYGAgkMCQsJCQkHCAoKBAwECgkKAgkICQkCAAAJCAoIAgoHAgcHAAAAAAAGAgcICAkIAAgICQsICQkCBwcJ' +
+    'CQkCCgkHCgoICgQEBAcICQAACQcJAAYKCQcICAgIAAAICAgKCgcHCgcHCgcHCgoICAkCCwkLCAAACggKCAkACQkICAgHCAgICAgI' +
+    'CAgICAgICAgHCQoKCgIADAoKCgkJCQgJCgIIAAAGAAgAAAIAAgkAAAAHBwgICAgLCQIKCggIAAsLCQIAAAkAAAAAAAkAAAAAAAAA' +
+    'AAAAAAAAAAAAAAAACQACCgoKAggJCQACAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAkCAgIAAAgAAAAAAAAACAAAAAAAAAAI' +
+    'CAgCAgIAAgAAAAACCAkICQkIAAkJCQAAAAA=';
 
 SG.titlePicture = function (notes) {
     'use strict';
-    var W = 160, H = 200, px = new Uint8Array(W * H);
-    var BLACK = 0, WHITE = 1, RED = 2, PURPLE = 4, BLUE = 6, YELLOW = 7, ORANGE = 8, BROWN = 9, LRED = 10, DGREY = 11;
-    function dot(x, y, c) { if (x >= 0 && x < W && y >= 0 && y < H) px[y * W + x] = c; }
-    function box(x0, y0, x1, y1, c) { for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) dot(x, y, c); }
-    var HORIZON = 144;
-
-    // ---- the sky: bands from night to sundown, each 8-row edge dithered -----
-    var bands = [[0, BLUE], [40, PURPLE], [72, RED], [104, LRED], [128, ORANGE]];
-    for (var y = 0; y < HORIZON; y++) {
-        var b = 0;
-        while (b + 1 < bands.length && y >= bands[b + 1][0]) b++;
-        for (var x = 0; x < W; x++) {
-            var c = bands[b][1];
-            // the last 4 rows of a band mix with the next one
-            if (b + 1 < bands.length && y >= bands[b + 1][0] - 4 && ((x + y) & 1)) c = bands[b + 1][1];
-            dot(x, y, c);
-        }
-    }
-    // stars in the night
-    [[8, 4], [30, 10], [52, 3], [70, 30], [97, 6], [120, 12], [140, 3], [152, 26], [15, 30], [134, 34], [88, 33], [4, 18]]
-        .forEach(function (s) { dot(s[0], s[1], WHITE); });
-
-    // ---- the sun: a big yellow disc on the horizon, striped near the bottom ----
-    var SX = 80, SY = HORIZON, R = 46;          // R in rows; the pixels are twice as wide as tall
-    for (y = SY - R; y < SY; y++) {
-        for (x = 0; x < W; x++) {
-            var dx = (x - SX + 0.5) * 2, dy = y - SY + 0.5;
-            if (dx * dx + dy * dy > R * R) continue;
-            var fromBottom = SY - y;            // stripes: gaps growing toward the horizon
-            if (fromBottom < 24 && (fromBottom % 6) < Math.ceil((24 - fromBottom) / 8)) continue;
-            dot(x, y, YELLOW);
-        }
-    }
-
-    // ---- mesas far off, in brown --------------------------------------------
-    function mesa(x0, x1, top, slope) {
-        for (var y = top; y < HORIZON; y++) {
-            var grow = Math.floor((y - top) / slope);
-            box(Math.max(0, x0 - grow), y, Math.min(W - 1, x1 + grow), y, BROWN);
-        }
-    }
-    mesa(0, 22, 112, 3);
-    mesa(36, 48, 124, 2);
-    mesa(120, 150, 108, 3);
-
-    // ---- the ground ----------------------------------------------------------
-    box(0, HORIZON, W - 1, H - 1, BROWN);
-    for (y = HORIZON; y < H; y++)
-        for (x = 0; x < W; x++)
-            if (((x * 7 + y * 13) % 23) === 0) dot(x, y, BLACK);
-
-    // ---- the town, a black silhouette with lit windows -----------------------
-    var GROUND = 176;
-    function building(x0, w, h, front) {      // a false front `front` rows above the roof
-        var top = GROUND - h;
-        box(x0, top, x0 + w - 1, GROUND - 1, BLACK);
-        if (front) box(x0 + 1, top - front, x0 + w - 2, top - 1, BLACK);
-        for (var wy = top + 5; wy < GROUND - 8; wy += 10)
-            for (var wx = x0 + 2; wx + 2 < x0 + w - 1; wx += 5)
-                box(wx, wy, wx + 1, wy + 4, YELLOW);
-    }
-    building(4, 14, 30, 6);         // the store
-    building(20, 10, 22, 0);
-    building(32, 18, 36, 8);        // the saloon
-    building(110, 16, 32, 6);       // the bank
-    building(128, 10, 24, 0);
-    building(140, 16, 28, 5);       // the jail
-    // the water tower: a tank on legs
-    box(56, GROUND - 46, 66, GROUND - 34, BLACK);
-    box(55, GROUND - 48, 67, GROUND - 47, BLACK);
-    for (y = GROUND - 34; y < GROUND; y++) { dot(57, y, BLACK); dot(65, y, BLACK); if ((y & 7) === 0) box(57, y, 65, y, BLACK); }
-    // the street between, and cacti
-    box(0, GROUND, W - 1, GROUND + 1, BLACK);
-    function cactus(x, h) {
-        box(x, GROUND - h, x + 1, GROUND - 1, BLACK);
-        box(x - 2, GROUND - h + 6, x - 2, GROUND - h + 12, BLACK); box(x - 1, GROUND - h + 12, x - 1, GROUND - h + 12, BLACK);
-        box(x + 3, GROUND - h + 4, x + 3, GROUND - h + 9, BLACK); box(x + 2, GROUND - h + 9, x + 2, GROUND - h + 9, BLACK);
-    }
-    cactus(80, 22);
-    cactus(96, 16);
-
-    // ---- the name: big letters in yellow with a black shadow -----------------
-    var FONT = {
-        S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
-        U: ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
-        N: ['#...#', '##..#', '#.#.#', '#.#.#', '#..##', '#...#', '#...#'],
-        D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
-        O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
-        W: ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#'],
-        G: ['.####', '#....', '#....', '#..##', '#...#', '#...#', '.###.'],
-        L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
-        C: ['.####', '#....', '#....', '#....', '#....', '#....', '.####'],
-        H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#']
-    };
-    var SXL = 2, SYL = 4;                       // each font pixel: 2 wide, 4 rows tall
-    function word(text, top, colour) {
-        var w = text.length * 6 * SXL - SXL, left = Math.floor((W - w) / 2);
-        [[1, 2, BLACK], [0, 0, colour]].forEach(function (pass) {
-            text.split('').forEach(function (ch, i) {
-                FONT[ch].forEach(function (row, fy) {
-                    for (var fx = 0; fx < 5; fx++) if (row[fx] === '#')
-                        box(left + (i * 6 + fx) * SXL + pass[0], top + fy * SYL + pass[1],
-                            left + (i * 6 + fx + 1) * SXL - 1 + pass[0], top + (fy + 1) * SYL - 1 + pass[1], pass[2]);
-                });
-            });
-        });
-    }
-    word('SUNDOWN', 12, YELLOW);
-    word('GULCH', 48, YELLOW);
-
-    // ---- into a Koala picture ------------------------------------------------
-    // Black is the background; in each 4 x 8 block the three other colours used
-    // most. A pixel of a fourth colour takes the nearest of the block's (counted).
-    function near(a, among) {
-        var best = among[0], bd = 1e9;
-        among.forEach(function (c) {
-            var p = C64.rgb[a], q = C64.rgb[c], d = (p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) + (p[2] - q[2]) * (p[2] - q[2]);
-            if (d < bd) { bd = d; best = c; }
-        });
-        return best;
-    }
-    var pic = new Array(LF.PICTURE_SIZE).fill(0), lost = 0;
-    pic[LF.PIC_BG] = BLACK;
-    for (var cell = 0; cell < 1000; cell++) {
-        var cx = cell % 40, cy = Math.floor(cell / 40), count = {}, k;
-        for (y = 0; y < 8; y++) for (x = 0; x < 4; x++) {
-            var v = px[(cy * 8 + y) * W + cx * 4 + x];
-            if (v !== BLACK) count[v] = (count[v] || 0) + 1;
-        }
-        var own = Object.keys(count).map(Number).sort(function (a, b2) { return count[b2] - count[a]; }).slice(0, 3);
-        while (own.length < 3) own.push(BLACK);
-        var four = [BLACK, own[0], own[1], own[2]];
-        pic[LF.PIC_SCREEN + cell] = (own[0] << 4) | own[1];
-        pic[LF.PIC_COLOUR + cell] = own[2];
-        for (y = 0; y < 8; y++) {
-            var byte = 0;
-            for (x = 0; x < 4; x++) {
-                v = px[(cy * 8 + y) * W + cx * 4 + x];
-                k = four.indexOf(v);
-                if (k < 0) { lost++; k = four.indexOf(near(v, four)); }
-                byte |= k << (6 - 2 * x);
-            }
-            pic[cell * 8 + y] = byte;
-        }
-    }
-    if (notes) notes.push('The title picture: ' + (lost ? lost + ' pixels had to change colour (more than 4 colours in a block)' : 'every pixel as drawn'));
+    var s = atob(SG.TITLE_B64), pic = new Array(s.length);
+    for (var i = 0; i < s.length; i++) pic[i] = s.charCodeAt(i);
+    if (notes) notes.push(PictureOps.describe(pic));
     return pic;
 };

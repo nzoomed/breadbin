@@ -2,7 +2,7 @@
 ; bits and bytes in one stream, lengths and distances in Elias gamma code).
 ; The editor puts the packed bytes after this and fills in the parameters at the end.
 ;   10 SYS2061: copy the unpacker to $0334 (by the cassette buffer), move the packed
-;   bytes to the top of memory (ending at $CFFF), unpack them to $0801 and start the
+;   bytes to the top of memory (ending at $FFFF), unpack them to $0801 and start the
 ;   game with $01 = $37 and interrupts on, as if it had been loaded unpacked.
 ; Built by build.ps1 into editor/generated/unpack.js.
 
@@ -30,6 +30,8 @@ boot:   sei
         dex
         bne @dep
 
+        lda #$34                    ; RAM everywhere: the packed bytes may lie under the ROMs
+        sta $01                     ; and the I/O (no interrupts until the game starts)
         lda p_src                   ; the packed bytes to the top of memory, last page first
         sta @from + 1
         lda p_src + 1
@@ -64,8 +66,6 @@ boot:   sei
         lda #0                      ; the last distance: 1
         sta OFS
         sta OFS + 1
-        lda #$34                    ; RAM everywhere: the packed bytes may lie under BASIC
-        sta $01
         ldy #0
         jmp DEP
 

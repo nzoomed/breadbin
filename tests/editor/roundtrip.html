@@ -646,10 +646,10 @@
         log(!bad.length, 'packing edge cases: empty, 1 byte, 5000 zeros, 70000 bytes (far copies), noise', bad.join('; '));
         var pg = Pack.pack(game), stub = bytes(window.UNPACK_PRG_B64), p = stub.length - 7;
         var first = pg[p + 4] << 8, dataAt = 0x0801 + stub.length - 2;
-        log(Pack.sysAddress(game) === 2061 && pg[p + 5] + 256 * pg[p + 6] === 2061 && pg[p + 3] === 0xcf &&
+        log(Pack.sysAddress(game) === 2061 && pg[p + 5] + 256 * pg[p + 6] === 2061 && pg[p + 3] === 0xff &&
             pg[p] === Math.ceil((pg.length - stub.length) / 256) && first >= 0x0801 + data.length && first >= dataAt + pg.length - stub.length,
             'a packed game: unpacker, parameters, packed bytes', game.length + ' -> ' + pg.length + ' bytes, unpacker ' + stub.length +
-            ', packed bytes moved to $' + first.toString(16) + '-$cfff');
+            ', packed bytes moved to $' + first.toString(16) + '-$ffff');
     });
 
     // EasyFlash cartridges: the header, bank 0 (start-up code, directory), the files read back
