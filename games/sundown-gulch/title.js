@@ -1,8 +1,9 @@
 // title.js - Sundown Gulch: the title picture. The sheriff faces the gang at
 // sundown, under the game's wooden sign: the game author's own picture
 // (title-source.png, 160 x 200 double-wide pixels in the C64's colours, at
-// most 4 in each 4 x 8 block with black shared by all, so nothing had to
-// change). Only PRESS FIRE TO START was drawn again, to read more clearly.
+// most 4 in each 4 x 8 block with black shared by all, so it fits as it
+// is). Drawn again: PRESS FIRE TO START, to read more clearly, and the
+// sun, a round striped disc as in the first sketch, with the sky around it.
 // Kept here as a Koala picture without its load address (editor/js/picture.js), in base64.
 var SG = window.SG || (window.SG = {});
 
@@ -54,22 +55,22 @@ SG.TITLE_B64 =
     'VVpVVVWqVf//qv//VVZ+//+q//9VVrv/qlWqqlWv//+qVaqqav3/9WpVVVVVtamqX7+qqlVVVaqr/6qqaqqq//////9qVVWrqqqq' +
     'qlW1qqpVVVVVVVWq/1VVVVVVVapVVVVVVVW//1VVqVVVaqmr//////9Vmu///+r//1Vrv/+qVaqqVb+rq31V//9W+vz8+Lj//1Vj' +
     'OaZsA/b5Rn70QVr7/0pbgDmalqcG9ga+r/29Pn6+WVZUO/t7e4RWlDeGd3SIJmHtLc2BoZVVQoCOTkCDjk9WaqtVaqqkAGioCGyX' +
-    'OaumZ29h8wNcFRVq8fFPDzLB7WnKwnqrqIPKWlqfXlpbm1tVVaVVVaqpqlVVVVVVYAuCVVVVVWX2w/9bXGBwcECA/1CxFQAAAABV' +
-    'Gp9HBwdXBlZvx9f6+PnU5lVVVVVVWMLrVVVVVVUva6tVpVVVVapVVVVVVVVVqlVVVVVVVVWqVlZVVapVVaqqqlVVqqqqqqqqVVWq' +
-    'laqqqqpVVZVVqqqqqlVWVVWlqqqqVapVVZWqqqpVqlVVVaqVlVWqVVVVqlVVVapVVVWqVVVVqlVVpapVVVWqVVVVqlVVVapVVVWq' +
-    'VVVVqlVVVapVVVWmVVVVqlZWWVhdX15cSktKvg6JiS//+WWJmdt9/1iAZ/82qVVQD9Vbaqqt0AAAAGqVnM8VGRUVVVgAgMDAgMBA' +
-    'AAAAAAAAABUqKjopNCoqWdn9k6naBQBoaWhclfX/a1pRb2Vl3X+rS+Wuhpmenlpa3r6vKnaWqlVVVZX5rivrYFxWVVVVVf8FAKD1' +
-    '////qmoAAABAgOCmVQAAAAAAAL5WAAAAAwMNyVUAkOTt/bz5UAACV////6oaeuqqv6qq/1VVVVWqVVWqVVVVValVVaVVVVVVVVVV' +
-    'VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVlVVVVVVVVWVqZVVVVpVVVVVaVVZqlVq' +
-    'f7+/v7+7VZ6u7/////9Vampuurq6vlWV5eXq5ebqVVVVWapVaq9bQMyYmZiY2FAGC0raigpLQICAgICAgIBVlZXVlZVW7gAAAAAA' +
+    'OaumZ29h8wNcFRVq8fFPDzLB7WnKwnqrqIPKWlqfXlpamlpVVaVVVVVVVVVVVVVVYAuCVVVVVWX1w/9bXGBwcECA/1CxFQAAAABV' +
+    'Gp9HBwdXBlZvx9f6+PnU5lVVVVVVWMLrVVVVVVUvaalVpVVVVapVVVVVVVVVqVVVVVVVVVVVVVVVVVVVVVVVVlVVVlpqaqqqWqqq' +
+    'qqqqqqpVVVVVVVVVVVWlqaqqqqqqVVVVVZWVpalVVVVVVVVVVVVVVVVVVVVVVVpVVVVVVVVVqlVVpapVVVWqVVVVqlVVVapVVVWq' +
+    'VVVVqlVVVapVVVWmVVVVpVVVWVhdX15cSktKvg6JiS//+WWJmdt9/1iAZ/82qVVQD9Vbaqqt0AAAAGqVnM8VGRUVVVgAgMDAgMBA' +
+    'AAAAAAAAABUqKjopNCoqWdn9k6naBQBoaWhclfX/a1pRb2Vl3X+rS+Wuhpmenlpa3r6vKnaWqlVVVZX5rivrYPz+Vf//Vf8FAKDl' +
+    'qqr+qmoAAABAgOCmVQAAAAAAAL5WAAAAAwMNyVUAkOTt/bz5UAACVqqq/6oaaqqqqqr/qlVVVapVValVVVVVpVVVVVVVVVVVVVVV' +
+    'VVZaVVpqampVVVWqVVVVVapVVapVVVVVqlVVqlVVVVWqVVWqVVVVVapWVapVVVVVqlVVVVWVlZVVVVVVVVVVVVVVVVVVVVVVVVp/' +
+    'f///////Va6u7/////9Vv7+//////2qq6urq6urqVVVVVVVVVVpbQMyYmZiY2FAGC0raigpLQICAgICAgIBVlZXVlZVW7gAAAAAA' +
     'ABqpFRUVFSo1dgZAQIDA1V8QEAAAFKpETYmNFhc4bx4YFhYAAAAAAAAAQAEAAAAAAAAAagEMGxsbGxtvVukDAAAAAFZ9p1oFAwV3' +
-    'Z+fflKTFKOhVVW+wAAAAAFa8AAAAAAAAFQAAACA4uHRqDwAAAAAAAFvlCgAAAAAAWQkKAAEHLx9VVSkC+PX/51VVVVqVNclxVVVV' +
-    'mlVVVVVVVVVVVVVVVVVVVVVVWmtrVVVVVVWlra9VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV' +
-    'VVVVVVVVVVZbflZWfmqqqqqqWVlppZZZpKxVVVVaqqXwAGlWWpalqeoqalZWVtVVdfVVVVVUKz46O2xsbiv+rGxuBQq1YoXFRUpB' +
+    'Z+fflKTFKOhVVVpgAAAAAFa8AAAAAAAAFQAAACA4uHRqDwAAAAAAAFvlCgAAAAAAWQkKAAEHLx9VVRUBpK+qnlVVqlVVNcWxVVWq' +
+    'VVVVVVVVVZVVVVVVVVVVVVVVWmtrVVVVqqr1/f9VVVWqqlVVqlVVVaqqVVWqVVVVqqpVVapVVVWqqlVVqlVVVaqqVVWqWlpaqqpW' +
+    'VqpVVVVVVVZbflZWVmqqqqqqWVlppZZZpKxVVVVaqqXwAGlWWpalqeoqalZWVtVVdfVVVVVUKz46O2xsbiv+rGxuBQq1YoXFRUpB' +
     'qvPzoWHj+laFp1dlSqX9SApKikVq/qQbO/s31alcDxAgP9VpXwAAbsqqv78AAAAWGJpVVQAAAEFBhYaTkpKWQKAFlHsAQEAbGxsb' +
     'GxgbGAEBKysrqygoamJDS4WHp71srJxcbLywUAECAAAAAAAAVv+5agkOHy9WVfpfo/1VjVWroLBAwMCQAAABAgEBAABq66m9tddX' +
-    'V2efv7////9fY2NjY2NQXFRVVW+//7+/KlVVleb+6qquamq66uqqqqpWVlZVpampqlVVVZWl6ur/VVVVVVW1r6pVVVVVVVWV+lVV' +
-    'VVVVVVv/VVVVVVar//9VVlq/r//+/2mpqampVZWpVqmspKpaWapYWOMAs19TswAGpADKqlWnasAAAtoDUfBZGemr20kaAxoYFdUw' +
+    'V2efv7////9fY2NjY2NQXFRVVW+//7+/KlVVleb+6qquamq66uqqqqpWVlZVpampqlWqqtX1////VVVVVVW1r6pVVVVVVVWV+lVV' +
+    'VVVVVVv/VaqqVVf///9Vq6///////2mpqampVZWpVqmspKpaWapYWOMAs19TswAGpADKqlWnasAAAtoDUfBZGemr20kaAxoYFdUw' +
     'tLa2Sq//6AMDU1da/lAAgICAwGlwAAAAAAA9aAAAAAB4VFoAAAAAAAAQQBUlKSkpKSkpQEBAQEBAQEAAAAAAAAAABgAAAAAAFRaq' +
     'a2tra2tra2tAQEBAQEBAQBgYGBgYGBsbaGhiY1cfHx9v56u9pb3VtWxwmKyA7JywAAAAAAAAAABtYAAAAAAAAAEAAAAAAAAAYLAA' +
     'AAAAAAAAAAAAAAAAAGsHBwsBAAICb39ub29bW5tsXFxV1/v//2pqH15KRoPiVVWqWlWqqv1lpVVVlWpZVWVpWVVVVmpVamqqqlpq' +
@@ -119,9 +120,9 @@ SG.TITLE_B64 =
     'eHiXiZeJepd6l3l4h6h5h3h4epiCim5uYG5ubomKiZd5l6d4eod4mnqXeXl5eXiXeHh5h3l4n5d4h3qYiZjr4Obg4OaamIqYiZiY' +
     'mL8bGx+xHxwfGR8fkJ/BGx+xH/EXKZiJmIma6+DgrqTmaYqP8fHx+YvBHxsf/MH7HPufv7GfHLGx+x/PH5jx8fH4qE5OTurq6uTp' +
     'romKiSiJwRwaGpixGxuxGxgcyRsbH4EcHBy4iYmYjqTq6uhOSZiJlOTk5OTq6urk5OTk5Orq6urq5OTk5Orq6uTkTuTk5OmpiimC' +
-    'qamYmJqkrq6urqRKpOTkSkqu6upO6q6urqRO5EpH5KiYqJioqKiomKiHkiiap6mnqJiSkqipp6enp6enp6enp6enp6enp6eYmImK' +
-    'moqJkJiKmIqYKHhympiMgpial3p6cHBwcHBwcHp6enR6dHp6mpiYgpiJgpiJkCCKqIqKenip8ft5enp6cHR+cHBwcHBwdHROTk5H' +
-    'qWmJKImYioqpiZiYikn7p5eYeZebsX8fdHR05HR0fH90dE5O5iiUTou5mIqJkIqQkpiJkIqYoXoAl4B4ALmn97RO5OROTuTk5E7k' +
+    'qamYmJqkrq6urqRKpOTkSkqu6upO6q6urqRO5EpH5KiYqJioqKiomKiHkiiap6mnqJiSkqipp6egp6encKenoKCnp6enp6eYmImK' +
+    'moqJkJiKmIqYKKhympiMgpiamqenoKd6enp6eqegoKd6enqkmpiYgpiJgpiJkCCKqIqKqaip8ft5oaenp6R6enp6enp6pKROTk5K' +
+    'qWmJKImYioqpiZiYikn7p5eYeZebsX8fpKSk5KekfH+np05O5iiUTou5mIqJkIqQkpiJkIqYoXoAl4B4ALmn97RO5OROTuTk5E7k' +
     '65IoILS/tqCCgomokImYiZiKcX+JupeXl4qKihfLmEjo5E7kS5ibm7S2uZK6vvupqYmYKZCoKZKJiomaqJiaqImJuImocciKKIma' +
     'S0u8m7pGuImJeHKKqJiYmKiSiSmKiYqoqIoAAGBra5iYmpunenqnp3qrp3q6eImoqYqKoomJqJqYmKmJp6eoqKd6AACnmrZruYl6' +
     'mnqnp3p6enp6epKHqIp5mIqHioqHh6enqKukq6Sntmtop3ina2tqenp6p6h6eqenp6d6enp6p3qneop6iZiYmJCKgomYyLZrmqiC' +
@@ -133,8 +134,8 @@ SG.TITLE_B64 =
     'DwkPDwAPCgkICgoKBgAAAAAECAoJAgACAgsBDwwLDAALDAsACwABDwwMDwsMDwgKAgoKCAYAAAQOBAoJAQgICAgJDwsPDAkPAQ8B' +
     'AQEPAQcPDwELAQsLCAgICgkLCgoEBAQGBAQODg4JCggICAgKCAgICAgMCAgICAgMCAgIAg4ODgoOBAgJCgoACggKCgoKBAQECgoK' +
     'CgoEBAQEBAoKAAoEBAQKCgoKCAgKCAkKCQgIAgoCDgQEBAkODg4KCgcHBwQECgQPBAAOCgoHCgoJCgkKCQkJCQIJCQgJBwAICQkC' +
-    'CAgJBwAAAAAAAAAAAAAAAAAAAAAACgoKCQgJAgAKAgoJCgkJCgcHDwkKBwoAAAAAAAAAAAAAAAAOBA4EBAIKAAkAAgkCAgAACQkJ' +
-    'CQkJBwkJAQEMAAAOBAAAAAAAAA4KBgsLDggIAgkKCgkJCAACAgkGAQsABwgIAAcBCg4OBgAODAQMDg4ACwsJAgYJCAoJAgAAAAAA' +
+    'CAgJBwAAAAAAAAAAAAAAAAAAAAAACgoKCQgJAgAKAgoJCgkJCgcKDwkKBwcAAAAAAAAAAAAAAAAEBAQEAAIKAAkAAgkCAgAACQkJ' +
+    'CQAJBwkJAQcMAAAOBAAAAAAAAA4ABgsLDggIAgkKCgkJCAACAgkGAQsABwgIAAcBCg4OBgAEDAQMBAQACwsJAgYJCAoJAgAAAAAA' +
     'CgAJAQcJAAoACgAHAQEOBgAAAAAAAAkJBg8LCgAPDgoACQkCAAAKAgoCCQkKCg8LCwwMDAkKAQoJCQYGAAYLCAgGCQgICQ8KCAIL' +
     'CggACQgIAgIKCAkGCAYGAgkMCQsJCQkHCAoKBAwECgkKAgkICQkCAAAJCAoIAgoHAgcHAAAAAAAGAgcICAkIAAgICQsICQkCBwcJ' +
     'CQkCCgkHCgoICgQEBAcICQAACQcJAAYKCQcICAgIAAAICAgKCgcHCgcHCgcHCgoICAkCCwkLCAAACggKCAkACQkICAgHCAgICAgI' +
