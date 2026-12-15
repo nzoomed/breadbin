@@ -6,7 +6,18 @@ Breadbin is a Commodore 64 engine for 2D side-scrolling games, named after the C
 in a PC editor without writing code. This repository holds the 6502 engine and the editor (start it with `editor.bat`,
 see [docs/editor.md](docs/editor.md)).
 
-<img width="1917" height="857" alt="Screenshot 2026-12-11 235701" src="https://github.com/user-attachments/assets/5161e84b-7804-4ea9-a29f-9b0228f546c6" />
+![Breadbin's editor with Main Street, the first level of Sundown Gulch, open](docs/images/breadbin-editor.png)
+
+## Made with it: Sundown Gulch
+
+A western in four levels, the demo game that comes with Breadbin ([about the game](games/sundown-gulch/README.md)).
+Download `sundown-gulch.d64` from [Releases](https://github.com/nzoomed/breadbin/releases) and open it in any C64 emulator.
+
+| | |
+|---|---|
+| ![The title picture](docs/images/sundown-gulch-1-title.png) | ![Main Street: the hotel and the baths](docs/images/sundown-gulch-2-main-street.png) |
+| ![Inside the saloon](docs/images/sundown-gulch-3-saloon.png) | ![Red Rock Canyon](docs/images/sundown-gulch-4-red-rock-canyon.png) |
+| ![The Silver Mine](docs/images/sundown-gulch-5-silver-mine.png) | ![The Hideout](docs/images/sundown-gulch-6-hideout.png) |
 
 ## Documentation
 

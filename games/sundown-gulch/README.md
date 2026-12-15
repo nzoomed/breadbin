@@ -1,5 +1,7 @@
 # Sundown Gulch
 
+![Sundown Gulch's title picture](../../docs/images/sundown-gulch-1-title.png)
+
 A western for the Commodore 64, made with Breadbin to show what the engine can do.
 
 The Gallows Gang has taken over the town of Sundown Gulch. You're the new sheriff. Ride in,
