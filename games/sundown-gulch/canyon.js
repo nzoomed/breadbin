@@ -14,8 +14,9 @@ var P = SG.parts, rep = P.rep, flip = P.flip;
 var BLACK = P.C.BLACK, RED = P.C.RED, WHITE = P.C.WHITE, YELLOW = P.C.YELLOW, CYAN = P.C.CYAN, PURPLE = P.C.PURPLE,
     GREEN = P.C.GREEN, BLUE = P.C.BLUE;
 
-// ---- rock: layers of uneven thickness, 4 tiles wide and 2 high, then again ------------
-var RW = 32, RH = 32;
+// ---- rock: layers of uneven thickness, 2 tiles wide and 2 high, then again ------------
+// (2 wide, not 4: the 20 characters that saves go to the caves, spires and stones below)
+var RW = 16, RH = 32;
 var LAYERS = [3, 5, 2, 7, 4, 3, 6, 2];       // rows of each layer (32 together)
 var WAVE = [0, 0, 1, 1, 1, 2, 2, 1, 1, 0, 0, 0, -1, -1, 0, 0, 0, 1, 1, 0, 0, -1, -1, -2, -2, -1, -1, 0, 0, 0, 1, 0];
 var CRACKS = [[5, 2, 9], [6, 9, 14], [13, 17, 24], [12, 24, 29], [20, 6, 12], [21, 12, 17], [27, 19, 30], [28, 29, 32]];  // x, rows from, to
@@ -56,11 +57,30 @@ function rock(cx, cy, sides, top) {
 var ROCK = [];
 var TOP_COLOURS = [YELLOW, YELLOW, RED, RED];
 ['', 'l', 'r'].forEach(function (s) {
-    for (var x = 0; x < (s ? 1 : 4); x++) {
+    for (var x = 0; x < (s ? 1 : 2); x++) {
         ROCK.push({ name: 'top' + s + x, colour: TOP_COLOURS, attr: 'solid', outline: true, rows: rock(x, 0, s, true) });
         for (var y = 0; y < 2; y++) ROCK.push({ name: 'rock' + s + x + y, colour: RED, attr: 'solid', outline: true, rows: rock(x, y, s, false) });
     }
 });
+// a cave in a cliff's face, black inside (the tile's own colour: so its rock has no red)
+function cave() {
+    return rock(0, 0, '', false).map(function (r, y) {
+        return r.split('').map(function (c, x) {
+            var dx = (x - 3.5) / 3.3, dy = (y - 9.5) / 7, d = dx * dx + dy * dy;
+            if (y === 15 && x > 0 && x < 7) return x % 3 ? 'b' : 'k';         // stones fallen at its mouth
+            if (d < 0.8) return 'Y';
+            if (d < 1.2) return y < 9 ? 'b' : 'k';                             // its lip, lit from above
+            return c === 'Y' ? 'k' : c;
+        }).join('');
+    });
+}
+// a spire of layered rock (a hoodoo) with its cap, 2 tiles high, and stones lying about
+var SPIRE_TOP = ['........', '........', '........', '..kkkk..', '.kbbbbk.', 'kbbYbbbk', '.kkkkkk.', '..kYYk..',
+                 '..kYbk..', '..YYYk..', '.kYYYYk.', '.bbbbbk.', '.kYYYYk.', '.YYbYYk.', '.kkkkkk.', '.YYYYbk.'];
+var SPIRE = ['.YYbYYk.', '.bbbbbk.', '.kYYYYk.', 'kYYYbYYk', 'kYbYYYYk', 'kbbbbbbk', 'kkkkkkkk', 'kYYYYbYk',
+             'YYbYYYYk', 'YYYYYYbk', 'bbbbbbbb', 'kkkkkkkk', 'YYYbYYYY', 'YbYYYYbY', 'bbbbbbbb', 'kkkkkkkk'];
+var STONES = rep('........', 9).concat(['........', '....kk..', '.k.kbbk.', 'kbkbYbk.', 'kbbkbbbk', '.kk.kkk.', '........']);
+
 // a shelf of rock growing out of a cliff on its left: the inner tile, the outer one (from below he jumps through it)
 var SHELF_IN = ['YYYYYYYY', 'YbYYYYbY', 'bbbbbbbb', 'bbkbbbbk', 'kbbbbkbb', 'bbbbbbbk', 'bkbbbkk.', 'bbbkkk..', 'bbkk....', 'bkk.....', 'kk......', 'k.......'].concat(rep('........', 4));
 var SHELF_OUT = ['YYYYYYY.', 'YYbYYYYk', 'bbbbbbkk', 'kbbbkkk.', 'bbkkk...', 'kkk.....'].concat(rep('........', 10));
@@ -112,12 +132,12 @@ SG.canyon = {
     // the map's text (from SG.joinSegments), with each '#' and '_' made the right tile's symbol
     place: function (text) {
         var g = text.split('\n');
-        function at(x, y) { return y < 0 ? '.' : y >= g.length ? '#' : x < 0 || x >= g[y].length ? '#' : g[y][x]; }
+        function at(x, y) { var c = y < 0 ? '.' : y >= g.length ? '#' : x < 0 || x >= g[y].length ? '#' : g[y][x]; return c === 'o' ? '#' : c; }   // (a cave is rock)
         return g.map(function (row, y) {
             return row.split('').map(function (c, x) {
                 if (c === '_') return at(x - 1, y) === '#' ? SYM.shelfL : at(x + 1, y) === '#' ? SYM.shelfR : at(x - 2, y) === '#' ? SYM.shelfLo : SYM.shelfRo;
                 if (c !== '#') return c;
-                var s = (at(x - 1, y) === '#' ? '' : 'l') + (at(x + 1, y) === '#' ? '' : 'r'), v = s ? 0 : x & 3;
+                var s = (at(x - 1, y) === '#' ? '' : 'l') + (at(x + 1, y) === '#' ? '' : 'r'), v = s ? 0 : x & 1;
                 return SYM[at(x, y - 1) === '#' ? 'rock' + s + v + (y & 1) : 'top' + s + v];
             }).join('');
         }).join('\n');
@@ -191,6 +211,10 @@ var TILES = [
     { name: 'bridge rope', colour: YELLOW, rows: rep('........', 9).concat(['kkkkkkkk', '.k...k..', '.k...k..', '.k...k..', '.k...k..', '.k...k..', '.k...k..']) },
     { name: 'bridge post', colour: YELLOW, rows: rep('........', 6).concat(['..kkkk..'], rep('..kbbk..', 2), ['..kbbkkk'], rep('..kbbk..', 6)) },
     // near
+    { name: 'cave', colour: BLACK, attr: 'solid', rows: cave() },
+    { name: 'spire top', colour: RED, rows: SPIRE_TOP },
+    { name: 'spire', colour: RED, rows: SPIRE },
+    { name: 'stones', colour: RED, rows: STONES },
     { name: 'cactus', colour: GREEN, rows: P.CACTUS },
     { name: 'bones', colour: WHITE, rows: rep('........', 8).concat(['kY....Yk', '.YY..YY.', '..YYYY..', '.YkYYkY.', '..YYYY..', '..YYYY..', '...kk...', '........']) },
     { name: 'ribs', colour: WHITE, rows: rep('........', 8).concat(['.YY.YY..', 'Y..Y..Y.', 'Y..Y..YY', 'Y..Y..Y.', 'YYYYYYYY', 'Y..Y..Y.', '.Y..Y..Y', '........']) },
@@ -236,7 +260,7 @@ var TILES = [
 var symbols = SG.symbolsFor({
     '.': 'sky', '-': 'bridge', '~': 'bridge rope', '|': 'bridge post', 'w': 'plank', 'W': 'plank post', 'i': 'post',
     'C': 'cactus', 'K': 'bones', 'R': 'ribs', 'S': 'scrub', 'f': 'fire', 'F': 'fence', 'H': 'wheel', 'O': 'boulder',
-    'D': 'dead tree top', 'd': 'dead tree',
+    'D': 'dead tree top', 'd': 'dead tree', 'o': 'cave', 'P': 'spire top', 'p': 'spire', 'r': 'stones',
     'T': 'coach left', 'U': 'coach', 'V': 'coach right',
     '1': 'coach wheel left', '2': 'coach under', '3': 'coach wheel right'
 });
