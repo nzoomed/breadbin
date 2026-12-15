@@ -6,6 +6,14 @@ less, **M** a few days, **L** a phase of its own (about four steps, like phases 
 
 Written 11 December 2026, after phase 10 (blocks and pickups). Every test passed at that point.
 
+## Next, after 0.3.0 (December 2026)
+
+In no fixed order yet; feedback from players may change it.
+
+1. **The flickering line in the Hideout's sky**: B6.
+2. **A faster engine**, making more of the hardware: F18.
+3. **A longer Sundown Gulch**, with more levels: S1.
+
 ## Bugs
 
 ### B1. A sprite glitch when an interrupt lands inside a decimal sum - fixed
@@ -47,6 +55,26 @@ frames on PAL and 2-7% on NTSC, in bursts.
 * Left: those frames are the sum of everything (the player, shots, enemies, drawing and sorting 10 or
   more sprites, a scroll). Fewer of the ambush's enemies moving at a time would help most.
 
+### B6. A pink line flickers above the Hideout's pines (S-M, engine)
+
+Seen in play in 0.3.0 (Sundown Gulch, level 4): a horizontal line in the purple band above the pine
+trees flickers now and then. One cause is fixed already (0.3.0: on a frame shown twice, the timer for
+the sky's colour changes started from the wrong value, so the changes came too early), but the line is
+still seen, so there is another.
+
+Not found yet. Where to look first:
+
+* The colour changes come from a timer interrupt (`sky_nmi`, `src/sky.inc`) that is right to about two
+  lines, and the tiles have to hide that. Is there a place in the band where they don't?
+* What can make it later than that: the lines where the VIC-II takes the processor's time (the first of
+  each character row, and sprites), and another interrupt at the same moment.
+* The far mountains and pines (`src/far.inc`): their characters are redrawn as the camera moves. Could
+  the beam be drawing them at that moment?
+
+First find out when it happens: standing still or walking, with enemies near or not, PAL or NTSC. Then
+record the line of every colour change over a few thousand frames, also in a crowd, and add that to the
+tests.
+
 ### Fixed while writing this
 
 * PowerShell refused to run `.\build.ps1` on a PC with default settings ("running scripts is
@@ -82,10 +110,10 @@ GitHub, add it as `origin`, and push `main`.
 messages use it. The browser storage keys and the helper's state folder keep their old
 names (`c64-level-editor`), so work saved in the browser isn't lost. The GitHub repository: `breadbin`.
 
-### G4. Screenshots in the docs (S)
+### G4. Screenshots in the docs (S) - partly done
 
-The tutorial and README have no pictures. Add a few: the editor's Map tab, the Tiles tab, a game
-running in VICE.
+The README shows the editor and Sundown Gulch (`docs/images`). The tutorial has no pictures yet: the
+Map tab, the Tiles tab.
 
 ### G5. The editor on Mac and Linux (M)
 
@@ -165,7 +193,7 @@ of several levels no longer has to fit all its tiles into one level's room.
 
 Three leads, found on 14 December 2026:
 
-1. **Don't keep what is copied away** - **done** (level format 10, not released yet). The characters,
+1. **Don't keep what is copied away** - **done** (level format 10, released in 0.3.0). The characters,
    their behaviour and the sprites are copied elsewhere when a level starts, but also stayed between
    the engine and `$4000` all through it. Now they go to `$A980` with the map first. Room left in
    Sundown Gulch's levels: from 162, 278, 342 and 54 bytes to 2,002, 2,094, 2,102 and 1,982. The map,
@@ -180,7 +208,7 @@ Three leads, found on 14 December 2026:
    4,576 bytes. Dropping up and down scrolling altogether would add little to that: the routine that
    moves the colours down is the same one that moves them right. Width is cheap: a map is packed by
    columns, up to 1,000 tiles, and the strips hold 64 columns of it however wide it is.
-   **Decided: a choice for each game, not a limit for all.** **Done** (15 December 2026, not released yet),
+   **Decided: a choice for each game, not a limit for all.** **Done** (15 December 2026, released in 0.3.0),
    without a second engine: the engine lays the strips out for each level's own height when it starts
    (`strip_layout`), and the packed map follows them, so a lower map has more room, up to `$BF50` (the
    status bar's setup moved there from `$9450`). The tiles moved after the map too. Sundown Gulch's
@@ -324,6 +352,44 @@ The VIC-II has one character layer, so the far scenery has to be moved by hand. 
    front: good for clouds high up, not for hills behind buildings. Its colours must be moved too.
 
 Time is what limits it: in the biggest fights the game already misses up to 9% of the frames on NTSC.
+
+### F18. Make more of the hardware (L, engine)
+
+The aim: no slowdown in Sundown Gulch's ambushes (B5), and time to spare for more on the screen. Today the
+last one misses 5.9% of its frames on PAL and 11.5% on NTSC. Each step is measured with `tests\speed.ps1`
+before and after, on PAL and NTSC, and kept only if it is worth its memory.
+
+* **Measure first:** where a busy frame's time goes (enemies, shots, sorting the sprites, the scroll, the
+  far scenery), so the biggest part is worked on first.
+* **Faster screen preparation** (F13): generated copy code. The camera would wait less.
+* **One colour for each character** (F11, lead 2): no colour map to read, and about 5 KB back. It costs a
+  little speed, so it is mainly for room.
+* **Enemies:** share their work out over the frames, those far from the player moving every other frame.
+* **The VIC-II's scrolling tricks** (shifting the whole screen without copying it, known as VSP or DMA
+  delay): the biggest saving, but it crashes some real C64s. To be studied, not promised; if ever, as a choice.
+* **Extra hardware, when it is there:** a memory expansion (REU) copies a byte in one cycle, and could do the screen
+  and colour copies. Games must still run without one.
+* **A real C64:** everything so far was measured in VICE only. Try PAL and NTSC machines, and the
+  cartridge image on one.
+
+## Sundown Gulch
+
+### S1. A longer game (L, in steps)
+
+Four levels are soon played through. The plan is more levels, and more to do in each.
+
+* **Room:** the disk has 446 of its 664 blocks free, and a level takes about 30, so about 14 more would fit.
+  The engine allows 99. What a level can hold is the same however many there are.
+* **More levels,** one at a time, each with a look and an idea of its own. Ideas, none decided: a moving train, a fort,
+  a ghost town, a river with rapids, a ranch at night.
+* **More in each level:** more buildings to enter (F16), things to find off the main way, and levels that
+  climb as well as run (a level's height is free to choose since F11).
+* **New things to meet,** so that more levels don't feel the same: hazards (F1), moving platforms
+  (F3), new enemies, more weapons (F15).
+* **Keeping it fair when it is longer:** a way to carry on from the level reached (a code, or continues), a rising
+  difficulty, and a high-score table (F8) as a reason to play again.
+
+Each new level gets the checks the others have: everything within reach, and the frames missed in its ambush.
 
 ## Smaller improvements
 
