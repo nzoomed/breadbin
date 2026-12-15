@@ -59,6 +59,7 @@ start:
         .word 0                 ; one room, no doors
         .byte 0                 ; no more sprite frames
         .byte 0                 ; no far scenery
+        .byte 0, 0, 0, 0        ; no band of another background colour
         .assert * - start = LF_HEADER_SIZE, error, "header size does not match the format"
 
 ; --- player physics (velocities in 1/256 pixel per frame) -----------------

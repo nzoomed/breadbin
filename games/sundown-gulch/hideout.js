@@ -66,15 +66,16 @@ var RIDGE = rep(0, 16).map(function (z, y) {
     }).join('');
 });
 // purple mountains behind it, at a quarter of the speed, their feet in the haze
-var peaks = P.outline([[0, 5], [9, 1], [14, 3], [23, 0], [33, 5], [43, 2], [49, 4], [60, 0], [66, 2], [72, 1], [84, 5], [90, 3], [96, 5]], rep(6, 8));
+// (from line 5 down the background is purple too: 'band' below)
+var peaks = P.outline([[0, 4], [9, 1], [14, 3], [23, 0], [33, 4], [43, 2], [49, 3], [60, 0], [66, 2], [72, 1], [84, 4], [90, 3], [96, 4]], rep(5, 8));
 var MOUNTAINS = rep(0, 8).map(function (z, y) {
-    return rep(0, 96).map(function (q, x) { return y >= peaks(x) && (y < 6 || (y === 6 ? x % 4 !== 1 : x % 2)) ? '#' : '.'; }).join('');
+    return rep(0, 96).map(function (q, x) { return y >= peaks(x) ? '#' : '.'; }).join('');
 });
 // what shows of them round a post or a roof in front: no trees or peaks, as that can't move with the rest
 var FAR = [].concat.apply([], [0, 1, 2, 3, 4, 5].map(function (n) {
     return [
         { name: 'ridge ' + n, colour: BLACK, far: [1, 2, 13, 14].map(function (c) { return c + n * 2; }), rows: rep('........', 11).concat(rep('kkkkkkkk', 5)) },
-        { name: 'mountains ' + n, colour: [0, 0, PURPLE, PURPLE], far: [0, 0, 25 + n * 2, 26 + n * 2], rows: rep('........', 11).concat(rep('YYYYYYYY', 3), ['Y.YYY.YY', 'Y.Y.Y.Y.']) }
+        { name: 'mountains ' + n, colour: [0, 0, PURPLE, PURPLE], far: [0, 0, 25 + n * 2, 26 + n * 2], rows: rep('........', 11).concat(rep('YYYYYYYY', 5)) }
     ];
 }));
 
@@ -195,7 +196,8 @@ SG.tileSets.push({
         sky: 0, skyRow: 9,  // black: the night above character row 9 (the lower half of 'dusk 1')
         mc1: 8,             // b  orange: wood, firelight
         mc2: 0,             // k  black: outlines
-        far: 3              // the hills move more slowly (1), the stars and the moon stand still (2)
+        far: 3,             // the hills move more slowly (1), the stars and the moon stand still (2)
+        bandRow: 13, bandLine: 6, bandEnd: 16, band: 4  // purple behind the pines: from line 6 of the mountains' row to under the ridge
     },
     ridge: RIDGE, mountains: MOUNTAINS,
     tiles: TILES,

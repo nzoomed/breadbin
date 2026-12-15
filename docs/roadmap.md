@@ -304,8 +304,8 @@ is F5.
 ### F17. Scenery that moves slower than the foreground (L, engine and editor) - on trial
 
 Sundown Gulch's Hideout has it (`src/far.inc`): the stars and the moon stand still, purple mountains move at a quarter of
-the camera's speed and a ridge of pines at half. The still sky need not be redrawn at each step, which pays for most of the rest: its
-last fight misses 5% of the frames instead of 3.6% on PAL, 9.9% instead of 8.9% on NTSC.
+the camera's speed and a ridge of pines at half, against a band of purple background. The still sky need not be redrawn at each step, which pays for most of the rest: its
+last fight misses 5.9% of the frames instead of 3.6% on PAL, 11.5% instead of 8.9% on NTSC.
 
 The VIC-II has one character layer, so the far scenery has to be moved by hand. Three ways, cheapest first:
 

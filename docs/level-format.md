@@ -75,6 +75,7 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 84 | 2 | offset of the doors and rooms, or 0 for none |
 | 86 | 1 | the sprite number of the extra sprite frames, or 0 for none |
 | 87 | 1 | far scenery: 1 = characters 1-36 are hills and mountains that move more slowly, 2 = the sky stands still, 3 = both, 0 = none |
+| 88-91 | 4 | a band of another background colour: its first character row (0: none), the line (0-7) in it where it starts, the row on whose line 3 it ends, its colour |
 
 The change at byte 82 comes about 3 lines into that row, give or take a line: fill the row with the
 other three colours, so that the background doesn't show there.
@@ -201,6 +202,11 @@ a colour below 8 in the map. Only lines 2-12 of the ridge's 16 move, so lines 0-
 moon. The screen always shows the same 40 columns of them, so in those rows the map must repeat every 32 tiles (from its left
 end; the first 20 show), up to 6 tiles past the first room's end, and nothing else can stand there. The row of byte 82
 should be one colour all across. In the other rooms nothing stands still.
+
+**A band of another background colour** (bytes 88-91; the engine: `src/sky.inc`): from a line of one row of characters to line 3
+of another, at least 2 rows further down and below byte 82's row, as in the Hideout, where the pines stand against purple mountains.
+The engine changes the colour there with a timer, right to about two lines, so the level has other colours in the lines around
+both ends. It isn't shown in the level's other rooms.
 
 **Squashed enemy**: 64 bytes, shared by all types.
 

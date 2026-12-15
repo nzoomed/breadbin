@@ -21,12 +21,12 @@ try {
     $c = New-Object System.Net.Sockets.TcpClient('127.0.0.1', 6510)
     $s = $c.GetStream()
     $w = New-Object System.IO.StreamWriter($s); $w.AutoFlush = $true
-    $w.WriteLine('m $7d30 $7dcf')
+    $w.WriteLine('m $5840 $58df')
     $text = ''; $buf = New-Object byte[] 8192
     for ($i = 0; $i -lt 20; $i++) {
         Start-Sleep -Milliseconds 200
         while ($s.DataAvailable) { $n = $s.Read($buf, 0, $buf.Length); $text += [Text.Encoding]::ASCII.GetString($buf, 0, $n) }
-        if ($text -match 'C:7dc0') { break }
+        if ($text -match 'C:58d0') { break }
     }
     $w.WriteLine('quit'); $c.Close()
 } finally {

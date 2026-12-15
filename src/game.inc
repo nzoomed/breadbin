@@ -85,6 +85,11 @@ game_start:
         jsr PIC_VIEWER + 5
 :
 .endif
+        ldx #<__SKYCODE_SIZE__  ; (the picture is gone: sky.inc's code to its place)
+:       lda SKY_STAGE - 1,x
+        sta __SKYCODE_RUN__ - 1,x
+        dex
+        bne :-
         jmp setup
 
 new_game_vars:

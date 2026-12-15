@@ -75,9 +75,16 @@ far_layer:
 far_rts:
         rts
 
-.segment "FARCODE"
-; At a new place (the start, a respawn, a door): does the sky stand still here?
+.segment "CODE"
+; At a new place (the start, a respawn, a door): does the sky stand still here, is there a band?
 sky_still:
+        lda level_data + LF_BAND_ROW
+        ldx cx_min
+        bne :+
+        ldx cx_min + 1
+        beq :++
+:       lda #0
+:       sta sky_band
         ldx #0
         lda level_data + LF_FAR
         and #FAR_SKY
@@ -88,6 +95,7 @@ sky_still:
         ldx level_data + LF_SKY_ROW
 @set:   stx sky_lim
         lda #$ff
+        sta sky_camy + 1        ; (sky.inc: the colours worked out again)
         sta sky_cy
         sta sky_cy + 1
         rts

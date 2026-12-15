@@ -1,5 +1,6 @@
 # sky.ps1 - a second background colour above a row of the map (src/sky.inc), in VICE, PAL and
-# NTSC: the test level with that row put at several heights of the screen. On screenshots the
+# NTSC: the test level with that row put at several heights of the screen (sky_camy: the engine works the
+# colours out again; a level never moves its row). On screenshots the
 # colour must change within the row (its lines 1 to 6), on every column that shows background,
 # with the player standing still. Run build.ps1 first.
 #   .\tests\sky.ps1 [-ShowLines]
@@ -47,7 +48,7 @@ foreach ($m in @(@('PAL', 51), @('NTSC', 51))) {
         $cam = Get-Mem $vm $lbl['camy'] 2; $camy = $cam[0] + 256 * $cam[1]
         # the two colours, as VICE draws them: a row above the screen, then one below it
         $rgb = foreach ($row in 49, 1) {
-            Set-Mem $vm ($lbl['level_data'] + 82) ([byte[]]($row)); Wait-Frames $vm 10; Save-Shot $vm $shot
+            Set-Mem $vm ($lbl['level_data'] + 82) ([byte[]]($row)); Set-Mem $vm ($lbl['sky_camy'] + 1) ([byte[]](255)); Wait-Frames $vm 10; Save-Shot $vm $shot
             $bmp = New-Object Drawing.Bitmap $shot; $n = @{}
             for ($x = 16; $x -lt 304; $x += 4) { $c = $bmp.GetPixel($x, 60 - $m[1]).ToArgb(); $n[$c]++ }
             $bmp.Dispose(); ($n.GetEnumerator() | Sort-Object Value -Descending)[0].Key
@@ -59,7 +60,7 @@ foreach ($m in @(@('PAL', 51), @('NTSC', 51))) {
         for ($row = $r0; $row -lt $r0 + 18; $row++) {
             # (no life lost to the enemy that comes by: the redraw after it would show the last row's colours)
             Set-Mem $vm $lbl['invul'] ([byte[]](200))
-            Set-Mem $vm ($lbl['level_data'] + 82) ([byte[]]($row)); Wait-Frames $vm 6
+            Set-Mem $vm ($lbl['level_data'] + 82) ([byte[]]($row)); Set-Mem $vm ($lbl['sky_camy'] + 1) ([byte[]](255)); Wait-Frames $vm 6
             foreach ($k in 1..2) {
                 Save-Shot $vm $shot
                 $lo, $hi = Change-Lines $shot $m[1]

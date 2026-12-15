@@ -395,12 +395,35 @@ try {
     Hold $vm 0 10
     $ridge = Get-Layer $vm (0x4808 + 96 + 3); $mounts = Get-Layer $vm (0x4808 + 192 + 3); $from = Get-Word $vm 'camx'
     $far = 0; $wrong = 0; $sky = 0; $rows = 0; $tops = @{}
+    # (the background is purple from the mountains' foot to under the ridge: no red there, but under it)
+    $bands = @()
+    function Test-Band([string]$png) {
+        Add-Type -AssemblyName System.Drawing
+        $bmp = New-Object Drawing.Bitmap $png
+        $RED = [Drawing.Color]::FromArgb(175, 60, 88).ToArgb(); $PURPLE = [Drawing.Color]::FromArgb(170, 64, 245).ToArgb(); $BLACK = [Drawing.Color]::FromArgb(0, 0, 0).ToArgb()
+        try {
+            $left = [int](($bmp.Width - 320) / 2) + 8; $state = 0; $bad = 0; $n = 0
+            for ($y = 0; $y -lt $bmp.Height; $y++) {
+                $cols = @{}; for ($x = $left; $x -lt $left + 300; $x += 2) { $cols[$bmp.GetPixel($x, $y).ToArgb()]++ }
+                $top = ($cols.GetEnumerator() | Sort-Object Value -Descending)[0]
+                if ($state -eq 0 -and $top.Value -ge 140 -and $top.Key -eq $RED) { $state = 1 }                    # the red sky
+                elseif ($state -eq 1 -and $top.Value -ge 140 -and $top.Key -eq $PURPLE) { $state = 2 }          # the band
+                elseif ($state -eq 2) {
+                    if ($top.Value -ge 140 -and $top.Key -eq $BLACK) { $state = 3; continue }
+                    $n++; if ($cols.ContainsKey($RED)) { $bad++ }
+                }
+                elseif ($state -eq 3 -and $cols.ContainsKey($RED)) { $state = 4 }                                # red again under the ridge
+            }
+            return "$n lines" + $(if ($bad) { ", $bad with red" }) + $(if ($state -lt 4) { ' (no red under it)' })
+        } finally { $bmp.Dispose() }
+    }
     for ($i = 0; $i -lt 190; $i++) {
         Hold $vm $(if ($i -lt 60) { 8 } elseif ($i -lt 120) { 9 } else { 5 }) 1          # right; jumping; jumping back
         $cam = Get-Word $vm 'camx'
         if (-not (Test-Turned $ridge (Get-Layer $vm (0x4808 + 96 + 3)) (($cam -shr 1) - ($from -shr 1)))) { $wrong++ }
         if (-not (Test-Turned $mounts (Get-Layer $vm (0x4808 + 192 + 3)) (($cam - ($cam -shr 2)) - ($from - ($from -shr 2))))) { $wrong++ }
         if ($cam -gt $far) { $far = $cam }
+        if ($i -eq 30 -or $i -eq 75) { Save-Shot $vm "$out\shot-4-band.png"; $bands += Test-Band "$out\shot-4-band.png" }
         # the screen being shown next, and the colours once they are done
         $cy = (Get-Mem $vm $lbl['cy'] 1 -Hold)[0]; $tops["$cy"] = 1
         $scr = $(if ((Get-Mem $vm $lbl['back_hi'] 1 -Hold)[0] -eq 0x40) { 0x4400 } else { 0x4000 })
@@ -416,6 +439,7 @@ try {
         }
     }
     Check "the hills move at half the camera's speed, the mountains a quarter (camera $from to $far, $wrong wrong)" ($far -gt $from + 80 -and $wrong -eq 0)
+    Check "the background is purple behind the pines, standing and jumping ($($bands -join '; '))" (($bands | ? { $_ -match '^(1[2-9]|2[0-9]) lines$' }).Count -eq 2)
     Check "the sky stands still ($rows rows, the top at rows $(($tops.Keys | Sort-Object) -join ', '); $sky wrong)" ($rows -gt 200 -and $sky -eq 0)
     Hold $vm 0 30
     Save-Shot $vm "$out\shot-4-ridge.png"

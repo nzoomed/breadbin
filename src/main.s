@@ -29,6 +29,7 @@
 .import __HICODE_LOAD__, __HICODE_RUN__, __HICODE_SIZE__, __HIRAM_START__
 .import __HUDCODE_LOAD__, __HUDCODE_RUN__, __HUDCODE_SIZE__, __HLCODE_LOAD__, __HLCODE_RUN__, __HLCODE_SIZE__
 .import __FARCODE_LOAD__, __FARCODE_RUN__, __FARCODE_SIZE__
+.import __SKYCODE_LOAD__, __SKYCODE_RUN__, __SKYCODE_SIZE__
 .import __EXCODE_LOAD__, __EXCODE_RUN__, __EXCODE_SIZE__
 .import __LOWCODE_LOAD__, __LOWCODE_RUN__, __LOWCODE_SIZE__
 
@@ -294,6 +295,18 @@ boot:   sei
         BOOT_COPY HLCODE
         BOOT_COPY EXCODE
         BOOT_COPY FARCODE
+        lda #<__SKYCODE_LOAD__  ; (and on to its place in game.inc)
+        ldx #>__SKYCODE_LOAD__
+        sta src
+        stx src + 1
+        lda #<SKY_STAGE
+        ldx #>SKY_STAGE
+        sta dst
+        stx dst + 1
+        ldx #0
+        lda #<__SKYCODE_SIZE__
+        jsr boot_copy
+        .assert __SKYCODE_SIZE__ < 256 && SKY_STAGE >= __BSS_RUN__ + __HUDCODE_SIZE__, lderror, "SKYCODE is staged in one go, after HUDCODE"
         BOOT_COPY LOWCODE
         ; how far the block goes (or a little further): to the end of its title
         ; picture, else of its tune, else of its map

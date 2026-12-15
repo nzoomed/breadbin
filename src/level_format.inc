@@ -84,7 +84,11 @@ LF_XSPR         = 86    ; the sprite number of 24 more frames kept after the tun
 LF_FAR          = 87
 FAR_RIDGE       = 1     ; characters 1-36 are a ridge and mountains that move more slowly
 FAR_SKY         = 2     ; the rows above LF_SKY_ROW stand still
-LF_HEADER_SIZE  = 88
+LF_BAND_ROW     = 88    ; a band of another background colour: from this character row (0: none) ...
+LF_BAND_LINE    = 89    ; ... and its line (0-7) ...
+LF_BAND_END     = 90    ; ... to line 3 of this row (sky.inc)
+LF_BAND_COL     = 91    ; its colour
+LF_HEADER_SIZE  = 92
 ; the frames at LF_XSPR (the game file's music section holds them after the tune, on a 64 byte
 ; border, also when there is no tune): enemy frames 3 and 4 of 4 types, the same facing left;
 ; then the player's outline, a hires sprite shown black over each of its 4 frames, and facing left

@@ -299,11 +299,11 @@
     attempt('far scenery', function () {
         var q = fresh();
         while (q.chars.length < 40) q.chars.push(q.chars[0]);
-        q.colours.far = 3; q.colours.skyRow = 9;
+        q.colours.far = 3; q.colours.skyRow = 9; q.colours.bandRow = 13; q.colours.bandLine = 6; q.colours.bandEnd = 16; q.colours.band = 4;
         TileOps.tidy(q);
         var c = LevelIO.importLevel(LevelIO.exportLevel(q)).colours;
-        log(q.chars.length >= 37 && c.far === 3 && fresh().colours.far === 0,
-            'far scenery: read back, and tidying leaves the ridge its characters');
+        log(q.chars.length >= 37 && c.far === 3 && c.bandRow === 13 && c.bandLine === 6 && c.bandEnd === 16 && c.band === 4 && fresh().colours.far === 0,
+            'far scenery and a band of colour: read back, and tidying leaves the ridge its characters');
     });
     attempt('extra sprite frames', function () {
         var q = fresh(), h = p.sprites.player[0];

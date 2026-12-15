@@ -177,6 +177,7 @@ outline itself can't be drawn there yet. These frames take 1536 bytes of the tun
 
 A tile set's colours can hold `far`: hills and mountains that move more slowly (1), a sky that stands still (2), or both (3), as in
 Sundown Gulch's Hideout (docs/level-format.md, Far scenery). The editor keeps it and shows them as any tiles, but has no field for it yet.
+Likewise `bandRow`, `bandLine`, `bandEnd` and `band`: a band of another background colour (docs/level-format.md); the Map tab shows it.
 Don't draw in the tiles of those hills and mountains there: their characters have fixed places.
 
 ## Settings

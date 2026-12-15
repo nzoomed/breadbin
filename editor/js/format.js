@@ -2,11 +2,11 @@
 // Mirrors src/level_format.inc; docs/level-format.md describes it.
 var LF = {
     VERSION: 10,
-    HEADER_SIZE: 88,
+    HEADER_SIZE: 92,
     // older blocks are still read: version 1 (one level, no title), 2 (no sounds), 3 (no music),
     // 4 (maps of 80 x 25 tiles, row by row), 5 (no title picture), 6 (no shooting), 7 (no blocks), 8 (no hearts; blocks of 3 items),
     // 9 (the sections in another order)
-    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72, 5: 74, 6: 76, 7: 78, 8: 80, 9: 82, 10: 88 },
+    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72, 5: 74, 6: 76, 7: 78, 8: 80, 9: 82, 10: 92 },
 
     // header offsets
     MAGIC: 0, VER: 3, BORDER: 4, BG: 5, MC1: 6, MC2: 7, SPR_MC1: 8, SPR_MC2: 9,
@@ -18,6 +18,7 @@ var LF = {
     SKY_ROW: 82, SKY_COL: 83,       // version 10: another background colour above a character row
     XSPR: 86,                       // version 10: more sprite frames, after the tune (src/level_format.inc)
     FAR: 87,    // version 10: far scenery: 1 = a ridge and mountains in characters 1-36 (FAR_CHARS), 2 = a sky that stands still (src/far.inc)
+    BAND_ROW: 88, BAND_LINE: 89, BAND_END: 90, BAND_COL: 91,    // version 10: a band of another background colour (src/sky.inc)
     FAR_CHARS: 36, XS_COUNT: 24,
     OFS_DOORS: 84,                  // version 10: doors and rooms (DR_* in src/level_format.inc)
     MAX_ROOMS: 8, MAX_DOORS: 16,

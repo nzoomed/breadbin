@@ -41,13 +41,14 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $4800-$4FFF  charset (256 chars)
 ; $5000-$51FF  player sprites (4 frames + mirrored)
 ; $5200-$53BF  status bar sprites
-; $5400-$57FF  enemy sprites (8 frames + mirrored), $5800 squashed enemy
+; $5400-$57FF  enemy sprites (8 frames + mirrored), $5800 squashed enemy ($5840-$58DF: debug histogram)
 ; $5900-$66FF  music: the game's tune (music.inc); it may also use zero page $F0-$FF
 ; $8000-$944F  character map strip (RING_STRIDE x MAP_H)
 ; $9450-$94FF  HUDCODE: the status bar's setup (c64.cfg, main.s boot)
 ; $9500-$A94F  colour map strip      (under BASIC ROM, which is banked out)
 ; $A980-$BFFF  the level's packed map, characters and sprites, copied here at the start (MAPDATA)
-; $6700-$7D2F  generated colour shift routine (camera moving left) ($7D30-$7DCF: debug histogram)
+; $6700-$7D30  generated colour shift routine (camera moving left)
+; $7D40-$7DFF  SKYCODE: the background's colours (sky.inc; c64.cfg, main.s boot, game.inc)
 ; $C000-$C07F  entry points of the generated colour shift rows
 ; $C080-$C0FF  HLCODE: hearts and ammunition (hearts.inc)
 ; $C100-$C3FF  coins taken in this level (TAKEN_*, stream.inc)
@@ -69,6 +70,7 @@ GV_PLAY         = GAME_VARS + 12 ; the tune's play routine (music.inc: g_mplay)
 GV_PIC          = GAME_VARS + 14 ; a song started with the title picture (game.inc: g_pic; src/picview.s)
 COLSHIFT_LEFT   = $6700
 COLSHIFT_ASC    = $E000
+SKY_STAGE       = $CB00 ; (SKYCODE until the title picture is gone: c64.cfg)
 COLROW_TABS     = $C000 ; entry points of the generated rows (gen_colour_shifts)
 colrow_asc_lo   = COLROW_TABS
 colrow_asc_hi   = COLROW_TABS + $20
@@ -76,7 +78,7 @@ colrow_left_lo  = COLROW_TABS + $40
 colrow_left_hi  = COLROW_TABS + $60
 edge_left       = $CF00
 edge_right      = $CF20
-DBG_HIST        = $7D30 ; debug builds: logic-time histogram, 2 x 40 buckets x 2 bytes
+DBG_HIST        = $5840 ; debug builds: logic-time histogram, 2 x 40 buckets x 2 bytes
 MAPDATA         = $A980 ; the packed map (MAP_DATA_MAX bytes, to $BFFF)
 MAP_DATA_MAX    = $C000 - MAPDATA
 TAKEN_LO        = $C100 ; coins taken: column (low, high byte), row of the top-left cell

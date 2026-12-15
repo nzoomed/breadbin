@@ -78,6 +78,7 @@ var LevelIO = (function () {
             colours: {
                 border: b[LF.BORDER], background: b[LF.BG], mc1: b[LF.MC1], mc2: b[LF.MC2],
                 far: ver >= 10 ? b[LF.FAR] : 0,
+                bandRow: ver >= 10 ? b[LF.BAND_ROW] : 0, bandLine: ver >= 10 ? b[LF.BAND_LINE] : 0, bandEnd: ver >= 10 ? b[LF.BAND_END] : 0, band: ver >= 10 ? b[LF.BAND_COL] : 0,
                 skyRow: ver >= 10 ? b[LF.SKY_ROW] : 0, sky: ver >= 10 ? b[LF.SKY_COL] : b[LF.BG],
                 spriteMc1: b[LF.SPR_MC1], spriteMc2: b[LF.SPR_MC2], player: b[LF.PLAYER_COL]
             },
@@ -292,6 +293,11 @@ var LevelIO = (function () {
         var c = p.colours;
         colour(c.border, 'The border colour'); colour(c.background, 'The background colour');
         if (c.far && !inRange(c.far, 0, 3)) err('The far scenery (far) must be 0-3.');
+        if (c.bandRow) {
+            colour(c.band, 'The band\'s colour');
+            if (!(inRange(c.bandRow, 1, 255) && inRange(c.bandLine, 0, 7) && inRange(c.bandEnd, c.bandRow + 2, 255) && !(c.skyRow > c.bandRow - 2)))
+                err('The band of another background colour needs its first row (and a line 0-7 in it), and a last row 2 or more below it, both below the sky\'s row.');
+        }
         if (c.far & 2 && !c.skyRow) err('A sky that stands still needs the row where the background changes colour.');
         if (c.far & 1 && p.chars.length <= LF.FAR_CHARS) err('The far ridge needs characters 1-' + LF.FAR_CHARS + '.');
         if (c.skyRow) {
@@ -520,6 +526,7 @@ var LevelIO = (function () {
         out[0] = 0x4c; out[1] = 0x56; out[2] = 0x4c; out[LF.VER] = LF.VERSION;
         out[LF.BORDER] = c.border; out[LF.BG] = c.background; out[LF.MC1] = c.mc1; out[LF.MC2] = c.mc2;
         out[LF.FAR] = c.far || 0;
+        if (c.bandRow) { out[LF.BAND_ROW] = c.bandRow; out[LF.BAND_LINE] = c.bandLine || 0; out[LF.BAND_END] = c.bandEnd; out[LF.BAND_COL] = c.band; }
         out[LF.SKY_ROW] = c.skyRow || 0; out[LF.SKY_COL] = c.sky === undefined ? c.background : c.sky;
         out[LF.SPR_MC1] = c.spriteMc1; out[LF.SPR_MC2] = c.spriteMc2; out[LF.PLAYER_COL] = c.player;
         out[LF.MAP_W] = p.map.width & 255; out[LF.MAP_WH] = p.map.width >> 8; out[LF.MAP_H] = p.map.height;

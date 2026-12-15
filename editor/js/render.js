@@ -54,6 +54,13 @@ var Render = (function () {
             list.sky = canvases(q);
             list.skyEnd = c.skyRow * 8 + LF.SKY_LINE;
         }
+        if (c.bandRow) {        // (and a band of another background colour)
+            var b = {};
+            Object.keys(p).forEach(function (k) { b[k] = p[k]; });
+            b.colours = Object.assign({}, c, { background: c.band });
+            list.band = canvases(b);
+            list.bandFrom = c.bandRow * 8 + (c.bandLine || 0); list.bandTo = c.bandEnd * 8 + LF.SKY_LINE;
+        }
         return list;
     }
     function canvases(p) {
@@ -98,6 +105,10 @@ var Render = (function () {
         if (tiles[t]) {
             ctx.drawImage(tiles[t], tx * 16, ty * 16);
             if (up > 0) ctx.drawImage(tiles.sky[t], 0, 0, 16, up, tx * 16, ty * 16, 16, up);
+            if (tiles.band) {
+                var a = Math.max(0, tiles.bandFrom - ty * 16), z = Math.min(16, tiles.bandTo - ty * 16);
+                if (z > a) ctx.drawImage(tiles.band[t], 0, a, 16, z - a, tx * 16, ty * 16 + a, 16, z - a);
+            }
         }
         else { ctx.fillStyle = '#f0f'; ctx.fillRect(tx * 16, ty * 16, 16, 16); }
     }

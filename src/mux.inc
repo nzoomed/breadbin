@@ -297,6 +297,8 @@ flip_irq:
         sta sky_top
         lda next_sky + 4
         sta sky_d016
+        lda #8                  ; (the rest after the timer runs: below)
+        sta sky_k
         lda build_half
         sta show_half
         eor #1
@@ -332,6 +334,16 @@ flip_irq:
         sta $d016
         lda sky_go
         sta $dd0e
+        ldx sky_k               ; a new frame: the colours further down too
+        cpx #8
+        bne :++
+        dex
+:       lda next_sky + 5,x
+        sta sky_cols,x
+        dex
+        bpl :-
+:       lda #0
+        sta sky_k
         lda d01c_show           ; game sprites are multicolour, but the player's outline
         sta $d01c
         lda #0
