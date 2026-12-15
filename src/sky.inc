@@ -14,7 +14,7 @@
 ; ---------------------------------------------------------------------------
 
 SKY_AIM         = 3     ; the line of the row where the colour should change
-SKY_LATE        = 190   ; cycles from FLIP_LINE until the timer runs, and from its end to the new colour
+SKY_LATE        = 206   ; cycles from FLIP_LINE until the timer runs, and from its end to the new colour
 SKY_NEXT        = 75    ; cycles from a change's timer running out to sky_nmi starting the next
 SKY_LAST        = STRIP_LINE - 8 ; a change below this line isn't worth it (the status bar's IRQ is near)
 
@@ -23,7 +23,8 @@ SKY_LAST        = STRIP_LINE - 8 ; a change below this line isn't worth it (the 
 sm_lit:         .res 1  ; (stream.inc: the run being unpacked is a list of tiles)
 next_sky:       .res 5 + 8  ; for the next flip: the timer's length, its control byte, the colour and
                         ; $d016 at the top; then as sky_cols ... sky_n
-sky_go:         .res 1  ; those being shown
+sky_t:          .res 2  ; those being shown
+sky_go:         .res 1
 sky_top:        .res 1
 sky_d016:       .res 1
 sky_fine:       .res 1  ; $d016 below the row (above it too, but for a sky that stands still: far.inc)

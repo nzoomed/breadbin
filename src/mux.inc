@@ -288,9 +288,9 @@ flip_irq:
         lda next_d018
         sta $d018
         lda next_sky            ; the background colours (sky.inc)
-        sta $dd04
+        sta sky_t
         lda next_sky + 1
-        sta $dd05
+        sta sky_t + 1
         lda next_sky + 2
         sta sky_go
         lda next_sky + 3
@@ -332,6 +332,10 @@ flip_irq:
         sta $d021               ; changes it further down (sky_nmi); the scroll likewise
         lda sky_d016
         sta $d016
+        lda sky_t               ; (sky_nmi changed it for the next change: again,
+        sta $dd04               ; on a frame shown again too)
+        lda sky_t + 1
+        sta $dd05
         lda sky_go
         sta $dd0e
         ldx sky_k               ; a new frame: the colours further down too
