@@ -109,6 +109,7 @@ try {
     $col = -1
     for ($k = 0; $k -lt 20; $k++) { if ((Get-B $vm 'v_ptr' $k) -ge 0x40 -and (Get-B $vm 'v_ptr' $k) -lt 0x48) { $col = Get-B $vm 'v_col' $k } }
     Check "the player takes the star's colour: yellow ($col)" ($col -eq 7)
+    Check 'the status bar says RAPID FIRE' ((Get-B $vm 'gl_msg') -gt 0 -and (Get-W $vm 'msg_ptr') -eq $lbl['msg_rapid'] -and (Get-B $vm 'hud_cols') -eq 7)
 
     # a life lost: the power-up goes with it
     $lives = Get-B $vm 'lives'

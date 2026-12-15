@@ -312,7 +312,10 @@ give_item:
 :       rts
 @power: lda #1
         sta pw_on
-        rts
+        lda #<msg_rapid         ; and it says so in the status bar (goals.inc)
+        ldy #>msg_rapid
+        ldx #SFX_POWER
+        jmp gl_say
 
 ; stream_unpack (stream.inc): a used block in the column being filled.
 ; A = its TAKEN_ROW, X = its place in the list (kept), sm_c the column.

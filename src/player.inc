@@ -339,6 +339,8 @@ add_score:
 ; ---------------------------------------------------------------------------
 ; Collision helpers
 ;   t16 -> A = t16 >> 3 (pixel to character)
+.pushseg
+.segment "LOWCODE"                      ; (copied to $0400 at the start: main.s, boot)
 shr3:   lda t16+1
         lsr a
         ror t16
@@ -348,6 +350,7 @@ shr3:   lda t16+1
         ror t16
         lda t16
         rts
+.popseg
 
 ; A -> t16 = A * 8 (character to pixel)
 mul8:   sta t16

@@ -195,7 +195,10 @@ draw_glyph:
 .endrepeat
 @same:  rts
 
+.pushseg
+.segment "HLCODE"                       ; (copied to $C080 at the start: main.s, boot)
 hud_x:      .byte HUD_X, HUD_X + 24, HUD_X + 48, HUD_X + 72, HUD_X + 96, HUD_X + 120, HUD_X + 144
+.popseg
 hud_colour: .byte 10, 7, 7, 1, 1, 1, 1      ; light red, yellow, yellow, white...
             .byte 10, 1, 15, 7, 1, 1, 1     ; with hearts: light red, white, light grey, yellow, white...
 

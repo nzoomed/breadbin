@@ -2127,8 +2127,10 @@ init_charset:
 .include "font.inc"
 
 msg_press:      MSG "     PRESS FIRE"
-msg_done:       MSG "   LEVEL COMPLETE!"
+msg_done:       GTEXT "   LEVEL COMPLETE!"   ; (its last 3 spaces are the next message's)
+msg_rapid:      GTEXT "      RAPID FIRE"     ; (its last 5 the next one's)
 msg_over:       MSG "      GAME OVER"
+        .assert msg_over - msg_done = TITLE_LEN + 13, error, "msg_done and msg_rapid end in the next message"
 msg_end:        MSG "WELL DONE - THE END!"
 
 scrrow_lo:
