@@ -22,7 +22,7 @@ see [docs/editor.md](docs/editor.md)).
 
 ## Getting started
 
-**The easy way:** download `breadbin-0.2.2.zip` (or the latest) from
+**The easy way:** download `breadbin-0.3.0.zip` (or the latest) from
 [Releases](https://github.com/nzoomed/breadbin/releases), unzip it and double-click `editor.bat`. The
 zip has the engine already built, so only VICE is needed (step 2 below, to play). Releases also have
 demo games to try in any emulator, among them Sundown Gulch (`games\sundown-gulch`), a western in
