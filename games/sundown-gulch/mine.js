@@ -12,9 +12,10 @@ var P = SG.parts, rep = P.rep, flip = P.flip;
 var RED = P.C.RED, WHITE = P.C.WHITE, YELLOW = P.C.YELLOW, CYAN = P.C.CYAN;
 
 // ---- the rock, and the trodden floor on it ---------------------------------------------
-var stone = P.stones(32, 32, [[4, 5], [13, 2], [17, 7], [25, 4], [30, 13], [9, 12], [20, 15], [2, 20], [13, 20], [26, 22], [7, 28], [18, 27], [21, 23], [31, 29]]);
+// (2 tiles wide, not 4: the characters that saves go to the details below)
+var stone = P.stones(16, 32, [[4, 5], [13, 2], [9, 12], [1, 13], [14, 16], [5, 21], [11, 25], [2, 29], [14, 30]]);
 var ROCK = P.terrain({
-    pixel: stone, colour: RED, crustColour: YELLOW, solid: '#S',
+    pixel: stone, across: 2, colour: RED, crustColour: YELLOW, solid: '#S',
     crust: function (x, y) {
         var deep = 2 + [0, 0, 1, 1, 0, 1, 0, 0][x & 7];
         return y < deep ? ((x * 3 + y * 5) % 11 === 0 ? 'b' : 'Y') : y === deep ? 'b' : y === deep + 1 ? 'k' : null;
@@ -42,7 +43,8 @@ var roof = [34, 31, 30, 34, 38, 44, 52, 61, 50, 41, 37, 33, 30, 31, 33, 32, 35, 
             49, 42, 36, 33, 31, 30, 33, 36, 34, 31, 29, 30, 32, 37, 45, 51, 44, 38, 34, 32, 31, 33, 36, 42, 48, 57, 49, 43, 38, 36, 35, 34];
 // cracks in the far wall: x, y, then steps down of (dx)
 var CRACK = {};
-[[18, 84, '0101-10110'], [23, 88, '1-1011'], [50, 98, '10110-1011'], [46, 103, '-101']].forEach(function (c) {
+[[18, 84, '0101-10110'], [23, 88, '1-1011'], [50, 98, '10110-1011'], [46, 103, '-101'],
+ [12, 82, '1011-1'], [35, 82, '-10-1101'], [58, 88, '01-10-1'], [30, 100, '1-10']].forEach(function (c) {
     var x = c[0], y = c[1];
     (c[2].match(/-?\d/g) || []).forEach(function (d) { CRACK[x + ',' + y] = CRACK[x + ',' + (y + 1)] = true; x += +d; y += 2; });
 });
@@ -68,6 +70,14 @@ var BARS = 'bYk.bYk.';
 var CRATE = ['kkkkkkkk', 'kbbbbbbk', 'kYYYYYYk', 'kYYYYYYk', 'kkkkkkkk', 'kbbbbbbk', 'kkkbkbkk', 'kbkbkkbk',
              'kbkbkkbk', 'kbkbkbbk', 'kbbbbbbk', 'kkkkkkkk', 'kYYYYYYk', 'kYYYYYYk', 'kbbbbbbk', 'kkkkkkkk'];
 
+// the miners' things left about: a pick and a shovel, a water barrel, a heap of ore, a wheelbarrow
+var TOOLS = ['........', 'YYY..YY.', '.YkbYYYY', '..b.YYYY', '..b..YYk', '...b.bk.', '...bbb..', '....b...',
+             '...bbb..', '..b..b..', '..b..b..', '.b....b.', '.b....b.', 'b......b', 'k......k', '........'];
+var BARREL = ['.kkkkkk.', 'kbbbbbbk', 'kkkkkkkk', 'kYYYYYYk', 'kkkkkkkk', 'kbYbbbkk', 'kbYbbbkk', 'kbYbbbkk',
+              'kbYbbbkk', 'kbYbbbkk', 'kbYbbbkk', 'kkkkkkkk', 'kYYYYYYk', 'kkkkkkkk', 'kbYbbbkk', 'kkkkkkkk'];
+var ORE = rep('........', 9).concat(['...kk...', '..kbYk..', '.kbbbbk.', '.kYbkbbk', 'kbbbYbbk', 'kbkbbbYk', 'kkkkkkkk']);
+var BARROW = rep('........', 8).concat(['b.......', '.b......', '..kkkkkk', '..kbbbbk', '...kbbk.', '...kkkk.', '..k.kYYk', '.k...kk.']);
+
 var TILES = [
     { name: 'cave', colour: RED, rows: P.EMPTY }
 ].concat(ROCK.tiles, [
@@ -92,6 +102,10 @@ var TILES = [
         LANTERN.concat(['kkbYYbkk', 'kbYbYYbk', 'kbYYbYbk', 'kkbYYbkk', 'kkbbbbkk'], ['kbkkkkbk', 'bkkbbkkb', 'kkkkkkkk', '.k.kk.k.', 'k.k..k.k', '.k....k.'])] },
     // dynamite
     { name: 'crate', colour: RED, attr: 'solid', rows: CRATE },
+    { name: 'tools', colour: WHITE, rows: TOOLS },
+    { name: 'barrel', colour: YELLOW, rows: BARREL },
+    { name: 'ore', colour: WHITE, rows: ORE },
+    { name: 'wheelbarrow', colour: WHITE, rows: BARROW },
     { name: 'stones', colour: RED, rows: rep('........', 9).concat(['...kk...', '..kbbk..', '.kbbYbk.', '.kbYYkkk', 'kkkkkbbk', 'kbbkbbYk', 'kYYkbYYk']) },
     // the mouth of a side tunnel, framed in timber (a door: up goes through), and the gate's key inside
     { name: 'tunnel top', colour: YELLOW, rows: ['YYYYYYYY', 'bbbYbbbb', 'kkkkkkkk', 'YbkkkkYb'].concat(rep('YbkkkkYb', 12)) },
@@ -111,7 +125,7 @@ TILES.push({ name: 'cave dark', colour: RED, rows: rep('kkkkkkkk', 16) });
 
 var symbols = SG.symbolsFor({
     '.': 'cave', 'S': 'silver', '_': 'deck', 'T': 'deck on post', '|': 'post', '=': 'brace', '-': 'lintel', 'Y': 'lintel on post',
-    '/': 'chain', 'r': 'rails', 'C': 'cart left', 'D': 'cart right', 'l': 'lantern', 'X': 'crate', 'o': 'stones', 't': 'tunnel top', 'y': 'tunnel', 'K': 'gate key', 'G': 'gate top', 'H': 'gate'
+    '/': 'chain', 'r': 'rails', 'C': 'cart left', 'D': 'cart right', 'l': 'lantern', 'X': 'crate', 'o': 'stones', 'P': 'tools', 'B': 'barrel', 'O': 'ore', 'W': 'wheelbarrow', 't': 'tunnel top', 'y': 'tunnel', 'K': 'gate key', 'G': 'gate top', 'H': 'gate'
 });
 Object.keys(ROCK.symbols).forEach(function (k) { symbols[k] = ROCK.symbols[k]; });
 

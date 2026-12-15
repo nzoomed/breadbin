@@ -172,7 +172,7 @@ SG.parts = (function () {
             return (x * 7 + y * 5) % 19 === 0 ? 'Y' : 'b';
         };
     }
-    // Ground cut out of a pattern 4 tiles wide and 2 high: o.pixel(x, y); o.colour; o.noRoof: it never hangs over anything; o.crust(x, y) the
+    // Ground cut out of a pattern 4 tiles wide (o.across: another number) and 2 high: o.pixel(x, y); o.colour; o.noRoof: it never hangs over anything; o.crust(x, y) the
     // open top (8 rows, null: the pattern) in o.crustColour. Gives the tiles, and place(text, take): the
     // map's text with each '#' made the right tile's symbol, take(symbol, tile) told of each.
     var CUT = [0, 0, 1, 1, 0, 0, 0, 1, 2, 1, 1, 0, 0, 1, 1, 0], HANG = [2, 1, 1, 0, 0, 2, 4, 3, 1, 0, 1, 2, 2, 3, 5, 3];
@@ -201,8 +201,9 @@ SG.parts = (function () {
             tiles.push({ name: name, colour: colour, attr: 'solid', rows: rows });
             names[name] = String.fromCharCode(code++); symbols[names[name]] = name;
         }
+        var across = o.across || 4, last = across - 1;
         ['', 'l', 'r'].forEach(function (s) {
-            (s === '' ? [0, 1, 2, 3] : s === 'l' ? [0] : [3]).forEach(function (x) {
+            (s === '' ? rep(0, across).map(function (z, i) { return i; }) : s === 'l' ? [0] : [last]).forEach(function (x) {
                 add('top' + s + x, tile(x, 0, 'top', s), [o.crustColour, o.crustColour, o.colour, o.colour]);
                 if (!o.noRoof) add('bottom' + s + x, tile(x, 0, 'bottom', s), o.colour);
                 for (var y = 0; y < 2; y++) add('ground' + s + x + y, tile(x, y, '', s), o.colour);
@@ -214,7 +215,7 @@ SG.parts = (function () {
             return g.map(function (row, y) {
                 return row.split('').map(function (c, x) {
                     if (c !== '#') return c;
-                    var s = !at(x - 1, y) ? 'l0' : !at(x + 1, y) ? 'r3' : '' + (x & 3);
+                    var s = !at(x - 1, y) ? 'l0' : !at(x + 1, y) ? 'r' + last : '' + (x % across);
                     return names[!at(x, y - 1) ? 'top' + s : !at(x, y + 1) ? 'bottom' + s : 'ground' + s + (y & 1)];
                 }).join('');
             }).join('\n');
