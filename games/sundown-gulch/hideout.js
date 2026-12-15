@@ -55,17 +55,14 @@ function moon(x, y) {
 var MOON = P.picture('moon', 2, 2, WHITE, 'sky', moon);
 // the hills: a black ridge with pines on it, in single pixels: 96 across, then again. It moves at half
 // the foreground's speed (src/far.inc), so it seems far away.
-// (as they were drawn at first, in double pixels: x 1.5 here)
-var near = P.outline([[0, 13], [15, 15], [33, 12], [48, 15], [66, 15], [81, 12], [96, 13]], rep(13, 8));
-var PINES = [[6, 4], [20, 2], [45, 3], [52, 7], [63, 2], [92, 5]];      // x, top
-var TIERS = [0, 0, 1, 1, 2, 1, 2, 3, 2, 3, 4, 3, 4];                       // half a pine's width, down from its top
+// (as they were drawn at first, in double pixels, 48 of them across here instead of 64)
+var near = P.outline([[0, 13], [8, 15], [17, 12], [24, 15], [33, 15], [41, 12], [48, 13]], rep(13, 8));
+var PINES = [[3, 5], [10, 3], [22, 4], [26, 8], [31, 2], [46, 6]];      // x, top
 var RIDGE = rep(0, 16).map(function (z, y) {
-    return rep(0, 96).map(function (q, x) {
+    return rep(0, 96).map(function (q, hx) {
+        var x = hx >> 1;
         if (y > 12 || y >= near(x)) return '#';
-        return PINES.some(function (p) {
-            var dx = Math.min(Math.abs(x - p[0]), 96 - Math.abs(x - p[0])), dy = y - p[1];
-            return dy >= 0 && dx <= TIERS[Math.min(dy, 12)];
-        }) ? '#' : '.';
+        return PINES.some(function (p) { var dy = y - p[1]; return dy >= 0 && Math.abs(x - p[0]) <= (dy < 2 ? 0 : 1 + (dy > 5) - (dy % 4 === 1)); }) ? '#' : '.';
     }).join('');
 });
 // purple mountains behind it, at a quarter of the speed, their feet in the haze
