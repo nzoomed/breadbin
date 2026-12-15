@@ -77,6 +77,9 @@ function cave() {
 // a spire of layered rock (a hoodoo) with its cap, 2 tiles high, and stones lying about
 var SPIRE_TOP = ['........', '........', '........', '..kkkk..', '.kbbbbk.', 'kbbYbbbk', '.kkkkkk.', '..kYYk..',
                  '..kYbk..', '..YYYk..', '.kYYYYk.', '.bbbbbk.', '.kYYYYk.', '.YYbYYk.', '.kkkkkk.', '.YYYYbk.'];
+// (its upper tile has no red: it stands in front of the buttes' purple, and a character has one colour of
+// its own, so the purple there would turn pink. A spire stands on the floor, its upper tile in row 9.)
+SPIRE_TOP = SPIRE_TOP.map(function (r) { return r.replace(/Y/g, 'b'); });
 var SPIRE = ['.YYbYYk.', '.bbbbbk.', '.kYYYYk.', 'kYYYbYYk', 'kYbYYYYk', 'kbbbbbbk', 'kkkkkkkk', 'kYYYYbYk',
              'YYbYYYYk', 'YYYYYYbk', 'bbbbbbbb', 'kkkkkkkk', 'YYYbYYYY', 'YbYYYYbY', 'bbbbbbbb', 'kkkkkkkk'];
 var STONES = rep('........', 9).concat(['........', '....kk..', '.k.kbbk.', 'kbkbYbk.', 'kbbkbbbk', '.kk.kkk.', '........']);
