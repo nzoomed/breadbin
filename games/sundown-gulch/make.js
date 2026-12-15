@@ -79,7 +79,7 @@ SG.make = function () {
         // upper half, 13-24 the lower, and mountains 8 rows high, 25-36. A tile that shows them says which (far: 4 numbers)
         if (def.ridge) {
             def.ridge.concat(def.mountains).forEach(function (r, y) {
-                if (!/^[#.]{96}$/.test(r) || (y < 4 && /#/.test(r)) || (y > 12 && y < 16 && /\./.test(r))) throw new Error(def.name + ': row ' + (y + 1) + ' of the ridge and the mountains (96 of # and .; rows 1-4 empty, 14-16 full)');
+                if (!/^[#.]{96}$/.test(r) || (y < 2 && /#/.test(r)) || (y > 12 && y < 16 && /\./.test(r))) throw new Error(def.name + ': row ' + (y + 1) + ' of the ridge and the mountains (96 of # and .; rows 1-2 empty, 14-16 full)');
             });
             for (var n = 0; n < LF.FAR_CHARS; n++) addChar(def.ridge.concat(def.mountains).slice(Math.floor(n / 12) * 8).slice(0, 8).map(function (r) {
                 return parseInt(r.substr(n % 12 * 8, 8).replace(/#/g, '1').replace(/\./g, '0'), 2);

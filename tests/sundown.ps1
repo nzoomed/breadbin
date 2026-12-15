@@ -380,8 +380,8 @@ try {
     Save-Shot $vm "$out\shot-3-chain.png"
 } finally { Stop-ViceMon $vm }
 
-# the Hideout's far scenery (src/far.inc): the hills' pixels go half as far as the camera, the mountains' a
-# quarter, and the sky stays: on the screen it is always the map strips' columns 0-39, whatever the player does
+# the Hideout's far scenery (src/far.inc): the hills' pixels go half as far as the camera, the mountains' three
+# quarters (so on the screen they move at half and a quarter of its speed), and the sky stays: on the screen it is always the map strips' columns 0-39, whatever the player does
 $vm = Start-Game (New-GameAt 4 12 10 'far' -NoEnemies)
 try {
     function Get-Layer($vm, [int]$at) {                             # a line of pixels, 96 of them
@@ -399,7 +399,7 @@ try {
         Hold $vm $(if ($i -lt 60) { 8 } elseif ($i -lt 120) { 9 } else { 5 }) 1          # right; jumping; jumping back
         $cam = Get-Word $vm 'camx'
         if (-not (Test-Turned $ridge (Get-Layer $vm (0x4808 + 96 + 3)) (($cam -shr 1) - ($from -shr 1)))) { $wrong++ }
-        if (-not (Test-Turned $mounts (Get-Layer $vm (0x4808 + 192 + 3)) (($cam -shr 2) - ($from -shr 2)))) { $wrong++ }
+        if (-not (Test-Turned $mounts (Get-Layer $vm (0x4808 + 192 + 3)) (($cam - ($cam -shr 2)) - ($from - ($from -shr 2))))) { $wrong++ }
         if ($cam -gt $far) { $far = $cam }
         # the screen being shown next, and the colours once they are done
         $cy = (Get-Mem $vm $lbl['cy'] 1 -Hold)[0]; $tops["$cy"] = 1
@@ -415,7 +415,7 @@ try {
             }
         }
     }
-    Check "the hills move half as far as the camera, the mountains a quarter (camera $from to $far, $wrong wrong)" ($far -gt $from + 80 -and $wrong -eq 0)
+    Check "the hills move at half the camera's speed, the mountains a quarter (camera $from to $far, $wrong wrong)" ($far -gt $from + 80 -and $wrong -eq 0)
     Check "the sky stands still ($rows rows, the top at rows $(($tops.Keys | Sort-Object) -join ', '); $sky wrong)" ($rows -gt 200 -and $sky -eq 0)
     Hold $vm 0 30
     Save-Shot $vm "$out\shot-4-ridge.png"

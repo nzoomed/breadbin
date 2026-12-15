@@ -195,7 +195,7 @@ out for it, the outline goes away for up to 2 seconds. So the player's own frame
 **Far scenery** (byte 87; the engine: `src/far.inc`). 1: two layers in single pixels that repeat every 6 tiles, their
 pixels rotated by the engine as the camera moves. Characters 1-24 are a ridge one tile high that moves at half speed (1-12 its upper
 half from left to right, 13-24 the lower), 25-36 mountains one character high that move at a quarter, all with
-a colour below 8 in the map. Only lines 4-12 of the ridge's 16 move, so lines 0-3 must be empty and
+a colour below 8 in the map. Only lines 2-12 of the ridge's 16 move, so lines 0-1 must be empty and
 13-15 full. Where something stands in front, its tile must not show the layers' own pixels, as those couldn't move with the rest.
 2: the rows of characters above byte 82 (the row where the background changes colour) stand still from side to side: stars, a
 moon. The screen always shows the same 40 columns of them, so in those rows the map must repeat every 32 tiles (from its left

@@ -3,12 +3,13 @@
 ;
 ; FAR_RIDGE: two layers that repeat every 6 tiles, in single pixels:
 ;   characters 1-24   a ridge one tile high (1-12 its upper half, 13-24 the lower)
-;                     that moves at half the camera's speed
-;   characters 25-36  mountains one character high, behind it, at a quarter
+; that moves at half the camera's speed on the screen
+;   characters 25-36  mountains one character high, behind it, at a quarter (their
+;                     pixels go along with the camera by three quarters)
 ; The map shows them like any others; as the camera moves, their pixels are
 ; rotated the same way by less, so that on the screen they stay behind. Of the
-; ridge's 16 lines only 4-12 are rotated (the level keeps the others empty or
-; full): about 14 raster lines of time for each pixel, the mountains 12.
+; ridge's 16 lines only 2-12 are rotated (the level keeps the others empty or
+; full): about 17 raster lines of time for each pixel, the mountains 12.
 ; far_frame runs straight after the flip, when the beam is in the border, and
 ; moves them to where they belong on the screen being shown.
 ;
@@ -21,7 +22,7 @@
 
 FAR_CHARS   = 12                ; characters in a row of a layer
 FAR_BASE    = CHARSET + 8       ; character 1
-FAR_JUMP    = 4                 ; further than this in a frame: the camera jumped, so any place will do
+FAR_JUMP    = 6                 ; further than this in a frame: the camera jumped, so any place will do
 SKY_D016    = $17               ; the still sky's scroll register (multicolour, 38 columns)
 
 far_stop    = tmp
@@ -29,7 +30,7 @@ far_n       = tmp2
 
 .pushseg
 .segment "BSS3"
-far_at:     .res 2              ; where each layer is drawn (low byte of the camera's column / 2 or 4)
+far_at:     .res 2              ; where each layer is drawn (low byte of the camera's column / 2, x 3 / 4)
 far_l:      .res 1              ; the layer: 0 the ridge, 1 the mountains
 sky_lim:    .res 1              ; the map's rows above this one stand still (0: none)
 sky_cy:     .res 2              ; the top row each screen's sky is drawn for ($FF: draw it), by
@@ -48,6 +49,9 @@ far_frame:
         pha
         lsr tmp
         ror a
+        eor #$ff                ; camx - camx / 4
+        sec
+        adc camx
         ldx #1
         jsr far_layer
         pla
@@ -117,8 +121,8 @@ far_move:
         ldx #FAR_CHARS * 8 + 4  ; the ridge: the lower half's lines 4-0 ...
         ldy #FAR_CHARS * 8 - 1
         jsr @lines
-        ldx #7                  ; ... and the upper half's 7-4
-        ldy #3
+        ldx #7                  ; ... and the upper half's 7-2
+        ldy #1
 @last:  jsr @lines
         lda far_n
         bmi @inc
