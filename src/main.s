@@ -279,19 +279,7 @@ boot:   sei
         ldx #>__HICODE_SIZE__
         lda #<__HICODE_SIZE__
         jsr boot_copy
-        ; the status bar's only as far as $CA00 (BSS, not in use yet): its place, $9450, may
-        ; still hold the end of a title picture
-        lda #<__HUDCODE_LOAD__
-        ldx #>__HUDCODE_LOAD__
-        sta src
-        stx src + 1
-        lda #<__BSS_RUN__
-        ldx #>__BSS_RUN__
-        sta dst
-        stx dst + 1
-        ldx #>__HUDCODE_SIZE__
-        lda #<__HUDCODE_SIZE__
-        jsr boot_copy
+        BOOT_COPY HUDCODE
         BOOT_COPY HLCODE
         BOOT_COPY EXCODE
         BOOT_COPY FARCODE
@@ -306,7 +294,7 @@ boot:   sei
         ldx #0
         lda #<__SKYCODE_SIZE__
         jsr boot_copy
-        .assert __SKYCODE_SIZE__ < 256 && SKY_STAGE >= __BSS_RUN__ + __HUDCODE_SIZE__, lderror, "SKYCODE is staged in one go, after HUDCODE"
+        .assert __SKYCODE_SIZE__ < 256 && SKY_STAGE >= __BSS_RUN__, lderror, "SKYCODE is staged in one go, in BSS"
         BOOT_COPY LOWCODE
         ; how far the block goes (or a little further): to the end of its title
         ; picture, else of its tune, else of its map
@@ -319,7 +307,7 @@ boot:   sei
         jsr boot_pages
         bne @move
         ldx #LF_OFS_MAP
-        ldy #>MAP_DATA_MAX + 2
+        ldy #>MAP_DATA_MOST + 2
         jsr boot_pages
 @move:  lda #<level_file
         ldy #>level_file
@@ -331,15 +319,9 @@ boot:   sei
         sty dst + 1
         lda #0
         jsr boot_copy
-        ldx #<__HUDCODE_SIZE__ - 1      ; and the status bar's code on to its place
-:       lda __BSS_RUN__,x
-        sta __HUDCODE_RUN__,x
-        dex
-        cpx #$ff
-        bne :-
         jmp game_start          ; game.inc
         .assert PIC_END + level_file - level_data <= $A000, lderror, "a title picture may reach too high before the block is moved"
-        .assert __HUDCODE_SIZE__ < 256, lderror, "HUDCODE is copied on in one go"
+        .assert __HUDCODE_RUN__ = MAP_TOP && __HUDCODE_RUN__ + __HUDCODE_SIZE__ <= $C000, lderror, "HUDCODE goes after the packed map"
 
 ; X: a header offset in the block; Y: pages that may follow there. Returns
 ; X = the pages from the block's start to there (Z clear), or Z set if the
@@ -788,7 +770,7 @@ colour_row:
         adc maprow_lo,y
         sta src
         lda maprow_hi,y
-        adc #>COLMAP
+        adc colmap_hi
         sta src+1
         lda scrrow_lo,x
         sta dst
@@ -927,7 +909,7 @@ edge_prep:
         adc cxs
         sta src
         lda maprow_hi,y
-        adc #>COLMAP
+        adc colmap_hi
         sta src+1
         ldy #0
         lda (src),y

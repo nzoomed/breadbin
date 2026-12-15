@@ -296,17 +296,6 @@ char_attr:
         .res 256 - 34, 0
 
 
-; Meta-tiles: 2x2 characters each.   sky speck grass dirt brick block cloud platf coin flag used bLife bPow bBon heart star diam
-.segment "LEVEL"
-tile_tl:  .byte                         0,   1,    2,   3,    4,    5,    6,   10,  11,  15,  4, 31,  32,  33,  19,  23,  27
-tile_tr:  .byte                         0,   0,    2,   3,    4,    5,    7,   10,  12,  16,  4, 31,  32,  33,  20,  24,  28
-tile_bl:  .byte                         0,   0,    3,   3,    4,    5,    8,    0,  13,  17,  4, 31,  32,  33,  21,  25,  29
-tile_br:  .byte                         0,   0,    3,   3,    4,    5,    9,    0,  14,  18,  4, 31,  32,  33,  22,  26,  30
-; Colour RAM per character of each tile (8 + colour 0-7)
-tile_ctl: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15,  10, 14, 15,  15,  15,  10,  15,  11
-tile_ctr: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15,  10, 14, 15,  15,  15,  10,  15,  11
-tile_cbl: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15,   9, 14, 15,  15,  15,  10,  15,  11
-tile_cbr: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15,   9, 14, 15,  15,  15,  10,  15,  11
 
 ; Multicolour sprite rows: 12 double-wide pixels per row (bit pairs:
 ; 01 = $D025, 10 = the sprite's own colour $D027+n, 11 = $D026).
@@ -552,6 +541,18 @@ squash_frame:
         SROW ".KRRRRRRRRK."
         SROW "KKKKKKKKKKKK"
         .byte 0
+
+; Meta-tiles: 2x2 characters each.   sky speck grass dirt brick block cloud platf coin flag used bLife bPow bBon heart star diam
+; (after the map, the characters and the sprites: the engine copies them on together)
+tile_tl:  .byte                         0,   1,    2,   3,    4,    5,    6,   10,  11,  15,  4, 31,  32,  33,  19,  23,  27
+tile_tr:  .byte                         0,   0,    2,   3,    4,    5,    7,   10,  12,  16,  4, 31,  32,  33,  20,  24,  28
+tile_bl:  .byte                         0,   0,    3,   3,    4,    5,    8,    0,  13,  17,  4, 31,  32,  33,  21,  25,  29
+tile_br:  .byte                         0,   0,    3,   3,    4,    5,    9,    0,  14,  18,  4, 31,  32,  33,  22,  26,  30
+; Colour RAM per character of each tile (8 + colour 0-7)
+tile_ctl: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15,  10, 14, 15,  15,  15,  10,  15,  11
+tile_ctr: .byte                         9,   9,   13,  13,   10,   15,    9,   11,  15,  10, 14, 15,  15,  15,  10,  15,  11
+tile_cbl: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15,   9, 14, 15,  15,  15,  10,  15,  11
+tile_cbr: .byte                         9,   9,   13,  13,   10,   15,    9,    9,  15,   9, 14, 15,  15,  15,  10,  15,  11
 
 
 ; Objects: enemy type, tile X (2 bytes), tile Y (the tile the enemy stands in).

@@ -340,7 +340,7 @@ add_score:
 ; Collision helpers
 ;   t16 -> A = t16 >> 3 (pixel to character)
 .pushseg
-.segment "LOWCODE"                      ; (copied to $0400 at the start: main.s, boot)
+.segment "HICODE"                       ; (copied to $F6BB at the start: main.s, boot)
 shr3:   lda t16+1
         lsr a
         ror t16
@@ -710,10 +710,11 @@ set_cell:
         sta gptr2
         lda maprow_hi,y
         clc
-        adc #>CHARMAP
-        sta gptr+1
-        adc #>(COLMAP - CHARMAP)
+        adc colmap_hi
         sta gptr2+1
+        lda maprow_hi,y
+        ora #>CHARMAP           ; (CHARMAP is $8000)
+        sta gptr+1
         lda sc_col
         and #RING_COLS - 1
         tay

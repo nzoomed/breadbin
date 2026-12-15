@@ -39,7 +39,7 @@ function Cell-Addr($vm, [int]$base, [int]$col, [int]$row) {
 function Get-Cell($vm, [int]$col, [int]$row) { (Get-Mem $vm (Cell-Addr $vm 0x8000 $col $row) 1 -Hold)[0] }
 function Put-Cell($vm, [int]$col, [int]$row, [int]$ch, [int]$co) {
     Put $vm (Cell-Addr $vm 0x8000 $col $row) ([byte[]]$ch)
-    Put $vm (Cell-Addr $vm 0x9500 $col $row) ([byte[]]$co)
+    Put $vm (Cell-Addr $vm (256 * (Get-B $vm 'colmap_hi')) $col $row) ([byte[]]$co)
 }
 
 $vm = Start-ViceMon "-autostartprgmode 1 -autostart `"$build\engine.prg`"" $Port

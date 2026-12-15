@@ -219,7 +219,12 @@ level_init:
         bne @etab
 
         ; --- pointers kept for later: tiles, map, objects
-        LV_PTR LF_OFS_TILES, lv_tiles
+        ldy #LF_OFS_TILES       ; (high)
+        jsr high_ptr
+        lda lv_src
+        sta lv_tiles
+        lda lv_src + 1
+        sta lv_tiles + 1
         LV_PTR LF_OFS_OBJECTS, lv_obj
         jsr sfx_init            ; sound effects (sfx.inc)
         lda ntsc                ; NTSC: enemy speeds x 5/6 (after the copy above)
@@ -274,17 +279,18 @@ lv_magic: .byte "LVL", LF_VERSION
 .pushseg
 .segment "LOWCODE"                      ; (HICODE is full)
 level_move:
+        jsr strip_layout        ; (where it goes depends on the map's height)
         lda level_data + LF_FLAGS
         bmi @moved
         ora #LFF_MOVED
         sta level_data + LF_FLAGS
         LV_PTR LF_OFS_MAP, lv_src
-        lda #<MAPDATA
+        lda mapdata
         sta lv_dst
-        lda #>MAPDATA
+        lda mapdata + 1
         sta lv_dst + 1
-        ldy #0                  ; MAP_DATA_MAX bytes: all that can be there
-        ldx #>MAP_DATA_MAX
+        ldy #0                  ; map_max bytes: all that can be there
+        ldx map_max + 1
 @mpage: lda (lv_src),y
         sta (lv_dst),y
         iny
@@ -293,10 +299,11 @@ level_move:
         inc lv_dst + 1
         dex
         bne @mpage
-@mrest: lda (lv_src),y
+@mrest: cpy map_max            ; (none when it is whole pages)
+        beq @moved
+        lda (lv_src),y
         sta (lv_dst),y
         iny
-        cpy #<MAP_DATA_MAX
         bne @mrest
 @moved: jmp music_load
 
@@ -321,11 +328,86 @@ high_ptr:
         rts
 :       lda lv_src
         clc
-        adc #<MAPDATA
+        adc mapdata
         sta lv_src
         lda lv_src + 1
-        adc #>MAPDATA
+        adc mapdata + 1
         sta lv_src + 1
+        rts
+.popseg
+
+.pushseg
+.segment "BSS"
+colmap_hi:  .res 1              ; the colour map strip's first page (strip_layout)
+mapdata:    .res 2              ; where the packed map and the (high) sections are
+map_max:    .res 2              ; how many bytes they may take there
+mp_ofs:     .res 2              ; mapdata + MP_OFS: the offsets of the map's columns
+.segment "CODE"
+
+; The map strips, then the packed map, for the level's height (LF_MAP_H tiles): the
+; character strip at CHARMAP, the colour strip from the next page, each RING_STRIDE x 2
+; bytes for a row of tiles; the packed map straight after them, to MAP_TOP. A low level
+; leaves its map, characters and sprites more room.
+strip_layout:
+        lda #0
+        sta mapdata
+        tay                     ; (Y: the strip's size, high byte)
+        ldx level_data + LF_MAP_H
+@m:     lda mapdata
+        clc
+        adc #RING_STRIDE * 2
+        sta mapdata
+        bcc :+
+        iny
+:       dex
+        bne @m
+        cmp #1                  ; (carry set: part of a page more)
+        tya
+        adc #>CHARMAP
+        sta colmap_hi
+        sty mapdata + 1
+        adc mapdata + 1         ; (the carry is clear)
+        sta mapdata + 1
+        lda mapdata
+        clc
+        adc #MP_OFS
+        sta mp_ofs
+        lda mapdata + 1
+        adc #0
+        sta mp_ofs + 1
+        lda #<MAP_TOP
+        sec
+        sbc mapdata
+        sta map_max
+        lda #>MAP_TOP
+        sbc mapdata + 1
+        sta map_max + 1
+        rts
+
+; lv_ids: the map's column numbers, after its NCOLS x 2 bytes of offsets (stream_init)
+map_ids:
+        lda mapdata
+        sta lvl
+        lda mapdata + 1
+        sta lvl + 1
+        ldy #MP_NCOLS
+        lda (lvl),y
+        asl a
+        sta lv_ids
+        lda #0
+        rol a
+        sta lv_ids + 1
+        lda (lvl),y
+        bne :+
+        lda #2                  ; (0 = 256)
+        sta lv_ids + 1
+:       lda lv_ids
+        clc
+        adc mp_ofs
+        sta lv_ids
+        lda lv_ids + 1
+        adc mp_ofs + 1
+        sta lv_ids + 1
         rts
 .popseg
 

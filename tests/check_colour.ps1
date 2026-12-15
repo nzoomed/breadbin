@@ -44,7 +44,8 @@ try {
         $cr = Save-Mem $w $c.GetStream() 'camreset.bin' $map['cam_reset'] $map['cam_reset']
         if ($rs[0] -or $cr[0]) { $pend = 'respawn' }
         $col = Save-Mem $w $c.GetStream() 'col.bin' 0xd800 0xdbe7
-        $cmap = Save-Mem $w $c.GetStream() 'cmap.bin' 0x9500 0xa94f
+        $ch = (Save-Mem $w $c.GetStream() 'colmap.bin' $map['colmap_hi'] $map['colmap_hi'])[0] * 256
+        $cmap = Save-Mem $w $c.GetStream() 'cmap.bin' $ch ($ch + 5199)
         $w.WriteLine('x'); $c.Close()
         $wrong = 0; $where = @()
         for ($r = 0; $r -lt 23; $r++) {

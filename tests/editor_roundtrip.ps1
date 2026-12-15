@@ -114,7 +114,7 @@ foreach ($l in Get-Content "$root\build\engine.lbl") {
 $vm = Start-ViceMon "-warp -autostartprgmode 1 -autostart `"$root\build\editor-small.prg`"" 6515
 try {
     Start-Sleep 4
-    $chars = Get-Mem $vm 0x8000 (28 * 104); $cols = Get-Mem $vm 0x9500 (28 * 104)
+    $chars = Get-Mem $vm 0x8000 (28 * 104); $cols = Get-Mem $vm (256 * (Get-Mem $vm $lbl['colmap_hi'] 1)[0]) (28 * 104)
     $rs = Get-Mem $vm $lbl['sm_rs'] 2
 } finally { Stop-ViceMon $vm }
 $rs = $rs[0] + 256 * $rs[1]
@@ -154,7 +154,7 @@ else { 'FAIL the test page made no game with blocks'; exit 1 }
 $want = [Convert]::FromBase64String($lgm.Groups[1].Value)
 $info = $lgi.Groups[1].Value | ConvertFrom-Json
 function Test-Strips($vm, [string]$what, [bool]$coinTaken) {
-    $chars = Get-Mem $vm 0x8000 (50 * 104); $cols = Get-Mem $vm 0x9500 (50 * 104)
+    $chars = Get-Mem $vm 0x8000 (50 * 104); $cols = Get-Mem $vm (256 * (Get-Mem $vm $lbl['colmap_hi'] 1)[0]) (50 * 104)
     $r = Get-Mem $vm $lbl['sm_rs'] 2; $rs = $r[0] + 256 * $r[1]
     $c = Get-Mem $vm $lbl['cx'] 2; $cx = $c[0] + 256 * $c[1]
     $wrong = 0

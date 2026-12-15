@@ -97,7 +97,7 @@ test (`tests\run.bat shoot`, `tests\run.bat measure -Ntsc`).
    and ammunition pickups and blocks; the status bar shows them (`src/hearts.inc`, level format
    version 9). The editor: a Hearts and ammunition section in Settings, the new behaviours and item
    tiles, their problems. So that levels lose little room, the status bar's setup and the hearts' code
-   are copied at start-up to `$9450` and `$C080`, like the setup code under the KERNAL (`c64.cfg`)
+   are copied at start-up to `$BF50` and `$C080`, like the setup code under the KERNAL (`c64.cfg`)
 12. **Enemies that shoot back** - done (for Sundown Gulch, step 4). An enemy type can shoot at the
    player (with shooting on): on the screen, facing the player at its height, every so many steps;
    its shots fly at half the speed of the player's and cost a heart or a life; jumping dodges them
@@ -194,9 +194,9 @@ never needs the engine rebuilt. The format is described in [docs/level-format.md
 
 **Scrolling**
 * The level is 2x2 meta-tiles (80 x 25 tiles in the test level; 20-1000 x 12-25 allowed), packed by
-  columns in the level block (`levels/test/map.s`, packed by `build.ps1`) and copied to `$A980` at the
-  start, with the characters and sprites. Only 64 character columns around the camera are unpacked (`src/stream.inc`), into a character
-  strip (`$8000`) and a colour strip (`$9500`), one byte per 8x8 cell: map column c in place c & 63,
+  columns in the level block (`levels/test/map.s`, packed by `build.ps1`) and copied after the two strips at the
+  start, with the tiles, characters and sprites. Only 64 character columns around the camera are unpacked (`src/stream.inc`), into a character
+  strip (`$8000`) and a colour strip (from the next page), each 208 bytes for a row of tiles, one byte per 8x8 cell: map column c in place c & 63,
   places 0-39 again in 64-103 so any 40 columns read in one piece. As the camera moves, the column at
   the end it moves towards is unpacked into a buffer, then copied in by generated straight-line code
   (two steps of about 25 raster lines, in frames with time to spare). Coins taken are listed, and
@@ -399,7 +399,8 @@ NTSC apart at start-up (`ntsc` in `src/main.s`) and plays the same game at the s
 * On NTSC the game logic can end as late as 2 lines before the flip in the busiest frames.
 * Rounding: on NTSC very small speeds (an enemy speed under 10) can be up to 5% off, and a flyer's bob
   is 5% quicker.
-* A level's packed map, characters and sprites share 5760 bytes (`$A980-$BFFF`): a 1000-tile level must
+* A level's packed map, tiles, characters and sprites share the memory after the map strips, to `$BF4F`:
+  10,224 bytes for a map 14 tiles tall, 5,632 for one 25 tall. A 1000-tile level must
   repeat its columns (at most 256 different ones) enough to fit. At most 255 coins a level are remembered as taken.
 * A sprite only partly above the status strip isn't shown (it pops in/out at the strip edge, like
   at the sides).

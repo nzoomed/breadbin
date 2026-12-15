@@ -90,7 +90,13 @@ var LF = {
     END_LIMIT: 0x4000,
     LEVEL_ADDR_AT: 0x0810,          // the engine keeps where the level blocks go here (src/main.s, start)
     PIC_END: 0x8c00,                // a game with a title picture must end below this (src/level_format.inc)
-    MAP_DATA_MAX: 0xc000 - 0xa980,  // the packed map, characters and sprites are copied to $A980-$BFFF at the start of a level
+    // At the start of a level the packed map, characters and sprites (and tiles) are copied after
+    // the two map strips, which take 208 bytes for each row of tiles (the second from a new page),
+    // up to $BF50 (src/level.inc, strip_layout): the lower the map, the more room they have.
+    mapDataMax: function (h) {
+        var strip = h * 208, at = 0x8000 + Math.ceil(strip / 256) * 256 + strip;
+        return 0xbf50 - at;
+    },
 
     // enemy type flags and behaviours
     ET_GRAV: 1, ET_LEDGE: 2, ET_STOMP: 4, ET_SHOOT: 8,     // (ET_SHOOT: version 9, with shooting on)

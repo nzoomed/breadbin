@@ -133,7 +133,7 @@ MAP_MIN_H       = 12    ; map height in tiles (one screen)
 MAP_MAX_H       = 25
 
 LFF_PLAY        = 1     ; start playing at once, without the title screen (the editor's Play)
-LFF_MOVED       = $80   ; (set by the engine: the map and what follows are at MAPDATA; 0 in a file)
+LFF_MOVED       = $80   ; (set by the engine: the map and what follows are at mapdata; 0 in a file)
 TITLE_LEN       = 21
 
 ; physics block (velocities in 1/256 pixel per frame, signed 16-bit)

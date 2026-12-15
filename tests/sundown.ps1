@@ -127,13 +127,14 @@ try {
     $b = [IO.File]::ReadAllBytes((Join-Path $out 'level-1.prg'))
     $at = $b[$lvAt + 26] + 256 * $b[$lvAt + 27]; $n = $b[$lvAt + 68] + 256 * $b[$lvAt + 69] - $at
     $want = [Convert]::ToBase64String($b, $lvAt + $at, $n)
-    Check "the packed map, characters and sprites are in place ($n bytes)" ([Convert]::ToBase64String((Get-Mem $vm 0xa980 $n)) -eq $want)
+    $md = Get-Mem $vm $lbl['mapdata'] 2; $md = $md[0] + 256 * $md[1]
+    Check "the packed map, characters and sprites are in place ($n bytes)" ([Convert]::ToBase64String((Get-Mem $vm $md $n)) -eq $want)
     Set-Mem $vm $lbl['lives'] ([byte[]](1))
     Set-Mem $vm $lbl['py'] ([byte[]](0, 0x0f))                    # far below the map: falls out
     Check 'the last life lost: GAME OVER' (Wait-Mem $vm $lbl['gstate'] 3 10)
     Check 'then the title again' (Wait-Mem $vm $lbl['gstate'] 1 30)
     Start-Sleep -Milliseconds 500
-    Check 'with the level still whole behind it' ([Convert]::ToBase64String((Get-Mem $vm 0xa980 $n)) -eq $want)
+    Check 'with the level still whole behind it' ([Convert]::ToBase64String((Get-Mem $vm $md $n)) -eq $want)
     Save-Shot $vm "$out\shot-again.png"
 } finally { Stop-ViceMon $vm }
 
@@ -364,7 +365,7 @@ try {
         foreach ($r in ($row * 2), ($row * 2 + 1)) {
             $a = (Get-Mem $vm ($lbl['maprow_lo'] + $r) 1 -Hold)[0] + 256 * (Get-Mem $vm ($lbl['maprow_hi'] + $r) 1 -Hold)[0] + (($col * 2) -band 63)
             $o += Get-Mem $vm (0x8000 + $a) 2 -Hold
-            $o += Get-Mem $vm (0x9500 + $a) 2 -Hold
+            $o += Get-Mem $vm (256 * (Get-Mem $vm $lbl['colmap_hi'] 1 -Hold)[0] + $a) 2 -Hold
         }
         return $o -join ' '
     }
@@ -433,7 +434,7 @@ try {
             $want = Get-Mem $vm (0x8000 + ($cy + $r) * 104) 40 -Hold; $got = Get-Mem $vm ($scr + $r * 40) 40 -Hold
             if (($want -join ' ') -ne ($got -join ' ')) { $sky++ }
             if ($done) {
-                $want = Get-Mem $vm (0x9500 + ($cy + $r) * 104) 40 -Hold; $got = Get-Mem $vm (0xd800 + $r * 40) 40 -Hold
+                $want = Get-Mem $vm (256 * (Get-Mem $vm $lbl['colmap_hi'] 1 -Hold)[0] + ($cy + $r) * 104) 40 -Hold; $got = Get-Mem $vm (0xd800 + $r * 40) 40 -Hold
                 if ((($want | % { $_ -band 15 }) -join ' ') -ne (($got | % { $_ -band 15 }) -join ' ')) { $sky++ }
             }
         }

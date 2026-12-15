@@ -180,9 +180,13 @@ Three leads, found on 14 December 2026:
    4,576 bytes. Dropping up and down scrolling altogether would add little to that: the routine that
    moves the colours down is the same one that moves them right. Width is cheap: a map is packed by
    columns, up to 1,000 tiles, and the strips hold 64 columns of it however wide it is.
-   **Decided: a choice for each game, not a limit for all.** A side-scroller picks low levels and gets
-   the memory; a game with more climbing picks tall ones. As the engine is built beforehand, this
-   means two or three engines for the editor to choose from (the first step of F14).
+   **Decided: a choice for each game, not a limit for all.** **Done** (15 December 2026, not released yet),
+   without a second engine: the engine lays the strips out for each level's own height when it starts
+   (`strip_layout`), and the packed map follows them, so a lower map has more room, up to `$BF50` (the
+   status bar's setup moved there from `$9450`). The tiles moved after the map too. Sundown Gulch's
+   levels (14 tiles tall at most) have 10,224 bytes for map, tiles, characters and sprites (they use
+   6,598-7,217), and the room after the engine went from 5, 517, 581 and 133 bytes to 1,416, 1,376,
+   1,344 and 1,416. A map 25 tiles tall has 128 bytes less than before (5,632).
 
 Not a saving for today's levels: 32 x 32 blocks. With 16-byte blocks the four levels of Sundown Gulch
 would take 1,355-1,844 bytes for blocks and map, against 1,076-1,557 for tiles and packed map now.

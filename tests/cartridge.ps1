@@ -37,11 +37,12 @@ function Test-Level($vm, [int]$n) {
     $got[44] = $got[44] -band 0x7f                                # (LFF_MOVED: set once the map is copied away)
     return [Convert]::ToBase64String($got) -eq [Convert]::ToBase64String([byte[]]$f[2..($len + 1)])
 }
-# The packed map, characters and sprites, the end of the level file, copied to $A980
+# The packed map, characters and sprites, the end of the level file, copied after the map strips (mapdata)
 function Test-Map($vm, [int]$n) {
     $f = $files[$n]
     $at = 2 + $f[28] + 256 * $f[29]; $len = $f.Length - $at
-    $got = Get-Mem $vm 0xa980 $len
+    $m = Get-Mem $vm $lbl['mapdata'] 2
+    $got = Get-Mem $vm ($m[0] + 256 * $m[1]) $len
     return [Convert]::ToBase64String($got) -eq [Convert]::ToBase64String($f, $at, $len)
 }
 

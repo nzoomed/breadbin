@@ -2,7 +2,7 @@
 ; stream.inc - the map, unpacked around the camera
 ;
 ; The level's map stays packed by columns (MP_* in level_format.inc) at
-; MAPDATA. Only RING_COLS (64) character columns of it are unpacked, into the
+; mapdata (level.inc). Only RING_COLS (64) character columns of it are unpacked, into the
 ; character strip (CHARMAP) and the colour strip (COLMAP): map column c in
 ; place c & 63 of each row, places 0-39 also in 64-103 (engine.inc). The strips
 ; hold the columns sm_rs .. sm_rs + 63, from STREAM_BEHIND left of the screen.
@@ -51,7 +51,7 @@ tk_keep:    .res 1              ; how many of them were there at the last checkp
 .popseg
 .popseg
 
-; At the start of a level, after level_init (the map is at MAPDATA)
+; At the start of a level, after level_init (the map is at mapdata)
 .segment "HICODE"
 stream_init:
         ; tl_ptr: the 8 tile tables, NUM_TILES bytes apart (0 = 256)
@@ -75,24 +75,7 @@ stream_init:
         inx
         cpx #14
         bne @tp
-        ; lv_ids: after the offsets, NCOLS x 2 bytes (0 = 256)
-        lda MAPDATA + MP_NCOLS
-        asl a
-        sta lv_ids
-        lda #0
-        rol a
-        sta lv_ids + 1
-        lda MAPDATA + MP_NCOLS
-        bne :+
-        lda #2
-        sta lv_ids + 1
-:       lda lv_ids
-        clc
-        adc #<(MAPDATA + MP_OFS)
-        sta lv_ids
-        lda lv_ids + 1
-        adc #>(MAPDATA + MP_OFS)
-        sta lv_ids + 1
+        jsr map_ids             ; lv_ids (level.inc)
         ; how many columns are kept, and how far the strips go
         lda #RING_COLS
         sta sm_n
@@ -131,7 +114,7 @@ stream_init:
         sta gen + 1
         lda #<SM_OBUF
         sta tmp2
-        lda #>COLMAP
+        lda colmap_hi
         sta tmp
         jsr @gen
         ; entered at the map's last row: (MAP_H - map_ch) x 6 bytes in
@@ -471,21 +454,20 @@ stream_unpack:
         lda (lvl),y             ; which different column
         asl a
         tay
-        bcs @hi
-        lda MAPDATA + MP_OFS,y
-        adc #<MAPDATA           ; (the carry is clear)
-        sta lvl
-        lda MAPDATA + MP_OFS + 1,y
-        adc #>MAPDATA
+        lda mp_ofs + 1          ; its offset (column 128 on: a page further)
+        adc #0
         sta lvl + 1
-        jmp @place
-@hi:    clc
-        lda MAPDATA + MP_OFS + 256,y
-        adc #<MAPDATA
+        lda mp_ofs
         sta lvl
-        lda MAPDATA + MP_OFS + 257,y
-        adc #>MAPDATA
+        lda (lvl),y
+        clc
+        adc mapdata
+        tax
+        iny
+        lda (lvl),y
+        adc mapdata + 1
         sta lvl + 1
+        stx lvl
 @place: lda sm_c                ; its place, and the mirror place
         and #RING_COLS - 1
         sta sm_pl

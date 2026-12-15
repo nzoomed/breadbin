@@ -13,11 +13,14 @@ It reads everything that belongs to the level from there. So an editor can make 
 without an assembler: take the prebuilt engine and append its level block. The level up to its map
 must end below `$4000` (screen memory), counted from `level_data`. What comes from the map on may
 reach past `$4000`, in this order (version 10): the map; the characters, their behaviour and the
-sprites; the music; the title picture. When a level has been loaded the engine copies the map,
-characters, behaviour and sprites together to `$A980` (they may be at most 5760 bytes) and the music
-to `$5900` before it writes above `$4000`, so none of them takes any of the room after the engine.
-When the 5760 bytes are too few, the behaviour and sprites may come before the map instead (the editor
-moves as many there as needed): the engine finds them in both places.
+sprites and the tiles; the music; the title picture. When a level has been loaded the engine copies the
+map, tiles, characters, behaviour and sprites together to just after its two map strips, and the music
+to `$5900`, before it writes above `$4000`, so none of them takes any of the room after the engine.
+The strips take 208 bytes for each row of tiles, so the room after them depends on the map's height:
+10,224 bytes for a map 14 tiles tall, 5,632 for one 25 tall (`LF.mapDataMax` in the editor,
+`strip_layout` in `src/level.inc`). When that is too little, the behaviour, the sprites and then the
+tiles may come before the map instead (the editor moves as many there as needed): the engine finds
+them in both places.
 `build.ps1` and the editor check this.
 
 All 16-bit values are little-endian. Offsets are counted from the start of the block.
@@ -150,7 +153,7 @@ order. A colour RAM value is 8 + a colour 0-7 for a multicolour cell (0-7 alone 
 
 **Map** (version 5), packed by columns: each different column of tiles (top to bottom) is kept once,
 and the map says which one each of its columns is. The editor (`LevelIO.packMap`) and `build.ps1` pack
-it; the engine copies it to `$A980` at the start of a level and unpacks the columns around the camera
+it; the engine copies it after the map strips at the start of a level and unpacks the columns around the camera
 as it scrolls (`src/stream.inc`). Offsets count from the map's start:
 
 | Offset | Size | Meaning |
@@ -161,7 +164,7 @@ as it scrolls (`src/stream.inc`). Offsets count from the map's start:
 | then | | the different columns, from the top, adding up to the map height: (count 1-127, tile) is that many of one tile; (128 + count, then the tiles) is that many tiles, each given |
 
 The test level's 80 x 25 map (2000 tiles) packs to 832 bytes. The map comes after the other sections
-and before the music. Packed, it may be at most 5760 bytes: a long map must repeat its
+and before the music. Packed, with what comes after it, it may be at most the room above (5,632-11,216 bytes, more for a lower map): a long map must repeat its
 columns: each map column takes 1 byte, each different column 2 bytes, 2 for each run
 of the same tile, and 1 for each tile in a list of different ones, with 1 for the list (1000 columns of
 a few kinds take a little over 1000 bytes).

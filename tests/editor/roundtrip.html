@@ -123,11 +123,11 @@
     });
     attempt('a level that is too big is refused', function () {
         // a block whose map starts at offset s and runs to its end
-        function block(s, len) { var b = new Uint8Array(len); b[LF.VER] = 5; b[LF.OFS_MAP] = s & 255; b[LF.OFS_MAP + 1] = s >> 8; return b; }
+        function block(s, len) { var b = new Uint8Array(len); b[LF.VER] = 5; b[LF.MAP_H] = 14; b[LF.OFS_MAP] = s & 255; b[LF.OFS_MAP + 1] = s >> 8; return b; }
         function refused(b) { try { LevelIO.buildGame(engine, b); } catch (e) { return true; } return false; }
-        var room = LevelIO.spaceFor(engine), max = LF.MAP_DATA_MAX;
+        var room = LevelIO.spaceFor(engine), max = LF.mapDataMax(14);
         var ok = !refused(block(room, room + max)) && refused(block(room + 1, room + 2)) && refused(block(room, room + max + 1));
-        log(ok, 'a level that is too big is refused (' + room + ' bytes fit after the engine, then a map of ' + max + ')');
+        log(ok, 'a level that is too big is refused (' + room + ' bytes fit after the engine, then a map 14 tiles tall of ' + max + ')');
     });
     attempt('a file that is not a level is refused', function () {
         var threw = false;

@@ -57,7 +57,7 @@ function Put-Tile($vm, [int]$col, [int]$row, [int[]]$ch, [int]$co) {
     $k = 0
     foreach ($d in @(@(0, 0), @(1, 0), @(0, 1), @(1, 1))) {
         Put $vm (Cell-Addr $vm 0x8000 ($col + $d[0]) ($row + $d[1])) ([byte[]]$ch[$k])
-        Put $vm (Cell-Addr $vm 0x9500 ($col + $d[0]) ($row + $d[1])) ([byte[]]$co)
+        Put $vm (Cell-Addr $vm (256 * (Get-B $vm 'colmap_hi')) ($col + $d[0]) ($row + $d[1])) ([byte[]]$co)
         $k++
     }
 }

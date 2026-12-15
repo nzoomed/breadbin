@@ -567,10 +567,10 @@ var LevelIO = (function () {
             ofs(LF.OFS_ANIMS, 0);
         }
 
-        o = out.length;
-        for (var k = 0; k < 4; k++) p.tiles.forEach(function (t) { out.push(t.chars[k]); });
-        for (k = 0; k < 4; k++) p.tiles.forEach(function (t) { out.push(t.colours[k]); });
-        ofs(LF.OFS_TILES, o);
+        // (the tiles go after the map with the characters, below)
+        var tiles = [];
+        for (var k = 0; k < 4; k++) p.tiles.forEach(function (t) { tiles.push(t.chars[k]); });
+        for (k = 0; k < 4; k++) p.tiles.forEach(function (t) { tiles.push(t.colours[k]); });
 
         o = out.length;
         p.objects.forEach(function (ob) { out.push(ob.type, ob.x & 255, ob.x >> 8, ob.y); });
@@ -603,18 +603,20 @@ var LevelIO = (function () {
         }
         ofs(LF.OFS_DOORS, dr.length ? put(dr) : 0);
 
-        // the map, packed by columns, after everything the engine reads in place; then what it
-        // copies on when a level starts: characters, their behaviour, sprites. All of these go
-        // to $A980 together first, so they take none of the room below $4000.
-        // When they are too much for it, sprites and behaviour stay before the map, as many as needed.
+        // the map, packed by columns, after everything the engine reads in place; then the tiles and
+        // what it copies on when a level starts: characters, their behaviour, sprites. All of these
+        // go after the map strips together first (LF.mapDataMax: more room for a low map), so they
+        // take none of the room below $4000. When they are too much for it, sprites, behaviour and
+        // then the tiles stay before the map, as many as needed.
         var packed = packMap(p.map), movable = [
             { field: LF.OFS_ATTR, bytes: p.charAttr },
             { field: LF.OFS_PLAYER, bytes: unhex(p.sprites.player.join('')) },
             { field: LF.OFS_ENEMY, bytes: unhex(p.sprites.enemies.map(function (f) { return f.join(''); }).join('')) },
-            { field: LF.OFS_SQUASH, bytes: unhex(p.sprites.squash) }
+            { field: LF.OFS_SQUASH, bytes: unhex(p.sprites.squash) },
+            { field: LF.OFS_TILES, bytes: tiles }
         ], high = packed.length + nChars * 8 + movable.reduce(function (a, s) { return a + s.bytes.length; }, 0);
-        [2, 1, 0, 3].forEach(function (k) {
-            if (high <= LF.MAP_DATA_MAX) return;
+        [2, 1, 0, 3, 4].forEach(function (k) {
+            if (high <= LF.mapDataMax(p.map.height)) return;
             movable[k].low = true;
             high -= movable[k].bytes.length;
             ofs(movable[k].field, put(movable[k].bytes));
@@ -665,12 +667,12 @@ var LevelIO = (function () {
     }
     // How a level block fits next to the engine. Everything before its map must
     // end below $4000 (screen memory); the map, characters and sprites come after
-    // it and may reach past $4000, as the engine copies them to $A980 first, so
-    // they must be at most MAP_DATA_MAX bytes together (f.map; the map alone:
+    // it and may reach past $4000, as the engine copies them after the map strips first, so
+    // they must be at most LF.mapDataMax(its height) bytes together (f.map; the map alone:
     // f.packed). (The tune after them is copied away next.)
     function fit(enginePrg, levelBytes) {
         var room = spaceFor(enginePrg), before = u16(levelBytes, LF.OFS_MAP);
-        var f = { room: room, before: before, map: levelLength(levelBytes) - before, mapMax: LF.MAP_DATA_MAX, errors: [] };
+        var f = { room: room, before: before, map: levelLength(levelBytes) - before, mapMax: LF.mapDataMax(levelBytes[LF.MAP_H]), errors: [] };
         f.packed = levelBytes[LF.VER] >= 10 ? u16(levelBytes, LF.OFS_CHARS) - before : f.map;
         if (before > room) f.errors.push('is ' + before + ' bytes without its map, characters and sprites: ' + (before - room) +
             ' too many to fit after the engine (' + room + ' bytes free).');

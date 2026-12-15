@@ -43,10 +43,11 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $5200-$53BF  status bar sprites
 ; $5400-$57FF  enemy sprites (8 frames + mirrored), $5800 squashed enemy ($5840-$58DF: debug histogram)
 ; $5900-$66FF  music: the game's tune (music.inc); it may also use zero page $F0-$FF
-; $8000-$944F  character map strip (RING_STRIDE x MAP_H)
-; $9450-$94FF  HUDCODE: the status bar's setup (c64.cfg, main.s boot)
-; $9500-$A94F  colour map strip      (under BASIC ROM, which is banked out)
-; $A980-$BFFF  the level's packed map, characters and sprites, copied here at the start (MAPDATA)
+; $8000-        character map strip (RING_STRIDE x the level's rows: 2,912 bytes for 14 tiles, 5,200 for 25)
+;   colmap_hi    colour map strip, the same size, from the next page (part under BASIC ROM, banked out)
+;   mapdata      the level's packed map, characters and sprites, copied here at the start, to $BF4F
+;                (strip_layout, main.s: 10,224 bytes for a map 14 tiles tall, 5,632 for 25)
+; $BF50-$BFFF  HUDCODE: the status bar's setup (c64.cfg, main.s boot)
 ; $6700-$7D30  generated colour shift routine (camera moving left)
 ; $7D40-$7DFF  SKYCODE: the background's colours (sky.inc; c64.cfg, main.s boot, game.inc)
 ; $C000-$C07F  entry points of the generated colour shift rows
@@ -79,8 +80,8 @@ colrow_left_hi  = COLROW_TABS + $60
 edge_left       = $CF00
 edge_right      = $CF20
 DBG_HIST        = $5840 ; debug builds: logic-time histogram, 2 x 40 buckets x 2 bytes
-MAPDATA         = $A980 ; the packed map (MAP_DATA_MAX bytes, to $BFFF)
-MAP_DATA_MAX    = $C000 - MAPDATA
+MAP_TOP         = $BF50 ; the packed map (at mapdata, map_max bytes: strip_layout) ends here, at HUDCODE
+MAP_DATA_MOST   = MAP_TOP - CHARMAP - RING_STRIDE * 4 * MAP_MIN_H    ; (its room for the lowest map, or a little more)
 TAKEN_LO        = $C100 ; coins taken: column (low, high byte), row of the top-left cell
 TAKEN_HI        = $C200
 TAKEN_ROW       = $C300
@@ -89,9 +90,9 @@ SCREEN_A        = $4000
 SCREEN_B        = $4400
 CHARSET         = $4800
 CHARMAP         = $8000
-COLMAP          = $9500
-.assert CHARMAP + RING_STRIDE * MAP_H <= $9450, error, "the character map strip runs into HUDCODE (c64.cfg)"
-.assert COLMAP + RING_STRIDE * MAP_H <= MAPDATA, error, "the colour map strip runs into the packed map"
+; (the colour map strip: at the page colmap_hi, after the character map strip; then the
+; packed map, at mapdata. Both depend on the level's height: strip_layout, main.s)
+.assert CHARMAP + RING_STRIDE * MAP_H * 2 + $100 <= MAP_TOP, error, "the tallest map's strips run into HUDCODE"
 
 ; D018 values: screen offset in the high nibble, charset ($0800 in bank) in bits 1-3
 D018_A          = ((SCREEN_A & $3FFF) / $0400) << 4 | ((CHARSET & $3FFF) / $0800) << 1
