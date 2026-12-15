@@ -288,7 +288,7 @@ try {
     Check "and up at the mouth goes back to the hall (x $(Get-Word $vm 'px'))" ((Get-Word $vm 'px') -eq 110 * 16 + 2)
 } finally { Stop-ViceMon $vm }
 
-# the Hideout's open cabin (level4.js): its door is column 97, and column 176 of the room from column 173 on
+# the Hideout's open cabin (level4.js): its door is column 97, and column 182 of the room from column 179 on
 $vm = Start-Game (New-GameAt 4 97 10 'cabin-door' -NoEnemies)
 try {
     Hold $vm 0 5
@@ -296,7 +296,7 @@ try {
     Hold $vm 1 2
     Hold $vm 0 10
     $x = Get-Word $vm 'px'
-    Check "the Hideout: up at the open door goes into the cabin (x $x, camera $(Get-Word $vm 'camx'))" ($x -eq 176 * 16 + 2 -and (Get-Word $vm 'camx') -eq 173 * 16)
+    Check "the Hideout: up at the open door goes into the cabin (x $x, camera $(Get-Word $vm 'camx'))" ($x -eq 182 * 16 + 2 -and (Get-Word $vm 'camx') -eq 179 * 16)
     Save-Shot $vm "$out\shot-4-inside.png"
     Put-At $vm (187 * 16) 10
     Hold $vm 0 40
@@ -311,7 +311,7 @@ try {
         Hold $vm $d[0] 80
         Check "at the cabin's $($d[1]) end the floor goes on (x $(Get-Word $vm 'px'), row $(Get-Row $vm))" ((Get-Row $vm) -eq 10 -and (Get-Mem $vm $lbl['lives'] 1 -Hold)[0] -eq 3)
     }
-    Put-At $vm (176 * 16) 10
+    Put-At $vm (182 * 16) 10
     Hold $vm 0 5
     Hold $vm 1 2
     Hold $vm 0 6
@@ -380,27 +380,44 @@ try {
     Save-Shot $vm "$out\shot-3-chain.png"
 } finally { Stop-ViceMon $vm }
 
-# the Hideout's far scenery (src/far.inc): the ridge's pixels go half as far as the camera, and the moon stays
+# the Hideout's far scenery (src/far.inc): the hills' pixels go half as far as the camera, the mountains' a
+# quarter, and the sky stays: on the screen it is always the map strips' columns 0-39, whatever the player does
 $vm = Start-Game (New-GameAt 4 12 10 'far' -NoEnemies)
 try {
-    function Get-Ridge($vm) {                                     # its line 11 (of 0-15), 96 pixels
-        $b = Get-Mem $vm (0x4800 + 8) 192 -Hold
-        return -join (0..11 | % { [Convert]::ToString($b[96 + $_ * 8 + 3], 2).PadLeft(8, '0') })
+    function Get-Layer($vm, [int]$at) {                             # a line of pixels, 96 of them
+        $b = Get-Mem $vm $at 96 -Hold
+        return -join (0..11 | % { [Convert]::ToString($b[$_ * 8], 2).PadLeft(8, '0') })
+    }
+    function Test-Turned([string]$was, [string]$now, [int]$by) {
+        $by = ($by % 96 + 96) % 96
+        return $now -eq $was.Substring(96 - $by) + $was.Substring(0, 96 - $by)
     }
     Hold $vm 0 10
-    $first = Get-Ridge $vm; $from = Get-Word $vm 'camx'; $wrong = 0; $moons = @{}
-    for ($i = 0; $i -lt 130; $i++) {
-        Hold $vm $(if ($i -lt 70) { 8 } else { 4 }) 1
+    $ridge = Get-Layer $vm (0x4808 + 96 + 3); $mounts = Get-Layer $vm (0x4808 + 192 + 3); $from = Get-Word $vm 'camx'
+    $far = 0; $wrong = 0; $sky = 0; $rows = 0; $tops = @{}
+    for ($i = 0; $i -lt 190; $i++) {
+        Hold $vm $(if ($i -lt 60) { 8 } elseif ($i -lt 120) { 9 } else { 5 }) 1          # right; jumping; jumping back
         $cam = Get-Word $vm 'camx'
-        $by = ((($cam -shr 1) - ($from -shr 1)) % 96 + 96) % 96
-        $now = Get-Ridge $vm
-        if ($now -ne $first.Substring(96 - $by) + $first.Substring(0, 96 - $by)) { $wrong++ }
+        if (-not (Test-Turned $ridge (Get-Layer $vm (0x4808 + 96 + 3)) (($cam -shr 1) - ($from -shr 1)))) { $wrong++ }
+        if (-not (Test-Turned $mounts (Get-Layer $vm (0x4808 + 192 + 3)) (($cam -shr 2) - ($from -shr 2)))) { $wrong++ }
         if ($cam -gt $far) { $far = $cam }
-        $n = (Get-Mem $vm $lbl['v_count'] 1 -Hold)[0] - 1
-        $moons["$((Get-Mem $vm ($lbl['v_xl'] + $n) 1 -Hold)[0])"] = 1
+        # the screen being shown next, and the colours once they are done
+        $cy = (Get-Mem $vm $lbl['cy'] 1 -Hold)[0]; $tops["$cy"] = 1
+        $scr = $(if ((Get-Mem $vm $lbl['back_hi'] 1 -Hold)[0] -eq 0x40) { 0x4400 } else { 0x4000 })
+        $done = (Get-Mem $vm $lbl['colour_pending'] 1 -Hold)[0] -eq 0
+        for ($r = 0; $cy + $r -lt 9; $r++) {
+            $rows++
+            $want = Get-Mem $vm (0x8000 + ($cy + $r) * 104) 40 -Hold; $got = Get-Mem $vm ($scr + $r * 40) 40 -Hold
+            if (($want -join ' ') -ne ($got -join ' ')) { $sky++ }
+            if ($done) {
+                $want = Get-Mem $vm (0x9500 + ($cy + $r) * 104) 40 -Hold; $got = Get-Mem $vm (0xd800 + $r * 40) 40 -Hold
+                if ((($want | % { $_ -band 15 }) -join ' ') -ne (($got | % { $_ -band 15 }) -join ' ')) { $sky++ }
+            }
+        }
     }
-    Check "the ridge moves half as far as the camera, there and back (camera $from to $far, $wrong of 130 frames wrong)" ($far -gt $from + 80 -and $wrong -eq 0)
-    Check "the moon stands still (x $($moons.Keys -join ', '))" ($moons.Count -eq 1 -and $moons['236'])
+    Check "the hills move half as far as the camera, the mountains a quarter (camera $from to $far, $wrong wrong)" ($far -gt $from + 80 -and $wrong -eq 0)
+    Check "the sky stands still ($rows rows, the top at rows $(($tops.Keys | Sort-Object) -join ', '); $sky wrong)" ($rows -gt 200 -and $sky -eq 0)
+    Hold $vm 0 30
     Save-Shot $vm "$out\shot-4-ridge.png"
 } finally { Stop-ViceMon $vm }
 

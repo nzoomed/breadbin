@@ -462,6 +462,8 @@ setup:
         jsr stream_active       ; and the enemies around it
         jsr enemies_spawn
 
+        jsr sky_still           ; (far.inc)
+
         ; draw the first screen straight into A
         lda #>SCREEN_A
         sta back_hi
@@ -486,6 +488,8 @@ setup:
         sta $d018
         lda next_d016
         sta $d016
+        sta sky_d016
+        sta sky_fine
         lda next_d011
         sta $d011
         jsr game_resume         ; lives, score, state; the status bar
@@ -509,7 +513,7 @@ main_loop:
         lda #0
         sta tick
         sta no_prep
-        jsr far_frame           ; the far ridge, for the screen now shown (far.inc)
+        jsr far_frame           ; the far scenery, for the screen now shown (far.inc)
 
         ; --- just after the flip: fix colour RAM if the screen moved -------
         lda colour_pending
@@ -573,7 +577,6 @@ main_loop:
         jsr draw_player
 :       jsr draw_shots          ; (shots.inc)
         jsr draw_enemies
-        jsr draw_moon           ; (far.inc)
         jsr mux_finish
         lda hud_dirty
         beq :+
@@ -764,9 +767,12 @@ colour_row:
         clc
         adc cy
         tay
-        lda maprow_lo,y
-        clc
-        adc cxs
+        lda cxs
+        cpy sky_lim             ; (likewise)
+        bcs :+
+        lda #0
+:       clc
+        adc maprow_lo,y
         sta src
         lda maprow_hi,y
         adc #>COLMAP
@@ -842,8 +848,13 @@ colour_next_row:
         inc col_next
         lda colour_pending
         cmp #2
-        beq :+
-        jmp colour_row          ; up / full rewrite: from the map
+        bne @map                ; up / full rewrite: from the map
+        txa                     ; a still sky too
+        clc
+        adc cy
+        cmp sky_lim
+        bcs :+
+@map:   jmp colour_row
 :       lda colour_off
         cmp #$ff
         beq @left
@@ -1066,9 +1077,12 @@ prep_step:
         clc
         adc prep_cy
         tay
-        lda maprow_lo,y
-        clc
-        adc prep_cx
+        lda prep_cx
+        cpy sky_lim             ; (a sky that stands still: always the same columns)
+        bcs :+
+        lda #0
+:       clc
+        adc maprow_lo,y
         sta src
         lda maprow_hi,y
         adc #>CHARMAP
@@ -1114,7 +1128,7 @@ set_prep:
         clc
         adc cy
         sta prep_cy
-        lda #0
+        jsr sky_first           ; (the top row, or below a still sky)
         sta prep_row
         lda #1
         sta prep_active
@@ -1352,6 +1366,7 @@ camera_reset:
         jsr stream_reset        ; the map strips around the new position
         jsr stream_active       ; and the enemies around it (here, where the
         jsr enemies_spawn       ; frame is lost anyway)
+        jsr sky_still           ; (far.inc)
         lda cxs
         sta prep_cx
         lda cy
@@ -1828,11 +1843,20 @@ commit:
         clc
         adc cy
         sta cy
+        ldx front               ; this screen's sky is drawn for that row
+        sta sky_cy,x
         jsr flip_buffers
         lda cdy
         bmi @up
-        beq :+
+        beq @side
         lda #40
+        bne :+
+@side:  lda sky_lim             ; sideways: a still sky keeps its colours
+        sec
+        sbc cy
+        bcc @all
+        sta col_next
+@all:   lda #0
 :       clc
         adc cdx
         sta colour_off          ; +1, -1, +39, +40 or +41

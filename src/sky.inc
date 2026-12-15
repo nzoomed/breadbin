@@ -16,9 +16,11 @@ SKY_LAST        = STRIP_LINE - 8 ; a change below this line isn't worth it (the 
 .pushseg
 .segment "BSS"
 sm_lit:         .res 1  ; (stream.inc: the run being unpacked is a list of tiles)
-next_sky:       .res 4  ; for the next flip: the timer's length, its control byte, the colour at the top
+next_sky:       .res 5  ; for the next flip: the timer's length, its control byte, the colour and $d016 at the top
 sky_go:         .res 1  ; those being shown
 sky_top:        .res 1
+sky_d016:       .res 1
+sky_fine:       .res 1  ; $d016 below the row (above it too, but for a sky that stands still: far.inc)
 .popseg
 
 sky_nmi:
@@ -27,6 +29,8 @@ sky_nmi:
         bpl :+
         lda level_data + LF_BG
         sta $d021
+        lda sky_fine
+        sta $d016
 :       pla
         rti
 
@@ -97,4 +101,11 @@ sky_calc:
 @all:   ldy level_data + LF_SKY_COL
 @set:   stx next_sky + 2
         sty next_sky + 3
+        lda next_d016
+        cpx #0
+        beq :+
+        ldy sky_lim
+        beq :+
+        lda #SKY_D016
+:       sta next_sky + 4
         rts

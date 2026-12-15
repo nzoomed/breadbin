@@ -81,16 +81,15 @@ LF_SKY_COL      = 83    ; the background colour above it
 LF_OFS_DOORS    = 84    ; -> doors and rooms (DR_* below), 0 = none: the map is one room
 LF_XSPR         = 86    ; the sprite number of 24 more frames kept after the tune (XS_* below), 0 = none
 ; version 10 also: far scenery (far.inc)
-LF_FAR          = 87    ; 1: characters 1-24 are a ridge that moves at half speed
-LF_MOON_X       = 88    ; a moon that stands still: its sprite's X, 0 = none
-LF_MOON_Y       = 89    ; and its Y + the camera's row of pixels
-LF_HEADER_SIZE  = 90
+LF_FAR          = 87
+FAR_RIDGE       = 1     ; characters 1-36 are a ridge and mountains that move more slowly
+FAR_SKY         = 2     ; the rows above LF_SKY_ROW stand still
+LF_HEADER_SIZE  = 88
 ; the frames at LF_XSPR (the game file's music section holds them after the tune, on a 64 byte
 ; border, also when there is no tune): enemy frames 3 and 4 of 4 types, the same facing left;
-; then the player's outline, a hires sprite shown black over each of its 4 frames, and facing left; then the moon
+; then the player's outline, a hires sprite shown black over each of its 4 frames, and facing left
 XS_OUTLINE      = 16
-XS_MOON         = 24
-XS_COUNT        = 25
+XS_COUNT        = 24
 
 ; doors and rooms: the character and colour a taken coin leaves in the rooms after the first (in the
 ; first: LF_COIN_CHAR), the number of those rooms, then the first column of each, in characters

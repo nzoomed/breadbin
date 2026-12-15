@@ -32,7 +32,7 @@ var EARTH = P.terrain({
 });
 
 // ---- behind: the night, the last light, and pines on the hills ---------------------------------
-// The background is black above character row 11 and red below it (skyRow, below).
+// The background is black above character row 9 and red below it (skyRow, below).
 function bands(pairs) { return pairs.split(' ').map(function (p) { return rep(p, 4).join(''); }); }
 function stars(list) {
     return rep(0, 16).map(function (z, y) { return rep(0, 8).map(function (q, x) { return list.some(function (s) { return s[0] === x && s[1] === y; }) ? 'Y' : '.'; }).join(''); });
@@ -40,11 +40,19 @@ function stars(list) {
 var BACK = [
     { name: 'stars 0', colour: [WHITE, BLUE, YELLOW, WHITE], rows: stars([[1, 3], [6, 12]]) },
     { name: 'stars 1', colour: [BLUE, WHITE, WHITE, BLUE], rows: stars([[6, 4], [2, 10]]) },
-    { name: 'dusk 1', colour: BLUE, rows: bands('.. .. .. .. .Y .. .. Y. .. .Y .. Y. .Y Y. .Y Y.') },
-    { name: 'dusk 2', colour: [BLUE, BLUE, PURPLE, PURPLE], rows: bands('YY .Y YY Y. YY YY YY YY YY YY YY YY YY YY YY YY') },
-    { name: 'dusk 3', colour: PURPLE, rows: bands('YY .Y YY Y. .Y Y. .Y Y. .. .. .. .. .. .. .. ..') }
+    { name: 'dusk 1', colour: BLUE, rows: bands('.. .Y .. Y. .Y Y. YY .Y').concat(rep('YYYYYYYY', 8)) },
+    { name: 'dusk 2', colour: PURPLE, rows: rep('YYYYYYYY', 8).concat(bands('YY .Y YY Y. .Y Y. .Y ..')) }
 ];
-// (the moon is a sprite that stands still: SG.moon in art.js, moonX and moonY below)
+// the moon, 2 tiles each way, all of it in the black part of the sky (a cell can't hold its white and the
+// dusk's blue) and low enough to show while the sheriff is on the ground. The stars and the moon stand still
+// (far: 2, below), so they repeat every 32 tiles, and of those only the first 20 ever show.
+function moon(x, y) {
+    var dx = (x - 7.5) * 2, dy = y - 20.5, d = dx * dx + dy * dy;
+    if (d > 126) return '.';
+    if ([[5, 16, 2.4], [9.5, 13.5, 1.5], [9.5, 24, 2.8], [5, 25.5, 1.4]].some(function (c) { var a = (x - c[0]) * 2, b = y - c[1]; return a * a + b * b < c[2] * c[2] * 1.7; })) return 'b';
+    return 'Y';
+}
+var MOON = P.picture('moon', 2, 2, WHITE, 'sky', moon);
 // the hills: a black ridge with pines on it, in single pixels: 96 across, then again. It moves at half
 // the foreground's speed (src/far.inc), so it seems far away.
 var near = P.outline([[0, 11], [9, 12], [20, 9], [31, 11], [44, 13], [57, 10], [66, 12], [80, 8], [89, 10], [96, 11]], rep(13, 8));
@@ -58,8 +66,18 @@ var RIDGE = rep(0, 16).map(function (z, y) {
         }) ? '#' : '.';
     }).join('');
 });
-// what shows of it round a post or a roof in front of it: no trees, as that can't move with the rest
-var RIDGE_TILES = [0, 1, 2, 3, 4, 5].map(function (n) { return { name: 'ridge ' + n, colour: BLACK, rows: rep('........', 11).concat(rep('kkkkkkkk', 5)) }; });
+// purple mountains behind it, at a quarter of the speed, their feet in the haze
+var peaks = P.outline([[0, 5], [9, 1], [14, 3], [23, 0], [33, 5], [43, 2], [49, 4], [60, 0], [66, 2], [72, 1], [84, 5], [90, 3], [96, 5]], rep(6, 8));
+var MOUNTAINS = rep(0, 8).map(function (z, y) {
+    return rep(0, 96).map(function (q, x) { return y >= peaks(x) && (y < 6 || (y === 6 ? x % 4 !== 1 : x % 2)) ? '#' : '.'; }).join('');
+});
+// what shows of them round a post or a roof in front: no trees or peaks, as that can't move with the rest
+var FAR = [].concat.apply([], [0, 1, 2, 3, 4, 5].map(function (n) {
+    return [
+        { name: 'ridge ' + n, colour: BLACK, far: [1, 2, 13, 14].map(function (c) { return c + n * 2; }), rows: rep('........', 11).concat(rep('kkkkkkkk', 5)) },
+        { name: 'mountains ' + n, colour: [0, 0, PURPLE, PURPLE], far: [0, 0, 25 + n * 2, 26 + n * 2], rows: rep('........', 11).concat(rep('YYYYYYYY', 3), ['Y.YYY.YY', 'Y.Y.Y.Y.']) }
+    ];
+}));
 
 // ---- the cabins ------------------------------------------------------------------------------
 // logs, four rows each, their round ends at the corners
@@ -97,7 +115,7 @@ var SIGN = P.pairs('KEEP OUT').map(function (two, i, all) {
 
 var TILES = [
     { name: 'sky', colour: 0, rows: P.EMPTY }
-].concat(EARTH.tiles, BACK, RIDGE_TILES, P.timber(YELLOW), [
+].concat(EARTH.tiles, BACK, MOON.tiles, FAR, P.timber(YELLOW), [
     // down a ravine
     { name: 'deep 1', colour: 0, rows: bands('kk .k k. .k kk .k kk k. kk kk kk kk kk kk kk kk') },
     { name: 'haze', colour: 0, rows: bands('kk kk .k kk k. .k k. .k k. .. .k .. k. .. .. ..') },
@@ -144,16 +162,18 @@ SG.hideout = {
     },
     backdrop: function (x, y) {
         var m;
-        if (x >= 173) return y < 6 || y > 10 ? 'deep' : 'sky';          // in the cabin
+        if (x >= 179) return y < 6 || y > 10 ? 'deep' : 'sky';          // in the cabin
         if (y >= 11) return y === 11 ? 'deep 1' : 'deep';
         if (y === 10) return 'sky';
         if (y === 9) return 'haze';
         if (y === 8) return 'deep';
         if (y === 7) return 'ridge ' + x % 6;
-        if (y === 6) return 'dusk 3';
+        if (y === 6) return 'mountains ' + x % 6;
         if (y === 5) return 'dusk 2';
         if (y === 4) return 'dusk 1';
-        m = Math.sin((x % 40) * 12.9898 + y * 78.233) * 43758.5453;       // (scattered)
+        x %= 32;
+        if ((y === 2 || y === 3) && x >= 13 && x < 15) return MOON.at(x - 13, y - 2);
+        m = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;       // (scattered)
         m -= Math.floor(m);
         return m < 0.15 ? 'stars 0' : m < 0.3 ? 'stars 1' : 'sky';
     }
@@ -173,13 +193,12 @@ SG.tileSets.push({
     colours: {
         border: 0,          // black
         background: 2,      // red: the last light
-        sky: 0, skyRow: 11, // black: the night above character row 11 (the lower half of 'dusk 2')
+        sky: 0, skyRow: 9,  // black: the night above character row 9 (the lower half of 'dusk 1')
         mc1: 8,             // b  orange: wood, firelight
         mc2: 0,             // k  black: outlines
-        far: 1,             // the ridge moves at half speed
-        moonX: 236, moonY: 103  // the moon stands still, in the black part of the sky
+        far: 3              // the hills move more slowly (1), the stars and the moon stand still (2)
     },
-    ridge: RIDGE,
+    ridge: RIDGE, mountains: MOUNTAINS,
     tiles: TILES,
     blocks: P.BLOCKS,
     symbols: symbols

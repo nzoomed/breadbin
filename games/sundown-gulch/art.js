@@ -197,19 +197,6 @@ SG.squash = [BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLAN
     '....KKKK....',
     BLANK];
 
-// the moon over the Hideout, which stands still (S: its craters; in the game after the tune, as the outline is)
-SG.moon = (function () {
-    var craters = [[3.4, 5, 2.6], [7.4, 3.6, 1.6], [7.6, 11, 3.2], [3.2, 13, 2], [5.6, 8, 1.2]], rows = [];
-    for (var y = 0; y < 21; y++) {
-        for (var x = 0, r = ''; x < 12; x++) {
-            var dx = (x - 5.5) * 2, dy = y - 9, d = dx * dx + dy * dy;
-            r += d > 86 ? '.' : craters.some(function (c) { var a = (x - c[0]) * 2, b = y - c[1]; return a * a + b * b < c[2] * c[2]; }) ? 'S' : 'R';
-        }
-        rows.push(r);
-    }
-    return rows;
-})();
-
 // ---- settings ----------------------------------------------------------------------
 // the song on the title screen (tune.s: 1 the title, 2 the gallop, 3 the tense theme;
 // each level names its own)

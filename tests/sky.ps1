@@ -57,6 +57,8 @@ foreach ($m in @(@('PAL', 51), @('NTSC', 51))) {
         $bad = 0; $seen = 0; $offs = @()
         $r0 = [math]::Ceiling($camy / 8) + 1
         for ($row = $r0; $row -lt $r0 + 18; $row++) {
+            # (no life lost to the enemy that comes by: the redraw after it would show the last row's colours)
+            Set-Mem $vm $lbl['invul'] ([byte[]](200))
             Set-Mem $vm ($lbl['level_data'] + 82) ([byte[]]($row)); Wait-Frames $vm 6
             foreach ($k in 1..2) {
                 Save-Shot $vm $shot

@@ -282,7 +282,7 @@ flip_irq:
         lda frame_ready
         beq @skip
         lda next_d016
-        sta $d016
+        sta sky_fine
         lda next_d011
         sta $d011
         lda next_d018
@@ -295,6 +295,8 @@ flip_irq:
         sta sky_go
         lda next_sky + 3
         sta sky_top
+        lda next_sky + 4
+        sta sky_d016
         lda build_half
         sta show_half
         eor #1
@@ -325,7 +327,9 @@ flip_irq:
         inc dbg_missed+1
 .endif
 @spr:   lda sky_top             ; the background from the top, and the timer that
-        sta $d021               ; changes it further down (sky_nmi)
+        sta $d021               ; changes it further down (sky_nmi); the scroll likewise
+        lda sky_d016
+        sta $d016
         lda sky_go
         sta $dd0e
         lda d01c_show           ; game sprites are multicolour, but the player's outline

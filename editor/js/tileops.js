@@ -124,7 +124,7 @@ var TileOps = (function () {
         var keep = [], map = new Array(n), seen = {};
         for (var c = 0; c < n; c++) {
             // (an animation's stay together, and a far ridge's keep their numbers)
-            if (animOf(p, c) >= 0 || (p.colours.far && c <= LF.FAR_CHARS)) { map[c] = keep.length; keep.push(c); continue; }
+            if (animOf(p, c) >= 0 || (p.colours.far & 1 && c <= LF.FAR_CHARS)) { map[c] = keep.length; keep.push(c); continue; }
             if (!users[c]) { map[c] = -1; continue; }
             var key = p.chars[c] + ':' + p.charAttr[c];
             if (seen.hasOwnProperty(key)) { map[c] = map[seen[key]]; continue; }
