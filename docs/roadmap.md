@@ -10,9 +10,11 @@ Written 11 December 2026, after phase 10 (blocks and pickups). Every test passed
 
 In no fixed order yet; feedback from players may change it.
 
-1. **The flickering line in the Hideout's sky**: B6.
-2. **A faster engine**, making more of the hardware: F18.
-3. **A longer Sundown Gulch**, with more levels: S1.
+1. **A faster engine**, making more of the hardware: F18.
+2. **A longer Sundown Gulch**, with more levels: S1.
+3. **Enemies that keep coming**, a set number at a time: F19.
+
+Done since 0.3.0: the flickering line in the Hideout's sky (B6).
 
 ## Bugs
 
@@ -55,25 +57,21 @@ frames on PAL and 2-7% on NTSC, in bursts.
 * Left: those frames are the sum of everything (the player, shots, enemies, drawing and sorting 10 or
   more sprites, a scroll). Fewer of the ambush's enemies moving at a time would help most.
 
-### B6. A pink line flickers above the Hideout's pines (S-M, engine)
+### B6. A pink line flickers above the Hideout's pines - fixed after 0.3.0
 
-Seen in play in 0.3.0 (Sundown Gulch, level 4): a horizontal line in the purple band above the pine
-trees flickers now and then. One cause is fixed already (0.3.0: on a frame shown twice, the timer for
-the sky's colour changes started from the wrong value, so the changes came too early), but the line is
-still seen, so there is another.
+Seen in play in 0.3.0 (Sundown Gulch, level 4), mostly while walking: a horizontal line in the purple band above
+the pine trees. It had two causes:
 
-Not found yet. Where to look first:
+* On a frame shown twice, the timer for the sky's colour changes started from the wrong value, so the changes
+  came too early (fixed in 0.3.0).
+* The band's changes came one line too late: `sky_one` (`src/sky.inc`) added with the carry still set. That put the
+  first one at the very end of the mountains' row. The next line is a bad line, where the VIC-II takes the
+  processor's time, so a change a few cycles later still waited a whole line, and the line showed the sky's red. Measured
+  while walking: 1 in 400 frames on PAL.
 
-* The colour changes come from a timer interrupt (`sky_nmi`, `src/sky.inc`) that is right to about two
-  lines, and the tiles have to hide that. Is there a place in the band where they don't?
-* What can make it later than that: the lines where the VIC-II takes the processor's time (the first of
-  each character row, and sprites), and another interrupt at the same moment.
-* The far mountains and pines (`src/far.inc`): their characters are redrawn as the camera moves. Could
-  the beam be drawing them at that moment?
-
-First find out when it happens: standing still or walking, with enemies near or not, PAL or NTSC. Then
-record the line of every colour change over a few thousand frames, also in a crowd, and add that to the
-tests.
+The carry is cleared now, and the Hideout's band starts a line higher, in the middle of the lines that hide
+the change. In 800 frames of walking on PAL, and as many on NTSC, every change stayed about two lines clear of
+the end. `tests\sky.ps1` checks where the beam is at a band's changes.
 
 ### Fixed while writing this
 
@@ -371,6 +369,23 @@ before and after, on PAL and NTSC, and kept only if it is worth its memory.
   and colour copies. Games must still run without one.
 * **A real C64:** everything so far was measured in VICE only. Try PAL and NTSC machines, and the
   cartridge image on one.
+
+### F19. Enemies that keep coming (M, engine and editor) - an idea from play
+
+Instead of every enemy standing in its place from the start: a set number at a time, and when one is beaten
+another comes, until a total is reached.
+
+What is there already: only the enemies near the screen are moved (16 at most); the others wait in a list. One
+that has to wait is placed later, off the screen, so it walks in (`ob_again`, `src/enemies.inc`). A beaten one only has to
+become "waiting" again instead of "gone".
+
+* **In the ambushes first.** There it helps most: fewer enemies at once means fewer missed frames (B5), and the fight can
+  still be as long. Elsewhere, placed enemies suit the jumps and the gunmen on roofs.
+* **It needs a total.** The goal is locked until the ambush is beaten, so it must end; and endless enemies would give
+  endless points.
+* **To decide:** how many at a time, how many in all, how long until the next, from one side or both, and what a checkpoint
+  keeps.
+* **Editor:** a setting on a placed enemy (how many times it comes back), so old levels play as before.
 
 ## Sundown Gulch
 

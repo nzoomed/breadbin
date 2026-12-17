@@ -197,7 +197,7 @@ SG.tileSets.push({
         mc1: 8,             // b  orange: wood, firelight
         mc2: 0,             // k  black: outlines
         far: 3,             // the hills move more slowly (1), the stars and the moon stand still (2)
-        bandRow: 13, bandLine: 6, bandEnd: 16, band: 4  // purple behind the pines: from line 6 of the mountains' row to under the ridge
+        bandRow: 13, bandLine: 5, bandEnd: 16, band: 4  // purple behind the pines: from line 5 of the mountains' row to under the ridge
     },
     ridge: RIDGE, mountains: MOUNTAINS,
     tiles: TILES,

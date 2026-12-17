@@ -160,7 +160,8 @@ sky_one:
         bne :+
         ldy level_data + LF_BAND_LINE
 :       sty src
-        adc src                 ; (carry clear)
+        clc                     ; (cpx set it: the change came a line late)
+        adc src
         bcc :+
         inc src + 1
         clc
