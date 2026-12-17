@@ -76,6 +76,7 @@ var LF = {
     MAX_COLUMNS: 256,   // different columns of tiles in a map
     MAX_ETYPES: 4,
     MAX_OBJECTS: 48,    // the engine uses the first 48 enemies
+    MAX_AGAIN: 7,       // an enemy comes back at most so often once beaten (bits 5-7 of its type)
     NEAR_ENEMIES: 16,   // ... but moves only 16 at a time, those starting near the screen:
     NEAR_TILES: 27,     // within this many tiles (the screen and 4 tiles left of it, 3 right)
     MAX_ANIMS: 8,
@@ -89,7 +90,7 @@ var LF = {
     LOAD_ADDR: 0x0801,
     END_LIMIT: 0x4000,
     LEVEL_ADDR_AT: 0x0810,          // the engine keeps where the level blocks go here (src/main.s, start)
-    PIC_END: 0x8c00,                // a game with a title picture must end below this (src/level_format.inc)
+    PIC_END: 0x8e00,                // a game with a title picture must end below this (src/level_format.inc)
     // At the start of a level the packed map, characters and sprites (and tiles) are copied after
     // the two map strips, which take 208 bytes for each row of tiles (the second from a new page),
     // up to $BF50 (src/level.inc, strip_layout): the lower the map, the more room they have.

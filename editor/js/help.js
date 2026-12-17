@@ -58,7 +58,7 @@ var Help = (function () {
         '<tr><td>R</td><td>Rectangle</td><td>drag out a rectangle</td></tr>',
         '<tr><td>I</td><td>Pick</td><td>click a tile on the map to paint with it</td></tr>',
         '<tr><td>P</td><td>Player start</td><td>click or drag</td></tr>',
-        '<tr><td>E</td><td>Enemies</td><td>click to place the chosen type, drag to move, right-click to remove</td></tr>',
+        '<tr><td>E</td><td>Enemies</td><td>click to place the chosen type, drag to move, right-click to remove; <b>Comes back</b> says how often the one clicked comes back once beaten (from the side of the screen, so few at a time can make a long fight)</td></tr>',
         '<tr><td>G</td><td>Play from here</td><td>click a spot: the game starts with the player there (the level is not changed)</td></tr>',
         '<tr><td>D</td><td>Doors</td><td>click the two tiles a door joins, drag to move, right-click to remove</td></tr>',
         '<tr><td>O</td><td>Rooms</td><td>click a column to start a new room there; again to remove it</td></tr>',

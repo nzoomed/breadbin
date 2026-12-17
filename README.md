@@ -151,7 +151,7 @@ From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` 
 .\tests\eshots.ps1        # enemies that shoot back, frame by frame in VICE: facing the player at its height, half speed, a heart lost; how often; facing away, the player above, a jump over it: no hit; waiting when it comes on screen
 .\tests\sky.ps1           # a second background colour for the sky, in VICE, PAL and NTSC: it changes on the right line at every height of the screen
 .\tests\goals.ps1         # checkpoints and locked goals, frame by frame in VICE: locked while enemies near it are not beaten, open once they are; a checkpoint becomes the start, a life lost starts there
-.\tests\sundown.ps1       # Sundown Gulch (games\sundown-gulch) built and played in VICE: the title picture and song, hearts and shots, gunmen that shoot, a jump in each of the 4 levels, a chasm, the saloon's door, the room behind it and the key upstairs, each level's goal locked until the ambush is beaten, a lamp post (checkpoint)
+.\tests\sundown.ps1       # Sundown Gulch (games\sundown-gulch) built and played in VICE: the title picture and song, hearts and shots, gunmen that shoot, a jump in each of the 4 levels, a chasm, the saloon's door, the room behind it and the key upstairs, each level's goal locked until the ambush is beaten, the Hideout's gang coming back 4 at a time, a lamp post (checkpoint)
 .\tests\speed.ps1         # Sundown Gulch's ambushes (after make.ps1), the sheriff fighting in them: the frames the game misses; the music must not miss any
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC; -Level build\measure-long.bin: a long level; -Shoot: shooting on)
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work (-Ntsc too)
@@ -391,6 +391,8 @@ there. The same level without enemies, and with 16 of the flyers on the right en
   | After | 1.7%, 2.7%, 2.9%, 3.1% | 2%, 4.8%, 5.9%, 7% |
 
   The music missed the same frames before, and none now.
+* After 0.3.0: in the Hideout's ambush 4 enemies at a time, each place's next one coming once the last is beaten,
+  instead of all 8 at once. It misses 2% of its frames on PAL instead of 5.9%, and 5.4% on NTSC instead of 11.5%.
 
 **NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and
 less time in the bottom border before the beam reaches the top of the screen. The engine tells PAL and

@@ -8,7 +8,7 @@
 ; on the bottom of the tile), if it is further right than where it would start
 ; now, with the pickup sound. With GOAL_LOCKED it finishes the level only once
 ; every enemy that starts within GOAL_NEAR pixels of it (left or right) is
-; beaten: squashed, shot, or fallen out (ob_st 2); until then a touch plays the
+; beaten for the last time: squashed, shot, or fallen out (ob_st 2); until then a touch plays the
 ; block sound and the status bar says how many are left for a second. Enemies come
 ; back with a life lost.
 ;
@@ -93,7 +93,7 @@ goal_touch:
         bne @next
         cpy #<(2 * GOAL_NEAR)
         bcs @next
-@left:  inc gl_n
+@left:  jsr gl_add
 @next:  dex
         bne @each
         lda gl_n
@@ -194,6 +194,22 @@ msg_taken:  MSG "YOU HAVE THE KEY"
 GL_SLOT     = 9                 ; where its number goes
 GL_SHOW     = 64                ; frames it stays after the last touch
 GL_AGAIN    = 16                ; still touched with fewer left: counted and shown again
+
+; Enemy X - 1 of the list is to be beaten, as often as it still comes back: 99 at most
+.pushseg
+.segment "CODE"
+gl_add: lda ob_t - 1,x
+        and #$1c
+        lsr a
+        lsr a
+        sec
+        adc gl_n
+        cmp #100
+        bcc :+
+        lda #99
+:       sta gl_n
+        rts
+.popseg
 
 ; t16 = (A + 256 x cidxh) x 8
 gl_x8:  sta t16

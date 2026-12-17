@@ -56,8 +56,9 @@ vis_i:   .res 1
 .pushseg
 .segment "BSS2"
 OB_KEPT  = $82          ; ob_st: beaten before the last checkpoint
+OB_TYPE  = 3            ; ob_t: the bits of the type
 ; the level's enemies, sorted by x (enemies_load)
-ob_t:    .res MAXOBJ    ; type
+ob_t:    .res MAXOBJ    ; bits 0-1 type, 5-7 how often it comes back once beaten (LF_OFS_OBJECTS), 2-4 how often still
 ob_xl:   .res MAXOBJ    ; start x in pixels
 ob_xh:   .res MAXOBJ
 ob_ty:   .res MAXOBJ    ; start row in tiles
@@ -86,6 +87,9 @@ e_obj:   .res MAXE      ; the slot's enemy in the list
 ; from its start the next time).
 ; A squashed enemy, or one that fell out, stays gone until a life is lost; one that
 ; was gone when the player touched a checkpoint stays gone after that too.
+; One that comes back (ob_t) is waiting again instead, as often as it says: so a few keep coming, rather than
+; all standing there at once. It starts from its start if that is off the screen, else it comes in from the
+; side (ob_edge); a chaser then comes however far away the player is.
 .segment "HICODE"
 enemies_load:
         ldx #0
@@ -210,6 +214,7 @@ enemies_init:
         cmp #2
         bne :+
         ldy e_obj,x
+        jsr ob_beaten
         sta ob_st,y
 :       lda #0
         sta e_state,x
@@ -224,11 +229,22 @@ enemies_init:
         sta sh_fire
         ldx ob_n
         beq @none
-:       lda ob_st - 1,x
+@ob:    lda ob_st - 1,x
         and ob_key
         sta ob_st - 1,x
-        dex
-        bne :-
+        lda ob_key
+        and #2
+        bne :+                  ; (a door: they come back as often as was left)
+        lda ob_t - 1,x
+        and #$e3
+        sta ob_t - 1,x
+        lsr a
+        lsr a
+        lsr a
+        ora ob_t - 1,x          ; (bits 0-1 of it are 0: bits 3-4 were)
+        sta ob_t - 1,x
+:       dex
+        bne @ob
 @none:  lda #0
         sta ob_retry
         lda #1
@@ -431,16 +447,22 @@ ob_again:
         sta t16
         lda t16 + 1
         adc #0
-        bne @off               ; (far right, or left: negative)
+        beq @on
+        cmp #>360
+        bne @off                ; (far right, or left: negative)
         lda t16
         cmp #<360
         bcs @off
-        lda #RETRY_FRAMES       ; on the screen: later
+@on:    jsr ob_back             ; on the screen: one that comes back comes in from the side
+        beq @wait
+        jsr ob_edge
+        bcc @one
+@wait:  lda #RETRY_FRAMES       ; (or later)
         sta ob_retry
         bne @n
 @off:   jsr e_spawn
         bcs @d                  ; no slot: it tries again later
-        dec ob_key + 1
+@one:   dec ob_key + 1
         beq @more
 @n:     iny
         bne @a
@@ -448,6 +470,148 @@ ob_again:
 @more:  lda #RETRY_FRAMES       ; (2 placed: any more, later)
         sta ob_retry
         rts
+
+; Enemy Y of the list is beaten: A = its new ob_st, waiting (0) if it comes back once more, else gone (2)
+ob_beaten:
+        lda ob_t,y
+        and #$1c
+        beq @gone
+        lda ob_t,y
+        sec
+        sbc #4
+        sta ob_t,y
+        lda #0
+        rts
+@gone:  lda #2
+        rts
+
+; Z clear if enemy Y was beaten before (and comes back)
+ob_back:
+        lda ob_t,y
+        lsr a
+        lsr a
+        lsr a
+        eor ob_t,y
+        and #$1c
+        rts
+
+; Enemy Y comes back while its start is on the screen: into a free slot just off the screen, at the side
+; nearer its start, or else the other, where there is room for it at its start's height (and, if it falls, ground
+; somewhere below). Carry set if it can't. Keeps Y.
+ob_edge:
+        sty ob_key + 2
+        ldx #1                  ; from the right, facing left
+        lda ob_xl,y
+        sec
+        sbc camx
+        sta t16
+        lda ob_xh,y
+        sbc camx + 1
+        bmi @left
+        bne @side
+        lda t16
+        cmp #160
+        bcs @side
+@left:  dex
+@side:  stx ob_key + 3
+        jsr @try
+        bcc @in
+        lda ob_key + 3
+        eor #1
+        sta ob_key + 3
+        jsr @try
+        ldy ob_key + 2
+        bcs @out
+@in:    ldy ob_key + 2
+        jsr e_spawn
+        bcs @out
+        lda t16
+        sta e_xl,x
+        lda t16 + 1
+        sta e_xh,x
+        lda ob_key + 3
+        sta e_dir,x
+@out:   rts
+; Is there room at side ob_key + 3? t16 = the x there
+@try:   ldx ob_key + 3
+        lda camx
+        clc
+        adc @lo,x
+        and #$f8                ; (on a cell, so it is 2 wide)
+        sta t16
+        lda camx + 1
+        adc @hi,x
+        sta t16 + 1
+        bmi @no
+        lda t16                 ; in the room, and where the map strips hold the map
+        cmp camx_min
+        lda t16 + 1
+        sbc camx_min + 1
+        bcc @no
+        lda t16
+        cmp act_lo
+        lda t16 + 1
+        sbc act_lo + 1
+        bcc @no
+        lda px_max
+        cmp t16
+        lda px_max + 1
+        sbc t16 + 1
+        bcc @no
+        lda t16
+        adc #E_W - 1            ; (carry set)
+        tax
+        lda t16 + 1
+        adc #0
+        cpx act_hi
+        sbc act_hi + 1
+        bcc :+
+@no:    sec
+        rts
+:
+        lda t16 + 1             ; its columns and rows
+        lsr a
+        sta ccol1
+        lda t16
+        ror a
+        lsr ccol1
+        ror a
+        lsr ccol1
+        ror a
+        sta ccol0
+        clc
+        adc #1
+        sta ccol1
+        ldy ob_key + 2
+        lda ob_ty,y
+        asl a
+        sta crow
+        lda #ATTR_SOLID
+        sta cmask
+        jsr scan_row
+        bcs @no
+        inc crow
+        jsr scan_row
+        bcs @no
+        ldy ob_key + 2          ; ground below?
+        lda ob_t,y
+        and #OB_TYPE
+        tay
+        lda et_flags,y
+        and #ET_GRAV
+        beq @yes
+        lda #ATTR_SOLID | ATTR_ONEWAY
+        sta cmask
+@down:  inc crow
+        lda crow
+        cmp map_ch
+        bcs @no
+        jsr scan_row
+        bcc @down
+@yes:   clc
+        rts
+@lo:    .byte <(-24), <336
+@hi:    .byte >(-24), >336
 
 ; Enemy Y of the list into a free slot (X), if it is waiting and there is one.
 ; Keeps Y.
@@ -482,6 +646,7 @@ e_spawn:
         sta e_state,x
         sta e_dir,x             ; start facing left
         lda ob_t,y
+        and #OB_TYPE
         sta e_type,x
         lda ob_xl,y
         sta e_xl,x
@@ -511,13 +676,20 @@ e_spawn:
         sta e_ccol,x
         lda e_hop_t
         sta e_timer,x
-        clc
+        jsr ob_back             ; (a chaser that comes back: from any distance)
+        beq :+
+        lda #1
+        sta e_phase,x
+:       clc
         rts
 
-; Slot X gives its enemy back: waiting again (A = 0), or gone for good (A = 2)
+; Slot X gives its enemy back: waiting again (A = 0), or beaten (A = 2)
 e_free:
         ldy e_obj,x
-        sta ob_st,y
+        cmp #2
+        bne :+
+        jsr ob_beaten
+:       sta ob_st,y
         lda #0
         sta e_state,x
         sta e_act,x
@@ -771,20 +943,26 @@ beh_chase:
         sbc e_xh,x
         sta t16+1
         bmi @left
-        bne @fall               ; 256+ pixels away
+        bne @far                ; 256+ pixels away
         lda t16
         cmp #E_CHASE_RANGE
-        bcs @fall
+        bcs @far
         cmp #4
         bcc @fall               ; right underneath: stay put
         lda #0
         beq @go
+@far:   lda e_phase,x           ; too far, but for one that came back (e_spawn)
+        beq @fall
+        lda #0
+        beq @go
 @left:  cmp #$ff
-        bne @fall
+        bne @farl
         lda t16
         cmp #<(-E_CHASE_RANGE)
-        bcc @fall
-        lda #1
+        bcs @l
+@farl:  lda e_phase,x
+        beq @fall
+@l:     lda #1
 @go:    sta e_dir,x
         lda espeed
         jsr e_set_vx

@@ -21,7 +21,7 @@
 .include "engine.inc"
 
 PV_BITMAP       = $A000      ; (not $E000: the engine's HICODE is there)
-PV_SCREEN       = $8C00      ; (above PIC_END, below the character ROM the VIC sees at $9000)
+PV_SCREEN       = $8C00      ; (below the character ROM the VIC sees at $9000; only the picture's colours may reach it: show)
 PV_D018         = ((PV_SCREEN & $3FFF) / $0400) << 4 | ((PV_BITMAP & $3FFF) / $0400)
 
 SRC             = $f0
@@ -49,10 +49,15 @@ show:   stx SRC
         ldx #>(PIC_SCREEN - PIC_BITMAP)
         ldy #<(PIC_SCREEN - PIC_BITMAP)
         jsr copy
-        lda #>PV_SCREEN
-        ldx #>(PIC_COLOUR - PIC_SCREEN)
-        ldy #<(PIC_COLOUR - PIC_SCREEN)
-        jsr copy
+        lda SRC                 ; the screen last: the picture's colours may lie where it goes
+        pha
+        clc
+        adc #<(PIC_COLOUR - PIC_SCREEN)
+        sta SRC
+        lda SRC + 1
+        pha
+        adc #>(PIC_COLOUR - PIC_SCREEN)
+        sta SRC + 1
         lda #$d8
         ldx #>(PIC_BG - PIC_COLOUR)
         ldy #<(PIC_BG - PIC_COLOUR)
@@ -61,6 +66,15 @@ show:   stx SRC
         lda (SRC),y             ; the background, and the border the same
         sta $d020
         sta $d021
+        pla
+        sta SRC + 1
+        pla
+        sta SRC
+        lda #>PV_SCREEN
+        ldx #>(PIC_COLOUR - PIC_SCREEN)
+        ldy #<(PIC_COLOUR - PIC_SCREEN)
+        jsr copy
+        .assert PIC_END - (PIC_SIZE - PIC_COLOUR) <= PV_SCREEN, error, "the screen would go over itself while it is copied"
         lda $dd02               ; VIC bank 2 ($8000-$BFFF)
         ora #$03
         sta $dd02

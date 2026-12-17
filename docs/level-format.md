@@ -169,9 +169,12 @@ columns: each map column takes 1 byte, each different column 2 bytes, 2 for each
 of the same tile, and 1 for each tile in a list of different ones, with 1 for the list (1000 columns of
 a few kinds take a little over 1000 bytes).
 
-**Objects**: entries of 4 bytes, enemy type, tile column (2 bytes), tile row (the tile the enemy
+**Objects**: entries of 4 bytes, enemy type (bits 0-1; bits 5-7: how often it comes back once beaten, 0-7), tile column (2 bytes), tile row (the tile the enemy
 stands in), ending with `$FF`. At most 48 enemies are used, in any order (the engine sorts them
 by column; it moves at most 16 at a time, those starting near the screen). (Version 4: 3 bytes, the column 1 byte.)
+One that comes back starts from its place if that is off the screen, else it comes in from the side nearer its place (or the
+other, if there is no room or no ground there). It then counts as beaten only after the last time. A life lost gives it all
+its times again.
 
 **Enemy types**: 5 tables, each one byte per type, one after the other:
 
@@ -378,12 +381,12 @@ its viewer:
 
 When the game starts on its title screen and the block has a picture, the engine copies the viewer
 to `$C400` and calls it before the first level is set up, while that memory is still free: it copies
-the picture into VIC bank 2 (bitmap `$A000`, screen `$8000`, colour RAM: where the map goes later) and
+the picture into VIC bank 2 (bitmap `$A000`, screen `$8C00`, colour RAM: where the map goes later) and
 shows it. The engine then moves the tune into place, and the viewer starts the title song and plays it once a
 frame until fire (or space) is pressed; the song goes on into the title screen. The picture is not
 kept: when the title comes back after a game, it is level 1 running, as without a picture. The
 viewer calls no engine code and uses only the game variables at `$7E00` (the tune's init and play
 addresses at `$7E0A`, and `$7E0E`, which it sets to 1 when a song is playing), so a block keeps
 working with a newer engine. Without `"PV"` after the picture the engine shows nothing. A game file with a picture
-must end below `$8C00` once it is in place after the engine (the
+must end below `$8E00` once it is in place after the engine (the
 editor checks this).

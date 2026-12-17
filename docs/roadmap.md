@@ -12,9 +12,8 @@ In no fixed order yet; feedback from players may change it.
 
 1. **A faster engine**, making more of the hardware: F18.
 2. **A longer Sundown Gulch**, with more levels: S1.
-3. **Enemies that keep coming**, a set number at a time: F19.
 
-Done since 0.3.0: the flickering line in the Hideout's sky (B6).
+Done since 0.3.0: the flickering line in the Hideout's sky (B6), and enemies that keep coming (F19).
 
 ## Bugs
 
@@ -354,7 +353,7 @@ Time is what limits it: in the biggest fights the game already misses up to 9% o
 ### F18. Make more of the hardware (L, engine)
 
 The aim: no slowdown in Sundown Gulch's ambushes (B5), and time to spare for more on the screen. Today the
-last one misses 5.9% of its frames on PAL and 11.5% on NTSC. Each step is measured with `tests\speed.ps1`
+worst miss 4.5% of their frames on PAL (the Silver Mine) and 7.6% on NTSC (Red Rock Canyon). Each step is measured with `tests\speed.ps1`
 before and after, on PAL and NTSC, and kept only if it is worth its memory.
 
 * **Measure first:** where a busy frame's time goes (enemies, shots, sorting the sprites, the scroll, the
@@ -370,22 +369,20 @@ before and after, on PAL and NTSC, and kept only if it is worth its memory.
 * **A real C64:** everything so far was measured in VICE only. Try PAL and NTSC machines, and the
   cartridge image on one.
 
-### F19. Enemies that keep coming (M, engine and editor) - an idea from play
+### F19. Enemies that keep coming (M, engine and editor) - done after 0.3.0, on trial in the Hideout
 
-Instead of every enemy standing in its place from the start: a set number at a time, and when one is beaten
-another comes, until a total is reached.
+An enemy can come back 0-7 times once beaten: from its place if that is off the screen, else from the side of the
+screen; a chaser then comes however far away the player is (`ob_beaten`, `ob_edge` in `src/enemies.inc`). A locked goal counts every
+time. A life lost brings them all back; a checkpoint keeps only those beaten for the last time. In the editor: **Comes back**, in
+the Enemies tool. It costs a level 370 bytes of the room after the engine.
 
-What is there already: only the enemies near the screen are moved (16 at most); the others wait in a list. One
-that has to wait is placed later, off the screen, so it walks in (`ob_again`, `src/enemies.inc`). A beaten one only has to
-become "waiting" again instead of "gone".
+The Hideout's ambush has 4 at a time and 8 in all, as many as before. It misses 2% of its frames on PAL instead of 5.9%, and
+5.4% on NTSC instead of 11.5%.
 
-* **In the ambushes first.** There it helps most: fewer enemies at once means fewer missed frames (B5), and the fight can
-  still be as long. Elsewhere, placed enemies suit the jumps and the gunmen on roofs.
-* **It needs a total.** The goal is locked until the ambush is beaten, so it must end; and endless enemies would give
-  endless points.
-* **To decide:** how many at a time, how many in all, how long until the next, from one side or both, and what a checkpoint
-  keeps.
-* **Editor:** a setting on a placed enemy (how many times it comes back), so old levels play as before.
+* Fixed on the way: a waiting enemy whose place was on the screen could appear there out of nowhere (with more than 16 near).
+* A game's first level with its title picture may be 512 bytes longer: the viewer copies the picture in another order, and the packer
+  lets the packed game lie over the end of the unpacked one where that is safe.
+* **To decide after playing it:** the other levels' ambushes too? More in all? A longer wait between them?
 
 ## Sundown Gulch
 

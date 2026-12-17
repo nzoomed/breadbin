@@ -664,6 +664,23 @@
         log(!bad.length, 'music: the test tune (.sid and level block), checks, refusals, exports', bad.join('; ') || MusicOps.describe(m));
     });
 
+    // Enemies that come back: kept in the level block, refused past the most, set by the editor's tool
+    attempt('enemies that come back', function () {
+        var q = LevelIO.importLevel(level, 'x'), bad = [];
+        if (!MapOps.setAgain(q, 0, 7) || MapOps.setAgain(q, 0, 7)) bad.push('setting it says wrongly whether it changed');
+        MapOps.setAgain(q, 1, 2);
+        var r = LevelIO.importLevel(LevelIO.exportLevel(withBlocks(q)), 'x');
+        if (r.objects[0].again !== 7 || r.objects[1].again !== 2 || 'again' in r.objects[2] || r.objects[0].type !== q.objects[0].type)
+            bad.push('read back as ' + JSON.stringify(r.objects.slice(0, 3)));
+        MapOps.setAgain(q, 0, 99);
+        if (q.objects[0].again !== LF.MAX_AGAIN) bad.push('99 times is not cut to the most');
+        MapOps.setAgain(q, 0, 0);
+        if ('again' in q.objects[0]) bad.push('never is not left out');
+        q.objects[0].again = 8;
+        try { LevelIO.exportLevel(withBlocks(q)); bad.push('8 times is not refused'); } catch (e) { if (!/come back 0-7/.test(e.message)) bad.push(e.message); }
+        log(!bad.length, 'enemies that come back', bad.join('; '));
+    });
+
     // Packing: what the packer makes unpacks to the same bytes (the 6502 unpacker is checked in VICE by the script).
     attempt('packing', function () {
         var game = bytes(window.TEST_GAME_B64), data = game.subarray(2);
@@ -799,7 +816,7 @@
         var room = LF.PIC_END - LevelIO.levelAt(engine), big = new Uint8Array(room + 1);
         big.set(b);
         if (LevelIO.fit(engine, b).errors.length || LevelIO.fit(engine, big.slice(0, room)).errors.length) bad.push('a game with a picture that fits is refused');
-        if (!LevelIO.fit(engine, big).errors.some(function (x) { return /title picture: 1 too many/.test(x); })) bad.push('a game with a picture past $8C00 is not refused');
+        if (!LevelIO.fit(engine, big).errors.some(function (x) { return /title picture: 1 too many/.test(x); })) bad.push('a game with a picture past $8E00 is not refused');
         var q2 = Project.open(Project.save(q)); q2.picture = 'abcd';
         if (!LevelIO.check(q2).errors.some(function (x) { return /title picture/.test(x); })) bad.push('a damaged picture is not refused');
         // the game for VICE: a drawn picture (a sunset), converted with dithering

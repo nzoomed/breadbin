@@ -12,6 +12,7 @@ var MapEditor = (function () {
     var base = null, over = null;
     var tool = 'paint', tile = 0, etype = 0;
     var hover = null;           // {x, y} cell under the mouse
+    var chosen = null;          // the enemy clicked last (its "Comes back" can be changed)
     var doorFrom = null;        // the first tile of a door being placed
     var drag = null;            // what the mouse is doing while a button is held
 
@@ -21,7 +22,7 @@ var MapEditor = (function () {
         rect:  { key: 'r', name: 'Rectangle', help: 'Drag to fill a rectangle. Right-click picks up a tile.' },
         pick:  { key: 'i', name: 'Pick', help: 'Click a tile on the map to paint with it.' },
         start: { key: 'p', name: 'Player start', help: 'Click or drag to set where the player starts.' },
-        enemy: { key: 'e', name: 'Enemies', help: 'Click to place an enemy, drag one to move it, right-click to remove it.' },
+        enemy: { key: 'e', name: 'Enemies', help: 'Click to place an enemy, drag one to move it, right-click to remove it. Click one to choose it and change how often it comes back.' },
         door:  { key: 'd', name: 'Doors', help: 'Click the two tiles a door joins, where the player stands (up goes through it). Drag one to move it, right-click to remove the door.' },
         room:  { key: 'o', name: 'Rooms', help: 'Click a column to start a new room there, or a room\u2019s edge to remove it. The player and the camera stay inside a room; doors lead to the others.' },
         play:  { key: 'g', name: 'Play from here', help: 'Click where the player should start: the game starts there in VICE. The level is not changed. (Shift+F9 plays from the mouse in any tool.)' }
@@ -49,6 +50,16 @@ var MapEditor = (function () {
         $('map-w').min = LF.MAP_MIN_W; $('map-w').max = LF.MAP_MAX_W;
         $('map-h').min = LF.MAP_MIN_H; $('map-h').max = LF.MAP_MAX_H;
         $('map-resize').onclick = resize;
+        $('again').max = LF.MAX_AGAIN;
+        $('again').onchange = function () {
+            var el = $('again');
+            el.value = Math.max(0, Math.min(LF.MAX_AGAIN, Math.floor(+el.value) || 0));
+            var i = p.objects.indexOf(chosen);
+            if (tool !== 'enemy' || i < 0) return;      // (for the next one placed)
+            E.before('Change how often an enemy comes back');
+            if (MapOps.setAgain(p, i, +el.value)) E.changed('map'); else E.nothingChanged();
+            drawOverlay();
+        };
         setInterval(animStep, 20);
         over.addEventListener('mousedown', down);
         over.addEventListener('mousemove', move);
@@ -61,6 +72,7 @@ var MapEditor = (function () {
     // A new project (keepView: stay where the view is, e.g. after undo).
     function load(project, keepView) {
         p = project;
+        chosen = null;
         doorFrom = null;
         if (tile >= p.tiles.length) tile = 0;
         if (etype >= p.enemyTypes.length) etype = 0;
@@ -302,10 +314,12 @@ var MapEditor = (function () {
             E.before(k >= 0 ? 'Move enemy' : 'Place enemy');
             if (k >= 0) {
                 drag = { tool: 'enemy', index: k, changed: false };
+                chosen = p.objects[k];
+                $('again').value = chosen.again || 0;
             } else {
-                var why = MapOps.addEnemy(p, etype, c.x, c.y);
+                var why = MapOps.addEnemy(p, etype, c.x, c.y, $('again').value);
                 if (why) { E.nothingChanged(); E.status(why, 'error'); }
-                else E.changed('map');
+                else { chosen = p.objects[p.objects.length - 1]; E.changed('map'); }
             }
             break;
         }
@@ -362,7 +376,10 @@ var MapEditor = (function () {
         var t = MapOps.tileAt(p, hover.x, hover.y);
         var s = 'Column ' + hover.x + ', row ' + hover.y + ': tile ' + t + ' (' + MapOps.tileWords(p, t) + ')';
         var i = MapOps.enemyAt(p, hover.x, hover.y);
-        if (i >= 0) s += ', enemy ' + (i + 1) + ' (' + LF.BEHAVIOURS[p.enemyTypes[p.objects[i].type].behaviour] + ')';
+        if (i >= 0) {
+            s += ', enemy ' + (i + 1) + ' (' + LF.BEHAVIOURS[p.enemyTypes[p.objects[i].type].behaviour] + ')';
+            if (p.objects[i].again) s += ', comes back ' + (p.objects[i].again === 1 ? 'once' : p.objects[i].again + ' times');
+        }
         if (p.start.x === hover.x && p.start.y === hover.y) s += ', player start';
         var d = MapOps.doorAt(p, hover.x, hover.y);
         if (d) {
@@ -386,6 +403,15 @@ var MapEditor = (function () {
         ctx.strokeStyle = colour;
         ctx.lineWidth = 1;
         ctx.strokeRect(x * 16 + 0.5, y * 16 + 0.5, w * 16 - 1, h * 16 - 1);
+    }
+
+    // how often an enemy comes back, in the corner of its tile
+    function label(ctx, x, y, text) {
+        ctx.font = 'bold 9px sans-serif';
+        ctx.fillStyle = '#000';
+        ctx.fillRect(x * 16 + 5, y * 16 - 6, 12, 9);
+        ctx.fillStyle = '#ffd34d';
+        ctx.fillText(text, x * 16 + 6, y * 16 + 2);
     }
 
     function drawOverlay() {
@@ -413,6 +439,8 @@ var MapEditor = (function () {
         p.objects.forEach(function (o, i) {
             var img = sprites.enemies[o.type];
             if (img) drawSpriteAt(ctx, img, o.x, o.y);
+            if (o.again) label(ctx, o.x, o.y, '+' + o.again);
+            if (tool === 'enemy' && o === chosen) box(ctx, o.x, o.y, 1, 1, '#ffd34d');
             if (i >= LF.MAX_OBJECTS) box(ctx, o.x, o.y, 1, 1, '#ff5050');
             if (tool === 'enemy' && hover && hover.x === o.x && hover.y === o.y) box(ctx, o.x, o.y, 1, 1, '#fff');
         });

@@ -67,12 +67,22 @@ var MapOps = (function () {
     }
 
     // Adds an enemy; returns '' or the reason it can't.
-    function addEnemy(p, type, x, y) {
+    // again: how often it comes back once beaten (0: never)
+    function addEnemy(p, type, x, y, again) {
         if (!inside(p, x, y)) return 'That is outside the map.';
         if (enemyAt(p, x, y) >= 0) return 'There is already an enemy there.';
         if (p.objects.length >= LF.MAX_OBJECTS) return 'A level can have ' + LF.MAX_OBJECTS + ' enemies; this one is full.';
         p.objects.push({ type: type, x: x, y: y });
+        setAgain(p, p.objects.length - 1, again);
         return '';
+    }
+
+    // How often enemy i comes back once beaten; returns whether that changed
+    function setAgain(p, i, again) {
+        var e = p.objects[i], n = Math.max(0, Math.min(LF.MAX_AGAIN, Math.floor(again) || 0));
+        if ((e.again || 0) === n) return false;
+        if (n) e.again = n; else delete e.again;
+        return true;
     }
 
     function moveEnemy(p, i, x, y) {
@@ -220,7 +230,7 @@ var MapOps = (function () {
     return {
         inside: inside, tileAt: tileAt, paint: paint, fill: fill, rect: rect,
         tileAttr: tileAttr, tileWords: tileWords, enemyAt: enemyAt,
-        addEnemy: addEnemy, moveEnemy: moveEnemy, removeEnemy: removeEnemy,
+        addEnemy: addEnemy, moveEnemy: moveEnemy, setAgain: setAgain, removeEnemy: removeEnemy,
         doorAt: doorAt, addDoor: addDoor, moveDoor: moveDoor, toggleRoom: toggleRoom, roomOf: roomOf,
         setStart: setStart, resize: resize, placementWarnings: placementWarnings
     };

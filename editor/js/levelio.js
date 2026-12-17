@@ -16,7 +16,7 @@
 //                                             colours are colour RAM values: 8 + colour
 //                                             for a multicolour cell, 0-7 for hires
 //   map: {width, height, rows: [[tile, ...], ...]}
-//   objects: [{type, x, y}, ...]
+//   objects: [{type, x, y, again}, ...] (again: how often it comes back once beaten, left out for never)
 //   enemyTypes: [{behaviour, gravity, ledge, stomp, speed, colour, score}, ...]
 //   sprites: {player: [hex x 4], enemies: [[hex, hex], ...], squash: hex}
 //   physics: {accel, friction, maxRun, gravity, jumpVel, jumpCut, maxFall,
@@ -121,8 +121,9 @@ var LevelIO = (function () {
             if (o >= b.length) throw new Error('The object list has no end marker ($FF).');
             if (b[o] === 0xff) break;
             if (o + entry > b.length) throw new Error('The object list is cut short.');
-            p.objects.push(entry === 4 ? { type: b[o], x: b[o + 1] + (b[o + 2] << 8), y: b[o + 3] } :
+            p.objects.push(entry === 4 ? { type: b[o] & 31, x: b[o + 1] + (b[o + 2] << 8), y: b[o + 3] } :
                 { type: b[o], x: b[o + 1], y: b[o + 2] });
+            if (entry === 4 && b[o] >> 5) p.objects[p.objects.length - 1].again = b[o] >> 5;
             o += entry;
         }
 
@@ -364,6 +365,7 @@ var LevelIO = (function () {
         });
         p.objects.forEach(function (ob, i) {
             if (!inRange(ob.type, 0, nTypes - 1)) err('Enemy ' + (i + 1) + ' is of a type that does not exist.');
+            if (!inRange(ob.again || 0, 0, LF.MAX_AGAIN)) err('Enemy ' + (i + 1) + ' can come back 0-' + LF.MAX_AGAIN + ' times.');
             if (!inRange(ob.x, 0, m.width - 1) || !inRange(ob.y, 0, m.height - 1)) err('Enemy ' + (i + 1) + ' is outside the map.');
         });
         if (p.objects.length > LF.MAX_OBJECTS)
@@ -573,7 +575,7 @@ var LevelIO = (function () {
         for (k = 0; k < 4; k++) p.tiles.forEach(function (t) { tiles.push(t.colours[k]); });
 
         o = out.length;
-        p.objects.forEach(function (ob) { out.push(ob.type, ob.x & 255, ob.x >> 8, ob.y); });
+        p.objects.forEach(function (ob) { out.push(ob.type + ((ob.again || 0) << 5), ob.x & 255, ob.x >> 8, ob.y); });
         out.push(0xff);
         ofs(LF.OFS_OBJECTS, o);
 
@@ -683,7 +685,7 @@ var LevelIO = (function () {
         f.end = levelAt(enginePrg) + levelBytes.length;
         if (levelBytes[LF.VER] >= 6 && u16(levelBytes, LF.OFS_PICTURE) && f.end > LF.PIC_END)
             f.errors.push('is ' + levelBytes.length + ' bytes with its tune and title picture: ' + (f.end - LF.PIC_END) +
-                ' too many (the game must end below $8C00). Use a smaller tune or a narrower map, or leave out the title picture.');
+                ' too many (the game must end below $8E00). Use a smaller tune or a narrower map, or leave out the title picture.');
         return f;
     }
     function buildGame(enginePrg, levelBytes) {

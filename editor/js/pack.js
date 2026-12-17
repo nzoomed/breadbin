@@ -137,9 +137,10 @@ var Pack = (function () {
         return new Uint8Array(out);
     }
 
-    // The same as the 6502 unpacker does (for the tests).
-    function decompress(packed) {
-        var out = [], p = 0, bits = 0, cnt = 0, dist = 1, afterLit = false;
+    // The same as the 6502 unpacker does. info.lead: how far the unpacked bytes ever get ahead of the packed
+    // ones read (the packed bytes may lie over the end of the game if they start that far after its start).
+    function decompress(packed, info) {
+        var out = [], p = 0, bits = 0, cnt = 0, dist = 1, afterLit = false, lead = 0;
         function byte() { return packed[p++]; }
         function bit() {
             if (cnt === 0) { bits = byte(); cnt = 8; }
@@ -150,7 +151,7 @@ var Pack = (function () {
         for (var guard = 0; p <= packed.length && guard < 1e7; guard++) {
             var b = bit(), len;
             if (!afterLit && !b) {                         // literals
-                for (len = gamma(); len--;) out.push(byte());
+                for (len = gamma(); len--;) { out.push(byte()); lead = Math.max(lead, out.length - p); }
                 afterLit = true;
                 continue;
             }
@@ -162,8 +163,10 @@ var Pack = (function () {
                 len = gamma() + 1;
             }
             for (var from = out.length - dist; len--; from++) out.push(out[from]);
+            lead = Math.max(lead, out.length - p);
             afterLit = false;
         }
+        if (info) info.lead = lead;
         return new Uint8Array(out);
     }
 
@@ -187,7 +190,9 @@ var Pack = (function () {
         var entry = sysAddress(prg), data = prg.subarray(2), packed = compress(data);
         var dataAt = 0x0801 + stub.length - 2, pages = Math.ceil(packed.length / 256);
         var first = 0x100 - pages;                        // packed bytes go to the top of memory
-        if ((first << 8) < 0x0801 + data.length || (first << 8) < dataAt + packed.length)
+        var info = {};
+        decompress(packed, info);
+        if ((first << 8) < 0x0801 + info.lead || (first << 8) < dataAt + packed.length)
             throw new Error('The game is too big to pack.');
         var out = new Uint8Array(stub.length + packed.length);
         out.set(stub, 0);

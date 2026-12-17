@@ -42,7 +42,8 @@ LF_OFS_TILES    = 24    ; -> tiles: 8 tables of NUM_TILES bytes each:
                         ;    chars top-left, top-right, bottom-left, bottom-right,
                         ;    then colour RAM values in the same order
 LF_OFS_MAP      = 26    ; -> map, packed by columns (MP_* below)
-LF_OFS_OBJECTS  = 28    ; -> objects: (enemy type, tile column low, high, tile row) ..., $FF
+LF_OFS_OBJECTS  = 28    ; -> objects: (enemy type + 32 x how often it comes back once beaten (0-7),
+                        ;    tile column low, high, tile row) ..., $FF
 LF_OFS_ETYPES   = 30    ; -> enemy types: 5 tables of NUM_ETYPES bytes each:
                         ;    behaviour, flags, speed, colour, score (BCD)
 LF_OFS_PLAYER   = 32    ; -> player sprite frames: 4 x 64 bytes (high)
@@ -117,7 +118,7 @@ PIC_SIZE        = 10001
 ; after the picture: its viewer (src/picview.s), copied here and run when the game loads
 PIC_VIEWER      = $C400
 PIC_VIEWER_MAX  = $200
-PIC_END         = $8C00 ; the block of a game file with a picture must end below this, where the viewer puts the screen
+PIC_END         = $8E00 ; the block of a game file with a picture must end below this (picview.s, main.s)
 
 ; the map (version 5): the distinct columns of tiles, each kept once, and for
 ; each column of the map which of them it is. All offsets from the map start.

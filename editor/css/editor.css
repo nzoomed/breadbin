@@ -103,6 +103,8 @@ aside .row-buttons button { padding: 3px 8px; }
 .palette i { right: 2px; bottom: 2px; color: #ffd180; }
 .palette .tile.selected, .etypes .etype.selected { outline: 2px solid #6f9bff; outline-offset: 1px; background: #2f3d5c; }
 .etypes { display: flex; flex-direction: column; gap: 6px; }
+.again { display: block; margin-top: 8px; font-size: 13px; }
+.again input { width: 48px; }
 .etype { display: flex; align-items: center; gap: 10px; text-align: left; padding: 4px 8px; }
 .etype canvas { width: 48px; height: 42px; image-rendering: pixelated; flex-shrink: 0; }
 

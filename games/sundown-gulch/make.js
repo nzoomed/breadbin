@@ -290,7 +290,14 @@ SG.make = function () {
             rows.push(row);
         });
         if (!start) throw new Error(L.name + ': no player start (@)');
-        notes.push(L.name + ' (' + L.tileSet + '): ' + w + ' x ' + h + ' tiles, ' + objects.length + ' enemies');
+        // again: [{x, y, times}]: the enemies that come back once beaten
+        (L.again || []).forEach(function (a) {
+            var e = objects.filter(function (o) { return o.x === a.x && o.y === a.y; })[0];
+            if (!e) throw new Error(L.name + ': no enemy at column ' + a.x + ', row ' + a.y + ' to come back');
+            e.again = a.times;
+        });
+        notes.push(L.name + ' (' + L.tileSet + '): ' + w + ' x ' + h + ' tiles, ' + objects.length + ' enemies' +
+            (L.again ? ', ' + L.again.reduce(function (n, a) { return n + a.times; }, objects.length) + ' with those that come back' : ''));
         return { name: L.name, map: { width: w, height: h, rows: rows }, objects: objects, doors: L.doors || [], rooms: L.rooms || [], start: start, song: L.song || 0,
                  tileSet: setIndex[L.tileSet] };
     }

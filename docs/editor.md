@@ -98,7 +98,7 @@ tile with the *Pickup: the key* behaviour, anywhere in the level (Problems warns
 | Rectangle | R | drag to fill a rectangle |
 | Pick | I | click a tile on the map to paint with it |
 | Player start | P | click or drag to move where the player starts |
-| Enemies | E | click to place the selected enemy type, drag one to move it, right-click to remove it |
+| Enemies | E | click to place the selected enemy type, drag one to move it, right-click to remove it; **Comes back** (under the enemy types) says how often the one clicked last comes back once beaten |
 | Doors | D | click the two tiles a door joins; drag either to move it, right-click to remove the door |
 | Rooms | O | click a column to start a new room there; click a room's edge to remove it |
 | Play from here | G | click a spot: the game starts with the player there (the level is not changed). Shift+F9 does the same from the mouse with any tool |
@@ -123,6 +123,9 @@ tile with the *Pickup: the key* behaviour, anywhere in the level (Problems warns
   and enemies left outside it are taken away. Undo puts it back. A long map must fit: packed, and with
   the level's tiles, characters and sprites, at most 10,224 bytes for a map 14 tiles tall and 5,632 for one 25 tall (the lower the map, the more room; the Memory bar shows both, the level after the engine and these), so it
   should repeat its columns of tiles; the C64 unpacks only the part around the screen as it scrolls.
+* **Enemies that come back** (0-7 times) keep a fight going with few on the screen at once, so the game stays fast: a
+  beaten one comes back from its place, or from the side when that is on the screen. The map shows `+3` by one that comes back 3 times.
+  A locked goal opens only when each is beaten for the last time.
 * A level can have 48 enemies. The game moves 16 at a time, those starting near the screen: more than
   16 starting within 27 tiles of each other are warned about (some would not appear). Many on one
   screen also slow the game: 16 at once miss about 1 frame in 6 on NTSC, 1 in 11 on PAL
