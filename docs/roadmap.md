@@ -356,8 +356,22 @@ The aim: no slowdown in Sundown Gulch's ambushes (B5), and time to spare for mor
 worst miss 4.5% of their frames on PAL (the Silver Mine) and 7.6% on NTSC (Red Rock Canyon). Each step is measured with `tests\speed.ps1`
 before and after, on PAL and NTSC, and kept only if it is worth its memory.
 
-* **Measure first:** where a busy frame's time goes (enemies, shots, sorting the sprites, the scroll, the
-  far scenery), so the biggest part is worked on first.
+* **Measured (18 December 2026, `tests\where.ps1`):** where the time goes in the four ambushes, 400 frames each on PAL and
+  NTSC. 164 late frames in all. **155 of them come in the two or so frames round a scroll step** (the screen moving on by a character),
+  9 (all NTSC) don't. Enemies alone never make a frame late on PAL.
+  * *98 are the frame right after a step.* The colours can't be prepared on a hidden screen, so they are rewritten then:
+    110-175 lines of a frame's 312 (NTSC: 263). In a quiet frame most rows are done before the flip (`colour_pre`); in a crowd the
+    logic ends too late for that, so nearly all are left for after it (`colour_apply`).
+  * *57 are a frame that prepared the next screen before its logic* (`prep_early`): up to 95 lines on PAL, 42 on NTSC. It counts on
+    the logic taking 180 lines; in a crowd it often takes more (150-213 on average in the late frames).
+  * The rest of a late frame, in lines: sorting the sprites 22-43, enemies 17-57, drawing them 16-34, the player 32-34, the flip's interrupt
+    33-44 (twice in a late frame), shots 16-28, the camera 11-16, music 8-12.
+  * Taking those times away on paper: 39 of the 164 would be in time without the early preparation, 94 more without
+    the colours, 31 (28 on NTSC) not even then. It is an estimate: work put off comes back later, at worst as a camera that waits.
+* **First: prepare early only when there is time.** Skip `prep_early` when the last frame's logic ran long. Small, and costs no memory.
+* **Then: fewer colours to rewrite.** Leave out rows whose colours stay the same after a step (sky, plain ground); look at
+  how many there are in Sundown Gulch's levels first.
+* **Then: sorting and drawing the sprites,** for the late frames that are left.
 * **Faster screen preparation** (F13): generated copy code. The camera would wait less.
 * **One colour for each character** (F11, lead 2): no colour map to read, and about 5 KB back. It costs a
   little speed, so it is mainly for room.

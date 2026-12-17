@@ -153,6 +153,7 @@ From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` 
 .\tests\goals.ps1         # checkpoints and locked goals, frame by frame in VICE: locked while enemies near it are not beaten, open once they are; a checkpoint becomes the start, a life lost starts there
 .\tests\sundown.ps1       # Sundown Gulch (games\sundown-gulch) built and played in VICE: the title picture and song, hearts and shots, gunmen that shoot, a jump in each of the 4 levels, a chasm, the saloon's door, the room behind it and the key upstairs, each level's goal locked until the ambush is beaten, the Hideout's gang coming back 4 at a time, a lamp post (checkpoint)
 .\tests\speed.ps1         # Sundown Gulch's ambushes (after make.ps1), the sheriff fighting in them: the frames the game misses; the music must not miss any
+.\tests\where.ps1         # the same fights: where each frame's time goes, part by part, and in the late frames (a table, and build\where-*.csv); about 25 minutes
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC; -Level build\measure-long.bin: a long level; -Shoot: shooting on)
 .\tests\histogram.ps1     # when the game logic finished each frame, with and without colour RAM work (-Ntsc too)
 .\tests\check_colour.ps1  # stops the autopilot at intervals and checks colour RAM cell by cell
