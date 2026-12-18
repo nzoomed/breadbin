@@ -63,9 +63,10 @@ if ($list -match '"level 01"\s+prg' -and $list -match '"level 02"\s+prg' -and $s
 else { 'FAIL the level files or the BAM:'; $list; $v; exit 1 }
 
 $shot = "$root\build\editor-test-disk.png"
+# (90 million cycles: a 22 KB game takes about 70 million to load at the 1541's own speed and start)
 Remove-Item $shot -ErrorAction SilentlyContinue
 $v = Start-Process "$viceBin\x64sc.exe" -PassThru -WindowStyle Minimized -ArgumentList (
-    "-default -sounddev dummy -warp -drive8truedrive -autostart `"$disk`" -limitcycles 60000000 -exitscreenshot `"$shot`"")
+    "-default -sounddev dummy -warp -drive8truedrive -autostart `"$disk`" -limitcycles 90000000 -exitscreenshot `"$shot`"")
 $v.WaitForExit(120000) | Out-Null
 $colours = 0
 if (Test-Path $shot) {

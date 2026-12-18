@@ -13,7 +13,8 @@ In no fixed order yet; feedback from players may change it.
 1. **A faster engine**, making more of the hardware: F18.
 2. **A longer Sundown Gulch**, with more levels: S1.
 
-Done since 0.3.0: the flickering line in the Hideout's sky (B6), and enemies that keep coming (F19).
+Done since 0.3.0: the flickering line in the Hideout's sky (B6), the shake on diagonal jumps (B7), enemies that keep coming
+(F19), and the speed work in F18 so far.
 
 ## Bugs
 
@@ -71,6 +72,25 @@ the pine trees. It had two causes:
 The carry is cleared now, and the Hideout's band starts a line higher, in the middle of the lines that hide
 the change. In 800 frames of walking on PAL, and as many on NTSC, every change stayed about two lines clear of
 the end. `tests\sky.ps1` checks where the beam is at a band's changes.
+
+### B7. The screen shakes on diagonal jumps - fixed after 0.3.0
+
+Reported on Lemon64 for 0.3.0 (Sundown Gulch, Main Street): jumping up and across past the corners of the
+first buildings, the screen shook as it scrolled, on the way down too. Measured in VICE, the picture always
+matched the camera, but the camera moved in a stair-step: a new screen takes about three frames to prepare and
+only one was prepared at a time, so when a jump scrolled both ways the two axes took turns. The view climbed
+3 pixels a frame for three frames with no sideways movement, then moved 4 pixels sideways with no climbing,
+and so on. Both 0.3.0 and the build after the speed work did it.
+
+Now the engine prepares one diagonal step when both axes will get to the edge of a character at most a frame
+apart (`diag_pick`), and when one gets there first, takes the other along if it is moving that way and at
+most 4 pixels short (`diag_pull`): it moves up to 4 pixels more in that frame (`DIAG_NEAR`, `DIAG_PULL` in
+`src/engine.inc`). In the same jump the view now moves across 1-2 pixels a frame while it climbs 2-3. The code is
+in COLCODE (`$BD5E`, 128 bytes more of it: a map has 9,726 bytes for 14 tiles tall).
+
+To make room for it, the title picture's colour RAM is packed two cells a byte in the block (format version
+11): a game file with a title picture is 500 bytes shorter, and Sundown Gulch's now loads 331 bytes below the
+most (`PIC_END` `$8CBA`). The editor reads older blocks; a game must be built again for this engine.
 
 ### Fixed while writing this
 
@@ -390,9 +410,9 @@ before and after, on PAL and NTSC, and kept only if it is worth its memory.
     the map is copied away, so it must start below `$5900` where the block puts it. 220 bytes more engine put Main
     Street's tune past it (its tiles were overwritten, or the game didn't start). The editor now says so
     (`fit`, levelio.js).
-  * Room is now very tight: Sundown Gulch's game file (with its title picture) loads 8 bytes below `$A000`, the most
-    the loader allows (`PIC_END`, now `$8D4E`). Engine growth must be paid for, or the title picture loads apart from
-    the game (a separate file).
+  * Room was then very tight: Sundown Gulch's game file (with its title picture) loaded 8 bytes below `$A000`, the
+    most the loader allows. Packing the picture's colours (B7) gave 500 bytes back; engine growth must still be paid
+    for, or the title picture loads apart from the game (a separate file).
   * `tests\sfx.ps1` counted a moment of the title song when the engine took a little longer to start: it now takes the
     last sounds heard.
   * Seen on the way, older: the colour check finds 4 wrong cells in the Hideout's top row at times, with or without this.

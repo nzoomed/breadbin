@@ -413,8 +413,8 @@ NTSC apart at start-up (`ntsc` in `src/main.s`) and plays the same game at the s
 * On NTSC the game logic can end as late as 2 lines before the flip in the busiest frames.
 * Rounding: on NTSC very small speeds (an enemy speed under 10) can be up to 5% off, and a flyer's bob
   is 5% quicker.
-* A level's packed map, tiles, characters and sprites share the memory after the map strips, to `$BDDD`:
-  9,854 bytes for a map 14 tiles tall, 5,262 for one 25 tall. A 1000-tile level must
+* A level's packed map, tiles, characters and sprites share the memory after the map strips, to `$BD5D`:
+  9,726 bytes for a map 14 tiles tall, 5,134 for one 25 tall. A 1000-tile level must
   repeat its columns (at most 256 different ones) enough to fit. At most 255 coins a level are remembered as taken.
 * A sprite only partly above the status strip isn't shown (it pops in/out at the strip edge, like
   at the sides).

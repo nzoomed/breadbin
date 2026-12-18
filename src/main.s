@@ -910,6 +910,95 @@ colour_apply:
 
 .pushseg
 .segment "COLCODE"
+; ---------------------------------------------------------------------------
+; Diagonal steps (in COLCODE: no room left below). The screen takes about
+; three frames to prepare, so a camera moving both ways can't have a step for
+; each axis on its own: they took turns, and the view went up, then across, then
+; up (a stair-step that looks like a shake). (x and y variables are side by side.)
+
+; predict's choice of step (tdx/tdy, tx/ty its frames to each edge, $ff for
+; none): the axis that gets there first, or both when the other gets there at
+; most DIAG_NEAR frames later (diag_pull takes it along).
+diag_pick:
+        lda tdx
+        beq @set
+        lda tdy
+        beq @set
+        ldx #0                  ; x the later one?
+        lda tx
+        sec
+        sbc ty
+        bcs :+
+        eor #$ff                ; no, y: |tx - ty|
+        adc #1
+        inx
+:       cmp #DIAG_NEAR + 1
+        bcc @set
+        lda #0                  ; too far apart: the sooner one alone
+        sta tdx,x
+@set:   jmp set_prep
+
+; move_camera, when a step is needed: if a diagonal step is prepared and one axis
+; needs its part, take the other axis along (newx/newy to the first pixel of its
+; next character, dx/dy) if it is moving that way and at most DIAG_PULL pixels
+; from it. Otherwise leaves things as they are.
+diag_pull:
+        lda prep_active
+        beq @no
+        lda prep_dx
+        beq @no
+        lda prep_dy
+        beq @no
+        ldx #0                  ; X: the axis to take along (0 x, 1 y), Y the other
+        ldy #1
+        lda dx
+        beq :+
+        inx
+        dey
+:       lda dx,x
+        bne @no                 ; both needed (or none): as before
+        lda dx,y
+        cmp prep_dx,y
+        bne @no
+        lda cvx,x               ; moving that way
+        beq @no
+        eor prep_dx,x
+        bmi @no
+        txa
+        asl a
+        tay                     ; Y: its position (newx/newy)
+        lda newx,y
+        and #7
+        sta tmp
+        lda prep_dx,x
+        bmi @back
+        lda tmp                 ; forward: 8 - (pos & 7) pixels
+        cmp #8 - DIAG_PULL
+        bcc @no
+        lda newx,y
+        ora #7
+        adc #0                  ; (carry set: + 1)
+        sta newx,y
+        bcc @set
+        lda newx + 1,y
+        adc #0
+        sta newx + 1,y
+        bcs @set                ; (always)
+@back:  lda tmp                 ; back: (pos & 7) + 1 pixels
+        cmp #DIAG_PULL
+        bcs @no
+        lda newx,y
+        and #$f8
+        sbc #0                  ; (carry clear: - 1)
+        sta newx,y
+        bcs @set
+        lda newx + 1,y
+        sbc #0
+        sta newx + 1,y
+@set:   lda prep_dx,x
+        sta dx,x
+@no:    rts
+
 ; A sideways step: pass over the rows (col_next on) that are one colour across
 ; the columns it touches (col_a on), as their colour RAM stays the same
 ; (RUN_R: stream.inc). Uses A and X.
@@ -1776,7 +1865,8 @@ move_camera:
         bne @need
         jmp @apply_predict
 
-@need:  ; is the prepared step part of what we need?
+@need:  jsr diag_pull           ; (a diagonal: the other axis along, if near)
+        ; is the prepared step part of what we need?
         lda prep_active
         beq @retarget
         lda prep_dx
@@ -2116,17 +2206,7 @@ predict:
 @pick:  lda tdx
         ora tdy
         beq @none               ; standing still: keep what is prepared
-        lda tx
-        cmp ty
-        beq @set
-        bcc @xfirst
-        lda #0
-        sta tdx
-        beq @set
-@xfirst:
-        lda #0
-        sta tdy
-@set:   jmp set_prep
+        jmp diag_pick           ; (one axis, or both)
 @none:  rts
 
 ; A = ceil(A / tmp), for A and tmp from 1 to 8

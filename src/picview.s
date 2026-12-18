@@ -58,10 +58,36 @@ show:   stx SRC
         pha
         adc #>(PIC_COLOUR - PIC_SCREEN)
         sta SRC + 1
-        lda #$d8
-        ldx #>(PIC_BG - PIC_COLOUR)
-        ldy #<(PIC_BG - PIC_COLOUR)
-        jsr copy
+        lda #$d8               ; colour RAM: two cells a byte, the first in the low nibble
+        sta DST + 1
+        ldy #0
+        sty DST
+        lda #2
+        sta count
+        .assert PIC_BG - PIC_COLOUR = 500, error, "the colours are unpacked as 2 x 250 bytes"
+unpack: ldx #250
+:       ldy #0
+        lda (SRC),y
+        sta (DST),y             ; (colour RAM keeps the low nibble)
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        iny
+        sta (DST),y
+        inc SRC
+        bne :+
+        inc SRC + 1
+:       lda DST
+        clc
+        adc #2
+        sta DST
+        bcc :+
+        inc DST + 1
+:       dex
+        bne :---
+        dec count
+        bne unpack
         ldy #0
         lda (SRC),y             ; the background, and the border the same
         sta $d020

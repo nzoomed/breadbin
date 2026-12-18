@@ -15,7 +15,7 @@
 ; sections may come before the map instead (high_ptr finds them in both places).
 ; ---------------------------------------------------------------------------
 
-LF_VERSION      = 10
+LF_VERSION      = 11
 
 ; header
 LF_MAGIC        = 0     ; 3 bytes "LVL"
@@ -108,17 +108,17 @@ DR_MAX_ROOMS    = 8     ; rooms, with the first
 DR_MAX_DOORS    = 16    ; (the engine reads the section with an 8-bit index)
 
 ; the title picture: a Koala picture (multicolour bitmap) without its load
-; address, then the viewer that shows it. Only the game file's level holds
-; one, last in the block.
+; address, its colour RAM packed two cells a byte (version 11: before, 1000 bytes),
+; then the viewer that shows it. Only the game file's level holds one, last in the block.
 PIC_BITMAP      = 0     ; 8000 bytes
 PIC_SCREEN      = 8000  ; 1000: colours of bit pairs 01 (high nibble) and 10 (low)
-PIC_COLOUR      = 9000  ; 1000: colour RAM, bit pair 11
-PIC_BG          = 10000 ; 1: background colour, bit pair 00
-PIC_SIZE        = 10001
+PIC_COLOUR      = 9000  ; 500: colour RAM, bit pair 11: cell 2n in byte n's low nibble, 2n + 1 in its high
+PIC_BG          = 9500  ; 1: background colour, bit pair 00
+PIC_SIZE        = 9501
 ; after the picture: its viewer (src/picview.s), copied here and run when the game loads
 PIC_VIEWER      = $C400
 PIC_VIEWER_MAX  = $200
-PIC_END         = $8D4E ; the block of a game file with a picture must end below this (picview.s, main.s)
+PIC_END         = $8CBA ; the block of a game file with a picture must end below this (picview.s, main.s)
 
 ; the map (version 5): the distinct columns of tiles, each kept once, and for
 ; each column of the map which of them it is. All offsets from the map start.

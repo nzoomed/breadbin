@@ -1,12 +1,12 @@
-// format.js - the level block layout (format version 10).
+// format.js - the level block layout (format version 11).
 // Mirrors src/level_format.inc; docs/level-format.md describes it.
 var LF = {
-    VERSION: 10,
+    VERSION: 11,
     HEADER_SIZE: 92,
     // older blocks are still read: version 1 (one level, no title), 2 (no sounds), 3 (no music),
     // 4 (maps of 80 x 25 tiles, row by row), 5 (no title picture), 6 (no shooting), 7 (no blocks), 8 (no hearts; blocks of 3 items),
-    // 9 (the sections in another order)
-    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72, 5: 74, 6: 76, 7: 78, 8: 80, 9: 82, 10: 92 },
+    // 9 (the sections in another order), 10 (the title picture's colour RAM not packed)
+    HEADER_SIZES: { 1: 42, 2: 66, 3: 68, 4: 72, 5: 74, 6: 76, 7: 78, 8: 80, 9: 82, 10: 92, 11: 92 },
 
     // header offsets
     MAGIC: 0, VER: 3, BORDER: 4, BG: 5, MC1: 6, MC2: 7, SPR_MC1: 8, SPR_MC2: 9,
@@ -43,6 +43,9 @@ var LF = {
     // version 6: a title picture (picture.js): a Koala picture without its load address
     OFS_PICTURE: 74,
     PICTURE_SIZE: 10001, PIC_SCREEN: 8000, PIC_COLOUR: 9000, PIC_BG: 10000,
+    // version 11: in the block its colour RAM is packed two cells a byte (the first in the low
+    // nibble), so it is 500 bytes shorter (LevelIO.packPicture; PIC_* in src/level_format.inc)
+    PICTURE_BLOCK_SIZE: 9501,
     // version 7: shooting (SHT_* in src/level_format.inc): speed (pixels a frame x 16), range
     // (frames), shots at once, colour, 4 rows of art, then hits for each enemy type (0: can't be shot)
     OFS_SHOTS: 76,
@@ -90,13 +93,13 @@ var LF = {
     LOAD_ADDR: 0x0801,
     END_LIMIT: 0x4000,
     LEVEL_ADDR_AT: 0x0810,          // the engine keeps where the level blocks go here (src/main.s, start)
-    PIC_END: 0x8d4e,                // a game with a title picture must end below this (src/level_format.inc)
+    PIC_END: 0x8cba,                // a game with a title picture must end below this (src/level_format.inc)
     // At the start of a level the packed map, characters and sprites (and tiles) are copied after
     // the two map strips, which take 208 bytes for each row of tiles (the second from a new page),
-    // up to $BDDE (src/engine.inc, MAP_TOP; then COLCODE and the colour runs): the lower the map, the more room they have.
+    // up to $BD5E (src/engine.inc, MAP_TOP; then COLCODE and the colour runs): the lower the map, the more room they have.
     mapDataMax: function (h) {
         var strip = h * 208, at = 0x8000 + Math.ceil(strip / 256) * 256 + strip;
-        return 0xbdde - at;
+        return 0xbd5e - at;
     },
 
     // enemy type flags and behaviours

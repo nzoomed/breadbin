@@ -805,11 +805,12 @@
         var vw = PictureOps.viewer();
         if (vw[0] !== 0x50 || vw[1] !== 0x56 || vw.length > 512) bad.push('the viewer does not start with "PV", or is too long');
         var b = LevelIO.exportLevel(q), at = b[LF.OFS_PICTURE] + 256 * b[LF.OFS_PICTURE + 1], mu = b[LF.OFS_MUSIC] + 256 * b[LF.OFS_MUSIC + 1];
-        if (b[LF.VER] !== LF.VERSION || at !== b.length - LF.PICTURE_SIZE - vw.length || !mu || mu > at || LevelIO.levelLength(b) !== mu) bad.push('the picture is not last in the block');
-        if (same(b.slice(at, at + LF.PICTURE_SIZE), pic) || same(b.slice(at + LF.PICTURE_SIZE), vw)) bad.push('the picture and its viewer in the block are not right');
+        if (b[LF.VER] !== LF.VERSION || at !== b.length - LF.PICTURE_BLOCK_SIZE - vw.length || !mu || mu > at || LevelIO.levelLength(b) !== mu) bad.push('the picture is not last in the block');
+        if (same(b.slice(at, at + LF.PICTURE_BLOCK_SIZE), LevelIO.packPicture(pic)) || same(b.slice(at + LF.PICTURE_BLOCK_SIZE), vw)) bad.push('the picture and its viewer in the block are not right');
+        if (same(LevelIO.unpackPicture(LevelIO.packPicture(pic)), pic) || b[at + LF.PIC_COLOUR] !== ((pic[LF.PIC_COLOUR] & 15) | (pic[LF.PIC_COLOUR + 1] & 15) << 4)) bad.push('the picture\'s colours are not packed two cells a byte');
         if (LevelIO.importLevel(b, 'x').picture !== q.picture) bad.push('reading the block back loses the picture');
         var pl = LevelIO.exportLevel(q, { play: true });
-        if (pl[LF.OFS_PICTURE] || pl[LF.OFS_PICTURE + 1] || pl.length !== b.length - LF.PICTURE_SIZE - vw.length) bad.push('Play takes the picture along');
+        if (pl[LF.OFS_PICTURE] || pl[LF.OFS_PICTURE + 1] || pl.length !== b.length - LF.PICTURE_BLOCK_SIZE - vw.length) bad.push('Play takes the picture along');
         var all = Levels.exportAll(Levels.adopt(q));
         if (all[0][LF.OFS_PICTURE] || all[0][LF.OFS_PICTURE + 1]) bad.push('a disk level file holds the picture');
         // a game file with a picture must end below PIC_END

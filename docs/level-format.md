@@ -1,4 +1,4 @@
-# Level block format (version 10)
+# Level block format (version 11)
 
 A level is one block of bytes. The game file is the engine with the level block appended:
 
@@ -12,12 +12,12 @@ the block down over that code's image to `level_data`, the address in the engine
 It reads everything that belongs to the level from there. So an editor can make a playable game
 without an assembler: take the prebuilt engine and append its level block. The level up to its map
 must end below `$4000` (screen memory), counted from `level_data`. What comes from the map on may
-reach past `$4000`, in this order (version 10): the map; the characters, their behaviour and the
+reach past `$4000`, in this order (version 10 and 11): the map; the characters, their behaviour and the
 sprites and the tiles; the music; the title picture. When a level has been loaded the engine copies the
 map, tiles, characters, behaviour and sprites together to just after its two map strips, and the music
 to `$5900`, before it writes above `$4000`, so none of them takes any of the room after the engine.
 The strips take 208 bytes for each row of tiles, so the room after them depends on the map's height:
-9,854 bytes for a map 14 tiles tall, 5,262 for one 25 tall (`LF.mapDataMax` in the editor,
+9,726 bytes for a map 14 tiles tall, 5,134 for one 25 tall (`LF.mapDataMax` in the editor,
 `strip_layout` in `src/level.inc`). When that is too little, the behaviour, the sprites and then the
 tiles may come before the map instead (the editor moves as many there as needed): the engine finds
 them in both places.
@@ -83,16 +83,17 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 The change at byte 82 comes about 3 lines into that row, give or take a line: fill the row with the
 other three colours, so that the background doesn't show there.
 
-If the block doesn't start with `"LVL"` and version 10, or its map is a size the engine can't play, the
+If the block doesn't start with `"LVL"` and version 11, or its map is a size the engine can't play, the
 engine stops with a red border. Version 1 was the same without bytes 42-79 (a game of one level, no
 title, no sounds), version 2 without bytes 66-79 (no sounds), version 3 without bytes 68-79 (no music),
 and version 4 without bytes 72-79, with every map 80 x 25 tiles stored row by row and objects of 3
 bytes, version 5 without bytes 74-79 (no title picture), version 6 without bytes 76-79 (no shooting), version
 7 without bytes 78-81 (no blocks), version 8 without bytes 80-81 (no hearts), with a blocks
-section of 5 bytes (3 item tiles) and a shooting section of 12 (enemies don't shoot), and version 9 the
-same as 10 with the characters, their behaviour and the sprites before the map. The editor still reads them all, giving the first two its first
+section of 5 bytes (3 item tiles) and a shooting section of 12 (enemies don't shoot), version 9 the
+same as 10 with the characters, their behaviour and the sprites before the map, and version 10 the same as 11
+with the title picture's colour RAM not packed (1000 bytes). The editor still reads them all, giving the first two its first
 sound presets and the older ones the first presets of the sounds added since (shooting off, no
-blocks, no hearts), and writes version 10. The engine plays only version 10.
+blocks, no hearts), and writes version 11. The engine plays only version 11.
 
 **Glyph codes** (the status bar's font, `src/font.inc`): 0-9 the digits, 10 a heart, 11 a coin,
 12 a space, 13-38 A-Z, 39 `!`, 40 `.`, 41 `-`, 42 an empty heart, 43 a little man (the lives,
@@ -368,16 +369,16 @@ score. The numbers are BCD, as the status bar shows them.
 
 **Title picture** (version 6): a full-screen picture shown when the game loads, held only by the game
 file's level (the level files on a disk have 0 at offset 74), after the tune and last in the block. It
-is a Koala picture (the usual C64 multicolour bitmap format) without its load address, followed by
-its viewer:
+is a Koala picture (the usual C64 multicolour bitmap format) without its load address, its colour RAM
+packed two cells a byte (version 11; the editor keeps the Koala picture and packs it), followed by its viewer:
 
 | Offset | Size | Meaning |
 |---|---|---|
 | 0 | 8000 | the bitmap: 40 x 25 cells of 8 bytes, each byte 4 pixels two wide (bit pairs as below) |
 | 8000 | 1000 | for each cell: the colour of bit pair 01 (high nibble) and of bit pair 10 (low nibble) |
-| 9000 | 1000 | for each cell: the colour of bit pair 11 (colour RAM) |
-| 10000 | 1 | the background colour, bit pair 00 (also the border) |
-| 10001 | up to 512 | the viewer (`src/picview.s`, built into `editor/generated/picview.js`); it starts with `"PV"` |
+| 9000 | 500 | for each cell: the colour of bit pair 11 (colour RAM): cell 2n in byte n's low nibble, cell 2n + 1 in its high nibble |
+| 9500 | 1 | the background colour, bit pair 00 (also the border) |
+| 9501 | up to 512 | the viewer (`src/picview.s`, built into `editor/generated/picview.js`); it starts with `"PV"` |
 
 When the game starts on its title screen and the block has a picture, the engine copies the viewer
 to `$C400` and calls it before the first level is set up, while that memory is still free: it copies
@@ -388,5 +389,5 @@ kept: when the title comes back after a game, it is level 1 running, as without 
 viewer calls no engine code and uses only the game variables at `$7E00` (the tune's init and play
 addresses at `$7E0A`, and `$7E0E`, which it sets to 1 when a song is playing), so a block keeps
 working with a newer engine. Without `"PV"` after the picture the engine shows nothing. A game file with a picture
-must end below `$8D4E` once it is in place after the engine (the
+must end below `$8CBA` once it is in place after the engine (the
 editor checks this).

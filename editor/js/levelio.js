@@ -48,6 +48,21 @@ var LevelIO = (function () {
     function fromBCD(v) { return (v >> 4) * 10 + (v & 15); }
     function toBCD(n) { return (Math.floor(n / 10) << 4) | (n % 10); }
 
+    // The title picture in the block (version 11): the Koala picture with its colour RAM
+    // two cells a byte, the first in the low nibble (src/picview.s unpacks it)
+    function packPicture(k) {
+        var out = Array.prototype.slice.call(k, 0, LF.PIC_COLOUR);
+        for (var i = 0; i < 1000; i += 2) out.push((k[LF.PIC_COLOUR + i] & 15) | (k[LF.PIC_COLOUR + i + 1] & 15) << 4);
+        out.push(k[LF.PIC_BG]);
+        return out;
+    }
+    function unpackPicture(b) {
+        var out = Array.prototype.slice.call(b, 0, LF.PIC_COLOUR), at = LF.PIC_COLOUR + 500;
+        for (var i = 0; i < 500; i++) out.push(b[LF.PIC_COLOUR + i] & 15, b[LF.PIC_COLOUR + i] >> 4);
+        out.push(b[at]);
+        return out;
+    }
+
     // ---- level block -> project -------------------------------------------
     function importLevel(bytes, name) {
         var b = bytes;
@@ -186,8 +201,9 @@ var LevelIO = (function () {
         if (o) p.music = MusicOps.fromBytes(b, o);
         if (ver >= 10 && b[LF.XSPR] && p.music) splitExtra(p, b[LF.XSPR]);
         p.picture = null;
-        o = ver >= 6 && u16(b, LF.OFS_PICTURE) ? section(LF.OFS_PICTURE, LF.PICTURE_SIZE, 'title picture') : 0;
-        if (o) p.picture = hex(b.slice(o, o + LF.PICTURE_SIZE));
+        var picLen = ver >= 11 ? LF.PICTURE_BLOCK_SIZE : LF.PICTURE_SIZE;
+        o = ver >= 6 && u16(b, LF.OFS_PICTURE) ? section(LF.OFS_PICTURE, picLen, 'title picture') : 0;
+        if (o) p.picture = hex(ver >= 11 ? unpackPicture(b.slice(o, o + picLen)) : b.slice(o, o + picLen));
         p.shooting = SettingsOps.defaultShooting();
         p.enemyTypes.forEach(function (e) { e.hits = 1; });
         o = ver >= 7 && u16(b, LF.OFS_SHOTS) ? section(LF.OFS_SHOTS, ver >= 9 ? LF.SHOT_SIZE : LF.SHOT_SIZE_V7, 'shooting') : 0;
@@ -641,7 +657,7 @@ var LevelIO = (function () {
         // shows it when the game loads, before anything is moved, and never again
         // (not with Play, which starts without the title)
         if (p.picture && opts.picture !== false && !opts.play) {
-            ofs(LF.OFS_PICTURE, put(unhex(p.picture)));
+            ofs(LF.OFS_PICTURE, put(packPicture(unhex(p.picture))));
             put(PictureOps.viewer());
         }
 
@@ -690,7 +706,7 @@ var LevelIO = (function () {
         f.end = levelAt(enginePrg) + levelBytes.length;
         if (levelBytes[LF.VER] >= 6 && u16(levelBytes, LF.OFS_PICTURE) && f.end > LF.PIC_END)
             f.errors.push('is ' + levelBytes.length + ' bytes with its tune and title picture: ' + (f.end - LF.PIC_END) +
-                ' too many (the game must end below $8D4E). Use a smaller tune or a narrower map, or leave out the title picture.');
+                ' too many (the game must end below $' + LF.PIC_END.toString(16).toUpperCase() + '). Use a smaller tune or a narrower map, or leave out the title picture.');
         return f;
     }
     function buildGame(enginePrg, levelBytes) {
@@ -718,6 +734,6 @@ var LevelIO = (function () {
     return {
         importLevel: importLevel, exportLevel: exportLevel, check: check, packMap: packMap, unpackMap: unpackMap,
         buildGame: buildGame, levelAt: levelAt, spaceFor: spaceFor, levelLength: levelLength, fit: fit, levelFile: levelFile, levelFileName: levelFileName,
-        hex: hex, unhex: unhex
+        hex: hex, unhex: unhex, packPicture: packPicture, unpackPicture: unpackPicture
     };
 })();
