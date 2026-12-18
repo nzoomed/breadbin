@@ -6,14 +6,14 @@ less, **M** a few days, **L** a phase of its own (about four steps, like phases 
 
 Written 11 December 2026, after phase 10 (blocks and pickups). Every test passed at that point.
 
-## Next, after 0.3.0 (December 2026)
+## Next, after 0.4.0 (December 2026)
 
 In no fixed order yet; feedback from players may change it.
 
 1. **A faster engine**, making more of the hardware: F18.
 2. **A longer Sundown Gulch**, with more levels: S1.
 
-Done since 0.3.0: the flickering line in the Hideout's sky (B6), the shake on diagonal jumps (B7), enemies that keep coming
+Released in 0.4.0: the flickering line in the Hideout's sky (B6), the shake on diagonal jumps (B7), enemies that keep coming
 (F19), and the speed work in F18 so far.
 
 ## Bugs
@@ -57,7 +57,7 @@ frames on PAL and 2-7% on NTSC, in bursts.
 * Left: those frames are the sum of everything (the player, shots, enemies, drawing and sorting 10 or
   more sprites, a scroll). Fewer of the ambush's enemies moving at a time would help most.
 
-### B6. A pink line flickers above the Hideout's pines - fixed after 0.3.0
+### B6. A pink line flickers above the Hideout's pines - fixed in 0.4.0
 
 Seen in play in 0.3.0 (Sundown Gulch, level 4), mostly while walking: a horizontal line in the purple band above
 the pine trees. It had two causes:
@@ -73,7 +73,7 @@ The carry is cleared now, and the Hideout's band starts a line higher, in the mi
 the change. In 800 frames of walking on PAL, and as many on NTSC, every change stayed about two lines clear of
 the end. `tests\sky.ps1` checks where the beam is at a band's changes.
 
-### B7. The screen shakes on diagonal jumps - fixed after 0.3.0
+### B7. The screen shakes on diagonal jumps - fixed in 0.4.0
 
 Reported on Lemon64 for 0.3.0 (Sundown Gulch, Main Street): jumping up and across past the corners of the
 first buildings, the screen shook as it scrolled, on the way down too. Measured in VICE, the picture always
@@ -463,7 +463,7 @@ before and after, on PAL and NTSC, and kept only if it is worth its memory.
 * **A real C64:** everything so far was measured in VICE only. Try PAL and NTSC machines, and the
   cartridge image on one.
 
-### F19. Enemies that keep coming (M, engine and editor) - done after 0.3.0, on trial in the Hideout
+### F19. Enemies that keep coming (M, engine and editor) - done in 0.4.0, on trial in the Hideout
 
 An enemy can come back 0-7 times once beaten: from its place if that is off the screen, else from the side of the
 screen; a chaser then comes however far away the player is (`ob_beaten`, `ob_edge` in `src/enemies.inc`). A locked goal counts every

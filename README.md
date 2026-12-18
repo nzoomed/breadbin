@@ -33,7 +33,7 @@ Download `sundown-gulch.d64` from [Releases](https://github.com/nzoomed/breadbin
 
 ## Getting started
 
-**The easy way:** download `breadbin-0.3.0.zip` (or the latest) from
+**The easy way:** download `breadbin-0.4.0.zip` (or the latest) from
 [Releases](https://github.com/nzoomed/breadbin/releases), unzip it and double-click `editor.bat`. The
 zip has the engine already built, so only VICE is needed (step 2 below, to play). Releases also have
 demo games to try in any emulator, among them Sundown Gulch (`games\sundown-gulch`), a western in
@@ -392,8 +392,11 @@ there. The same level without enemies, and with 16 of the flyers on the right en
   | After | 1.7%, 2.7%, 2.9%, 3.1% | 2%, 4.8%, 5.9%, 7% |
 
   The music missed the same frames before, and none now.
-* After 0.3.0: in the Hideout's ambush 4 enemies at a time, each place's next one coming once the last is beaten,
+* 0.4.0: in the Hideout's ambush 4 enemies at a time, each place's next one coming once the last is beaten,
   instead of all 8 at once. It misses 2% of its frames on PAL instead of 5.9%, and 5.4% on NTSC instead of 11.5%.
+  The camera's steps are prepared more cleverly too (diagonal steps, starting early, slowing down instead of
+  stopping: roadmap B7), and the four ambushes miss 1.7%, 2.7%, 2.2% and 1.7% of their frames on PAL,
+  2.7%, 8.3%, 6.8% and 5.2% on NTSC.
 
 **NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and
 less time in the bottom border before the beam reaches the top of the screen. The engine tells PAL and
