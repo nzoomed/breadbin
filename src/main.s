@@ -85,6 +85,7 @@ tdx:            .res 1      ; target step for set_prep
 tdy:            .res 1
 cdx:            .res 1      ; step taken by the last commit
 cdy:            .res 1
+cmy:            .res 1      ; the camera's last move up or down (store_cam: camera_follow)
 tx:             .res 1      ; frames until next coarse step (prediction)
 ty:             .res 1
 joy:            .res 1      ; active-low: 0 up 1 down 2 left 3 right 4 fire
@@ -1591,12 +1592,29 @@ camera_follow:
         bcc @yset
 @yfar_down:
         lda #CAM_MAX_Y
-@yset:  sta cvy
-        tax
+@yset:  tax
         bne :+
         jsr y_soon              ; still: start early for a player about to leave
-        sta cvy
-:       rts
+:       sta cvy
+        ; up or down at most 1 pixel a frame faster or slower than the last
+        ; move (cmy): the view speeds up and slows down instead of jumping
+        ; from 0 to 3 and back (a stall counts as 0)
+        sec
+        sbc cmy
+        beq @yok
+        bmi @yless
+        cmp #2
+        bcc @yok
+        ldx cmy
+        inx
+        stx cvy
+        rts
+@yless: cmp #$ff
+        beq @yok
+        ldx cmy
+        dex
+        stx cvy
+@yok:   rts
 
 ; newx/newy = camera position that centres the player, clamped to the map
 cam_target:
@@ -2064,6 +2082,17 @@ count_wait:
         rts
 
 store_cam:
+        lda newy                ; the move up or down, for camera_follow (cmy):
+        sec                     ; 0 for a jump (a reset, setup)
+        sbc camy
+        clc
+        adc #CAM_MAX_Y
+        cmp #CAM_MAX_Y * 2 + 1
+        bcc :+
+        lda #CAM_MAX_Y
+:       sec
+        sbc #CAM_MAX_Y
+        sta cmy
         lda newx
         sta camx
         lda newx+1

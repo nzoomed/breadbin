@@ -117,6 +117,15 @@ put it (its 9-byte header was below). The tune is copied from its end down, so i
 music crashed the game. The editor's check (`fit`, levelio.js) looked at the tune's header, not its data; it now
 counts the header. The tune's data now starts at `$587D`.
 
+Third round: still a jerk, but only while the view scrolled up or down. Captured frame by frame in VICE, the
+picture followed the camera exactly, colour RAM was rewritten ahead of the beam on every step, and no frame was
+shown twice; what jerked was the view's own speed. Starting early at 1 pixel a frame, it was soon left behind by
+a sheriff rising 3-4, stalled a frame, then went 3 a frame (-1, -1, -1, 0, -3, -3); landing, it went from 3 to
+0 at once. Now `camera_follow` changes the speed up or down by at most 1 pixel a frame from the last move
+(`cmy`, from `store_cam`; a stall counts as 0): the jump to the left above climbs -1 x6, -2 x5, -1 x6. A
+single frame still stands still now and then when both axes need steps at once: three frames a screen is the
+limit, and faster screen preparation (F13) is what would lift it.
+
 ### Fixed while writing this
 
 * PowerShell refused to run `.\build.ps1` on a PC with default settings ("running scripts is
