@@ -45,9 +45,9 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $5900-$66FF  music: the game's tune (music.inc); it may also use zero page $F0-$FF
 ; $8000-        character map strip (RING_STRIDE x the level's rows: 2,912 bytes for 14 tiles, 5,200 for 25)
 ;   colmap_hi    colour map strip, the same size, from the next page (part under BASIC ROM, banked out)
-;   mapdata      the level's packed map, characters and sprites, copied here at the start, to $BD5D
-;                (strip_layout, main.s: 9,726 bytes for a map 14 tiles tall, 5,134 for 25)
-; $BD5E-$BF1D  COLCODE: the colour runs, the frame's timing and diagonal steps (c64.cfg, main.s boot, game.inc)
+;   mapdata      the level's packed map, characters and sprites, copied here at the start, to $BC9D
+;                (strip_layout, main.s: 9,534 bytes for a map 14 tiles tall, 4,942 for 25)
+; $BC9E-$BF1D  COLCODE: the colour runs, the frame's timing and the camera's steps (c64.cfg, main.s boot, game.inc)
 ; $BF1E-$BF4F  each map row's colour run (RUN_R: stream.inc)
 ; $BF50-$BFFF  HUDCODE: the status bar's setup (c64.cfg, main.s boot)
 ; $6700-$7D30  generated colour shift routine (camera moving left)
@@ -84,7 +84,7 @@ edge_right      = $CF20
 DBG_HIST        = $5840 ; debug builds: logic-time histogram, 2 x 40 buckets x 2 bytes
 COLRUN          = $BF1E ; RUN_R: each map row's colour run (stream.inc, run_track)
 RUN_R           = COLRUN
-COL_CODE        = $BD5E ; COLCODE (c64.cfg), before it
+COL_CODE        = $BC9E ; COLCODE (c64.cfg), before it
 COL_STAGE       = $CC00 ; (COLCODE until the title picture is gone: c64.cfg)
 MAP_TOP         = COL_CODE ; the packed map (at mapdata, map_max bytes: strip_layout) ends here
 .assert COLRUN + MAP_H = $BF50, error, "the colour runs go between the packed map and HUDCODE"
@@ -176,10 +176,11 @@ ACT_FROM        = 1
 ACT_TO          = RING_COLS - 3   ; (an enemy moves 2 pixels before it looks)
 
 ; Camera follow: dead zone around the player (pixels from camera top-left)
-CAM_MAX         = 4     ; max camera speed, pixels per frame (horizontal)
+CAM_MAX         = 3     ; max camera speed, pixels per frame (horizontal): as fast as the screens are prepared, on average
 CAM_MAX_Y       = 3     ; vertical: a new screen every 3 frames is sustainable
 DIAG_NEAR       = 1     ; a diagonal step when both axes get to their edges within this many frames (diag_pick)
-DIAG_PULL       = 4     ; and the later one is taken along from at most this many pixels before (diag_pull)
+DIAG_PULL       = 2     ; and the later one is taken along from at most this many pixels before (diag_pull)
+SOON_PX         = 12    ; the camera starts moving up or down early for a player this near the dead zone's edge, rising or falling (y_soon)
 DZ_LEFT         = 136
 DZ_RIGHT        = 168
 DZ_TOP          = VIEW_H / 2 - 14

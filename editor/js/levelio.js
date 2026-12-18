@@ -698,8 +698,9 @@ var LevelIO = (function () {
             ' too many (at most ' + f.mapMax + '). The map packs to ' + f.packed +
             ': repeat some columns more often, make it narrower, or use fewer characters.');
         // The tune is copied to MUSIC_ADDR from its end down (src/music.inc), from where the block
-        // put it, before the map is copied away when there is a title picture: it must start below
-        f.tuneAt = levelBytes[LF.VER] >= 4 && u16(levelBytes, LF.OFS_MUSIC) ? levelAt(enginePrg) + u16(levelBytes, LF.OFS_MUSIC) : 0;
+        // put it, before the map is copied away when there is a title picture: its data (after the
+        // MS_DATA bytes before it) must start no higher than MUSIC_ADDR, or the copy overwrites itself
+        f.tuneAt = levelBytes[LF.VER] >= 4 && u16(levelBytes, LF.OFS_MUSIC) ? levelAt(enginePrg) + u16(levelBytes, LF.OFS_MUSIC) + LF.MS_DATA : 0;
         if (f.tuneAt > LF.MUSIC_ADDR) f.errors.push('has its map, characters and sprites ' + (f.tuneAt - LF.MUSIC_ADDR) +
             ' bytes too long for its tune (the tune must start below $5900 after the engine): make the map narrower, use fewer characters, or leave out the tune.');
         // (src/level_format.inc says why)

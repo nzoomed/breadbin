@@ -89,8 +89,33 @@ most 4 pixels short (`diag_pull`): it moves up to 4 pixels more in that frame (`
 in COLCODE (`$BD5E`, 128 bytes more of it: a map has 9,726 bytes for 14 tiles tall).
 
 To make room for it, the title picture's colour RAM is packed two cells a byte in the block (format version
-11): a game file with a title picture is 500 bytes shorter, and Sundown Gulch's now loads 331 bytes below the
-most (`PIC_END` `$8CBA`). The editor reads older blocks; a game must be built again for this engine.
+11): a game file with a title picture is 500 bytes shorter, and Sundown Gulch's then loaded 331 bytes below the
+most. The editor reads older blocks; a game must be built again for this engine.
+
+Second round, after playing it: jumping straight up with the screen scrolling, the sheriff still zig-zagged on
+the screen. The camera only started preparing its first step up once it had started moving, so it stood at the
+edge of a character for two frames while he rose: he went 5 pixels up the screen and then slid 4 back as the
+camera caught up, and sideways 2 out and 2 back. Elsewhere a camera behind on both axes took turns for 40
+frames: 4, 4, 0 across, then 3, 3, 0 up. Three changes in `src/main.s`:
+* `y_soon`: a player rising or falling faster than a pixel a frame within `SOON_PX` (12) pixels of the dead
+  zone's edge starts the camera moving that way at 1 pixel a frame, so its step is prepared in time and its
+  speed grows from 1 instead of jumping to 3.
+* `cam_limit`: on an axis whose next step is not ready, the camera shares the pixels left to the edge over the
+  frames until it is (3, 3, 2) instead of running to the edge and stopping (4, 4, 0). The sideways top speed
+  `CAM_MAX` is 3, like the vertical one: the same average, as fast as the screens are prepared.
+* `predict` keeps a finished step that the camera, moving that way, will take, instead of trading it for
+  another; and `DIAG_PULL` is 2.
+
+In the same jump to the right, he now stays within 2 pixels of his place on the screen (within 1 jumping left).
+`cam_limit` and `y_soon` are in COLCODE, now `$BC9E`-`$BF1D` (192 bytes more: a map has 9,534 bytes for 14
+tiles tall, 4,942 for 25); it is copied as its first 512 bytes and its last 256. That moves code from the
+part of the engine before the level block to after it, so a game file with a title picture must end below
+`PIC_END` `$8C04` once the block is in place; Sundown Gulch's game file loads 96 bytes below `$A000`.
+
+On the way: the engine had grown so that Main Street's tune data started 6 bytes above `$5900` where the block
+put it (its 9-byte header was below). The tune is copied from its end down, so it overwrote itself and the title
+music crashed the game. The editor's check (`fit`, levelio.js) looked at the tune's header, not its data; it now
+counts the header. The tune's data now starts at `$587D`.
 
 ### Fixed while writing this
 
@@ -412,7 +437,8 @@ before and after, on PAL and NTSC, and kept only if it is worth its memory.
     (`fit`, levelio.js).
   * Room was then very tight: Sundown Gulch's game file (with its title picture) loaded 8 bytes below `$A000`, the
     most the loader allows. Packing the picture's colours (B7) gave 500 bytes back; engine growth must still be paid
-    for, or the title picture loads apart from the game (a separate file).
+    for, or the title picture loads apart from the game (a separate file). After B7's second round it loads 96
+    bytes below; the tune's check now counts its 9-byte header (it had let 6 bytes through).
   * `tests\sfx.ps1` counted a moment of the title song when the engine took a little longer to start: it now takes the
     last sounds heard.
   * Seen on the way, older: the colour check finds 4 wrong cells in the Hideout's top row at times, with or without this.

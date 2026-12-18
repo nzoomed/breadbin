@@ -118,7 +118,7 @@ PIC_SIZE        = 9501
 ; after the picture: its viewer (src/picview.s), copied here and run when the game loads
 PIC_VIEWER      = $C400
 PIC_VIEWER_MAX  = $200
-PIC_END         = $8CBA ; the block of a game file with a picture must end below this (picview.s, main.s)
+PIC_END         = $8C04 ; the block of a game file with a picture must end below this (picview.s, main.s)
 
 ; the map (version 5): the distinct columns of tiles, each kept once, and for
 ; each column of the map which of them it is. All offsets from the map start.

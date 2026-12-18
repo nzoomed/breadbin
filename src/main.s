@@ -297,14 +297,16 @@ boot:   sei
         jsr boot_copy
         .assert __SKYCODE_SIZE__ < 256 && SKY_STAGE >= __BSS_RUN__, lderror, "SKYCODE is staged in one go, in BSS"
         ldx #0                  ; COLCODE to COL_STAGE (and on to its place in game.inc):
-:       lda __COLCODE_LOAD__,x  ; its first 256 bytes and its last
+:       lda __COLCODE_LOAD__,x  ; its first 512 bytes and its last 256
         sta COL_STAGE,x
+        lda __COLCODE_LOAD__ + $100,x
+        sta COL_STAGE + $100,x
         lda __COLCODE_LOAD__ + __COLCODE_SIZE__ - $100,x
         sta COL_STAGE + __COLCODE_SIZE__ - $100,x
         inx
         bne :-
         .assert __COLCODE_RUN__ = COL_CODE && COL_CODE + __COLCODE_SIZE__ <= COLRUN, lderror, "COLCODE goes between the packed map and the colour runs"
-        .assert __COLCODE_SIZE__ > $100 && __COLCODE_SIZE__ <= $200, lderror, "COLCODE is copied as its first and last 256 bytes"
+        .assert __COLCODE_SIZE__ > $200 && __COLCODE_SIZE__ <= $300, lderror, "COLCODE is copied as its first 512 bytes and its last 256"
         .assert COL_STAGE >= SKY_STAGE + $100 && COL_STAGE + __COLCODE_SIZE__ <= __BSS_RUN__ + $500, lderror, "COLCODE is staged in BSS, after SKYCODE"
         BOOT_COPY LOWCODE
         ; how far the block goes (or a little further): to the end of its title
@@ -911,6 +913,117 @@ colour_apply:
 .pushseg
 .segment "COLCODE"
 ; ---------------------------------------------------------------------------
+; Slow the camera down before the edge of a character whose step is not
+; ready yet: the pixels left to the edge are shared over the frames until it
+; is, so the camera does not run to the edge and stand there waiting (the
+; screen moving on one axis, then the other, in steps). newx/newy, from
+; camx/camy and cvx/cvy.
+.pushseg
+.segment "BSS"
+lim_v:  .res 1                  ; the speed, then the limit
+lim_ax: .res 1                  ; the axis (0 x, 1 y)
+.popseg
+
+cam_limit:
+        ldx #1
+@axis:  stx lim_ax
+        txa
+        asl a
+        tay                     ; Y: camx/camy, newx/newy
+        lda newx,y              ; the move it would make (the map clamped)
+        sec
+        sbc camx,y
+        beq @next
+        bpl @fwd
+        eor #$ff
+        clc
+        adc #1
+        sta lim_v
+        lda camx,y              ; back: pos & 7 pixels to the edge
+        and #7
+        bpl @edge               ; (always)
+@fwd:   sta lim_v
+        lda camx,y              ; forward: 7 - (pos & 7)
+        and #7
+        eor #7
+@edge:  beq @next               ; at the edge: the step itself (move_camera)
+        pha
+        lda #3                  ; frames until this axis's step is ready
+        sta tmp
+        lda prep_active
+        beq @k
+        lda prep_dx,x
+        beq @k
+        eor cvx,x
+        bmi @k
+        lda prep_row
+        cmp #SCR_ROWS / 2
+        bcs @skip               ; ready now or by the next frame: as before
+        dec tmp
+@k:     pla
+        jsr ceil_div            ; the most this frame
+        ldx lim_ax
+        cmp lim_v
+        bcs @next
+        sta lim_v
+        lda newx,y
+        sec
+        sbc camx,y
+        bmi @neg
+        lda camx,y              ; (in the same character: the low byte only)
+        clc
+        adc lim_v
+        bcc @set                ; (always)
+@neg:   lda camx,y
+        sec
+        sbc lim_v
+@set:   sta newx,y
+        lda camx + 1,y
+        sta newx + 1,y
+@next:  ldx lim_ax
+        dex
+        bpl @axis
+        rts
+@skip:  pla
+        bcs @next               ; (always)
+
+; The camera is not moving up or down: should it start, slowly? A = -1 (up) or
+; 1 (down) for a player rising or falling faster than a pixel a frame within
+; SOON_PX of the dead zone's edge, else 0. The step it needs is prepared in
+; time, and its speed then grows from 1 instead of jumping to 3.
+y_soon:
+        lda py
+        clc
+        adc #PL_H / 2
+        tax
+        lda py+1
+        adc #0
+        sta tmp
+        txa
+        sec
+        sbc camy
+        tax                     ; X: the player's centre on the screen
+        lda tmp
+        sbc camy+1
+        bne @none
+        lda pvy+1
+        bmi @up
+        cmp #1
+        bcc @none
+        cpx #DZ_BOTTOM - SOON_PX + 1
+        bcc @none
+        lda #1
+        rts
+@up:    cmp #$ff
+        bcs @none
+        cpx #DZ_TOP + SOON_PX
+        bcs @none
+        lda #$ff
+        rts
+@none:  lda #0
+        rts
+
+; ---------------------------------------------------------------------------
 ; Diagonal steps (in COLCODE: no room left below). The screen takes about
 ; three frames to prepare, so a camera moving both ways can't have a step for
 ; each axis on its own: they took turns, and the view went up, then across, then
@@ -1479,7 +1592,11 @@ camera_follow:
 @yfar_down:
         lda #CAM_MAX_Y
 @yset:  sta cvy
-        rts
+        tax
+        bne :+
+        jsr y_soon              ; still: start early for a player about to leave
+        sta cvy
+:       rts
 
 ; newx/newy = camera position that centres the player, clamped to the map
 cam_target:
@@ -1834,6 +1951,7 @@ move_camera:
         lda camy_max+1
         sta newy+1
 @yok:
+        jsr cam_limit           ; (slow down before a step that is not ready)
         ; --- coarse step needed: dx = (newx >> 3) - cx, dy likewise
         lda newx+1
         sta tmp
@@ -2206,7 +2324,22 @@ predict:
 @pick:  lda tdx
         ora tdy
         beq @none               ; standing still: keep what is prepared
-        jmp diag_pick           ; (one axis, or both)
+        lda prep_active         ; a finished step the camera will take: keep it
+        beq @go
+        lda prep_row
+        cmp #SCR_ROWS
+        bne @go
+        lda prep_dx
+        beq :+
+        cmp tdx
+        bne @go
+        lda cvx                 ; (moving that way, not only a guess)
+        beq @go
+:       lda prep_dy
+        beq @none
+        cmp tdy
+        beq @none
+@go:    jmp diag_pick           ; (one axis, or both)
 @none:  rts
 
 ; A = ceil(A / tmp), for A and tmp from 1 to 8
