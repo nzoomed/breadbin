@@ -453,8 +453,19 @@ before and after, on PAL and NTSC, and kept only if it is worth its memory.
   * Seen on the way, older: the colour check finds 4 wrong cells in the Hideout's top row at times, with or without this.
 * **Then: sorting and drawing the sprites,** for the late frames that are left.
 * **Faster screen preparation** (F13): generated copy code. The camera would wait less.
-* **One colour for each character** (F11, lead 2): no colour map to read, and about 5 KB back. It costs a
+* **One colour for each character** (F11, lead 2): no colour map to read, and 2.9-5.2 KB back. It costs a
   little speed, so it is mainly for room.
+  **Tested (19 December 2026), not taken up for now.** A test engine read each cell's colour from a
+  256-byte table by its character (colour RAM rewrites and the edge columns; the colour strip was kept,
+  so only the cost was measured). `tests\speed.ps1`, frames missed, PAL 1.7/2.7/2.2/1.7% to
+  2/3.6/2.7/2.4%, NTSC 2.7/8.3/6.8/5.2% to 2.4/8.3/6.8/5.2%; camera waits a little more; colour RAM
+  still written ahead of the beam. The room it would give back is the colour strip: 2,912 bytes for
+  a map 14 tiles tall (5,200 only for 25), less the table. The art decides it: since the 0.3.0 redraw
+  the levels use 231-251 characters in the tiles their maps use, and a character used in several
+  colours needs a copy for each. Main Street would need 379 (49 of its characters in more than one colour),
+  Red Rock Canyon 258, the Silver Mine 251, the Hideout 237: only two fit in 256. So it needs the
+  art planned for it (fill colours on characters of their own, as Sam's Journey does), and the
+  editor would have to make the copies and say when a set is full.
 * **Enemies:** share their work out over the frames, those far from the player moving every other frame.
 * **The VIC-II's scrolling tricks** (shifting the whole screen without copying it, known as VSP or DMA
   delay): the biggest saving, but it crashes some real C64s. To be studied, not promised; if ever, as a choice.
