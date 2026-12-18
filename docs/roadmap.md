@@ -283,6 +283,39 @@ The camera holds still for a frame about 10% of the time on PAL and 19% on NTSC 
 is prepared. Generated copy code would cut that, but it needs memory rearranged (README, Known
 limits).
 
+**Studied (19 December 2026): where the time and the memory go.** Cycle counts from the code, PAL lines of 63 cycles.
+
+* **Preparing a screen today** (`prep_step`): each of the 23 rows is copied from the character strip with `copy40`,
+  `lda (src),y / sta (dst),y / dey`, 13 cycles a cell, plus about 60 cycles to set the row up: about 590 cycles a row,
+  13,600 for a screen (about 216 lines). It is spread over the frames' spare time, so a step takes about 3 frames.
+* **The colour RAM shifts** are unrolled already, `lda $d800+i,x / sta $d800+i`, about 8.5 cycles a cell, one
+  routine for each row (so the rows can be split around the flip): right and down (`COLSHIFT_ASC`, `$E000-$F6BA`,
+  5,819 bytes) and left (`COLSHIFT_LEFT`, `$6700-$7D30`, 5,681). 11.5 KB, the biggest single use of memory after
+  the map strips. They are near the fastest the 6502 allows.
+* **Free memory:** a few gaps of under 60 bytes, the room a level leaves after the engine (about 1.3-1.5 KB), and
+  **the 4 KB of RAM under the I/O chips (`$D000-$DFFF`), unused**. Code can run there only with the I/O switched
+  out (`$01` = `$34`), so the three interrupt handlers (`flip_irq`, `mux_irq`, `hud_irq`) would switch it in and
+  back (about 15 cycles each, under 60 a frame). Code there can't touch the VIC-II, SID or colour RAM itself,
+  but a screen copy doesn't.
+* **A faster screen copy:** copy the shown screen to the other one shifted by the step, as the colours are
+  (Sam's Journey does this too), and take only the new row or column from the strips. Two screens, so no
+  order to keep and one routine for any step: X = the step's offset + 41.
+  * Unrolled in full, `lda SCREEN+i,x / sta OTHER+i`: about 8.5 cycles a cell, about 9,200 cycles a screen with
+    the new edge (146 lines, a third less). But 5.5 KB for each way (A to B, B to A): 11 KB, more than there is.
+  * **In bands of rows:** `lda SRC+c,y / sta DST+c,x`, X the row's place in its band (0-160: 5 rows of 40),
+    Y = X + the offset + 41 (at most 242): one 40-cell routine for each band, 5 bands each way, about 2.4 KB, so it fits
+    under the I/O. About 9.5 cycles a cell (a store with X costs one more), about 10,400 cycles a screen with
+    the new edge (165 lines, a quarter less).
+  * Either keeps the rows apart, so the work can still be spread over the frames as now.
+  * To check: cells that change on the shown screen while the next is prepared (coins, blocks, the far
+    scenery, animated characters) must be the same in both or written again; a sky that stands still
+    moves with its own rule (`sky_lim`).
+* **The colour shifts in bands too** would free about 9.5 KB (two sets of 4 band routines, about 1.9 KB),
+  but cost about one cycle a cell, about 14 lines on each step, in the frame that is already the tightest.
+  Not worth it for speed; only if the memory is needed for something else.
+* **A smaller play area** (Sam's Journey has about 19 rows, this engine 23): every row less saves about 1/23
+  of both the screen and the colour work, at the cost of a lower view. A choice for each game.
+
 ### F14. A modular engine: leave out what a game doesn't use (L, engine and editor) - open for discussion
 
 Today every game carries the whole engine (13,730 bytes), whatever it uses: a game without shooting
