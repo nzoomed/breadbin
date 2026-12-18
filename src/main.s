@@ -30,6 +30,7 @@
 .import __HUDCODE_LOAD__, __HUDCODE_RUN__, __HUDCODE_SIZE__, __HLCODE_LOAD__, __HLCODE_RUN__, __HLCODE_SIZE__
 .import __FARCODE_LOAD__, __FARCODE_RUN__, __FARCODE_SIZE__
 .import __SKYCODE_LOAD__, __SKYCODE_RUN__, __SKYCODE_SIZE__
+.import __COLCODE_LOAD__, __COLCODE_RUN__, __COLCODE_SIZE__
 .import __EXCODE_LOAD__, __EXCODE_RUN__, __EXCODE_SIZE__
 .import __LOWCODE_LOAD__, __LOWCODE_RUN__, __LOWCODE_SIZE__
 
@@ -295,6 +296,16 @@ boot:   sei
         lda #<__SKYCODE_SIZE__
         jsr boot_copy
         .assert __SKYCODE_SIZE__ < 256 && SKY_STAGE >= __BSS_RUN__, lderror, "SKYCODE is staged in one go, in BSS"
+        ldx #0                  ; COLCODE to COL_STAGE (and on to its place in game.inc):
+:       lda __COLCODE_LOAD__,x  ; its first 256 bytes and its last
+        sta COL_STAGE,x
+        lda __COLCODE_LOAD__ + __COLCODE_SIZE__ - $100,x
+        sta COL_STAGE + __COLCODE_SIZE__ - $100,x
+        inx
+        bne :-
+        .assert __COLCODE_RUN__ = COL_CODE && COL_CODE + __COLCODE_SIZE__ <= COLRUN, lderror, "COLCODE goes between the packed map and the colour runs"
+        .assert __COLCODE_SIZE__ > $100 && __COLCODE_SIZE__ <= $200, lderror, "COLCODE is copied as its first and last 256 bytes"
+        .assert COL_STAGE >= SKY_STAGE + $100 && COL_STAGE + __COLCODE_SIZE__ <= __BSS_RUN__ + $500, lderror, "COLCODE is staged in BSS, after SKYCODE"
         BOOT_COPY LOWCODE
         ; how far the block goes (or a little further): to the end of its title
         ; picture, else of its tune, else of its map
@@ -321,7 +332,7 @@ boot:   sei
         jsr boot_copy
         jmp game_start          ; game.inc
         .assert PIC_END + level_file - level_data <= $A000, lderror, "a title picture may reach too high before the block is moved"
-        .assert __HUDCODE_RUN__ = MAP_TOP && __HUDCODE_RUN__ + __HUDCODE_SIZE__ <= $C000, lderror, "HUDCODE goes after the packed map"
+        .assert __HUDCODE_RUN__ = COLRUN + MAP_H && __HUDCODE_RUN__ + __HUDCODE_SIZE__ <= $C000, lderror, "HUDCODE goes after the packed map"
 
 ; X: a header offset in the block; Y: pages that may follow there. Returns
 ; X = the pages from the block's start to there (Z clear), or Z set if the
@@ -641,6 +652,8 @@ pal_time:
 @set:   sta pal_tick
         rts
 
+.pushseg
+.segment "COLCODE"                      ; (moved into place after the title picture: game.inc)
 ; Prepare back-buffer rows before the logic, while that leaves the logic the
 ; time it took lately (logic_est) and a margin before the next flip, and
 ; until line PREP_EARLY_LINE at the most.
@@ -650,8 +663,10 @@ prep_early:
         sec
         sbc logic_est
         bcc @done
+.if PREP_MARGIN
         sbc #PREP_MARGIN / 2
         bcc @done
+.endif
         cmp early_most,x
         bcc :+
         lda early_most,x
@@ -709,6 +724,8 @@ logic_time:
 @new:   lda logic_t0
 @put:   sta logic_est
         rts
+
+.popseg
 
 ; Prepare back-buffer rows until the flip IRQ starts the next frame (tick).
 prep_timed:
@@ -846,7 +863,8 @@ colour_row:
 ; Before the flip: rewrite the rows the beam has passed, until the flip IRQ
 ; starts the next frame (tick) or all are done.
 colour_pre:
-@row:   lda col_next
+@row:   jsr col_skip
+        lda col_next
         cmp #SCR_ROWS
         bcs @done
         asl a
@@ -874,10 +892,11 @@ colour_pre:
 
 ; Just after the flip: the rest of the rows.
 colour_apply:
+@row:   jsr col_skip
         lda col_next
         cmp #SCR_ROWS
         bcs @fin
-@row:   jsr colour_next_row
+        jsr colour_next_row
         lda col_next
         cmp #SCR_ROWS
         bcc @row
@@ -888,6 +907,30 @@ colour_apply:
 @fin:   lda #0                  ; cleared only when done (tests rely on this)
         sta colour_pending
         rts
+
+.pushseg
+.segment "COLCODE"
+; A sideways step: pass over the rows (col_next on) that are one colour across
+; the columns it touches (col_a on), as their colour RAM stays the same
+; (RUN_R: stream.inc). Uses A and X.
+col_skip:
+        lda col_side            ; (0 but for a sideways step: commit, flip_buffers)
+        beq @done
+@row:   lda col_next
+        cmp #SCR_ROWS
+        bcs @done
+        clc
+        adc cy
+        tax                     ; the map row
+        lda col_a
+        sec
+        sbc RUN_R,x
+        bmi @done               ; one colour from col_a or before to the right end?
+        inc col_next
+        bne @row
+@done:  rts
+
+.popseg
 
 ; Rewrite colour RAM row col_next for the queued change, then the next one.
 colour_next_row:
@@ -1898,7 +1941,13 @@ commit:
         beq @side
         lda #40
         bne :+
-@side:  lda sky_lim             ; sideways: a still sky keeps its colours
+@side:  ldx cdx                 ; sideways: the 41 columns the step touches,
+        cpx #$80                ; from col_a on (col_skip): cx - 1 if it moved
+        lda cx                  ; right (cdx 1), else cx
+        sbc #0
+        sta col_a
+        stx col_side
+        lda sky_lim             ; a still sky keeps its colours
         sec
         sbc cy
         bcc @all
@@ -1933,6 +1982,7 @@ flip_buffers:
         lda #0
         sta prep_active
         sta col_next            ; colour RAM: from the top row (colour_pre)
+        sta col_side            ; (commit says if it is a sideways step)
         rts
 
 ; Clamp newx/newy (signed) to camx_min..camx_max / 0..camy_max

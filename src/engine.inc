@@ -45,8 +45,10 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $5900-$66FF  music: the game's tune (music.inc); it may also use zero page $F0-$FF
 ; $8000-        character map strip (RING_STRIDE x the level's rows: 2,912 bytes for 14 tiles, 5,200 for 25)
 ;   colmap_hi    colour map strip, the same size, from the next page (part under BASIC ROM, banked out)
-;   mapdata      the level's packed map, characters and sprites, copied here at the start, to $BF4F
-;                (strip_layout, main.s: 10,224 bytes for a map 14 tiles tall, 5,632 for 25)
+;   mapdata      the level's packed map, characters and sprites, copied here at the start, to $BDDD
+;                (strip_layout, main.s: 9,854 bytes for a map 14 tiles tall, 5,262 for 25)
+; $BDDE-$BF1D  COLCODE: the colour runs and the frame's timing (c64.cfg, main.s boot, game.inc)
+; $BF1E-$BF4F  each map row's colour run (RUN_R: stream.inc)
 ; $BF50-$BFFF  HUDCODE: the status bar's setup (c64.cfg, main.s boot)
 ; $6700-$7D30  generated colour shift routine (camera moving left)
 ; $7D40-$7DFF  SKYCODE: the background's colours (sky.inc; c64.cfg, main.s boot, game.inc)
@@ -80,7 +82,12 @@ colrow_left_hi  = COLROW_TABS + $60
 edge_left       = $CF00
 edge_right      = $CF20
 DBG_HIST        = $5840 ; debug builds: logic-time histogram, 2 x 40 buckets x 2 bytes
-MAP_TOP         = $BF50 ; the packed map (at mapdata, map_max bytes: strip_layout) ends here, at HUDCODE
+COLRUN          = $BF1E ; RUN_R: each map row's colour run (stream.inc, run_track)
+RUN_R           = COLRUN
+COL_CODE        = $BDDE ; COLCODE (c64.cfg), before it
+COL_STAGE       = $CC00 ; (COLCODE until the title picture is gone: c64.cfg)
+MAP_TOP         = COL_CODE ; the packed map (at mapdata, map_max bytes: strip_layout) ends here
+.assert COLRUN + MAP_H = $BF50, error, "the colour runs go between the packed map and HUDCODE"
 MAP_DATA_MOST   = MAP_TOP - CHARMAP - RING_STRIDE * 4 * MAP_MIN_H    ; (its room for the lowest map, or a little more)
 TAKEN_LO        = $C100 ; coins taken: column (low, high byte), row of the top-left cell
 TAKEN_HI        = $C200

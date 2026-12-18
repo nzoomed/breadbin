@@ -64,7 +64,10 @@ for ($w = 0; $w -lt $n; $w++) {
 
 $fail = 0
 "$($sounds.Count) sounds heard for $count asked for"
-if ($sounds.Count -ne $count) { $fail++ }
+# more: a moment of the title song came before the test silenced it (how soon depends on how long
+# the engine takes to start): the effects are the last ones
+if ($sounds.Count -gt $count) { $sounds = $sounds[($sounds.Count - $count)..($sounds.Count - 1)] }
+if ($sounds.Count -lt $count) { $fail++ }
 for ($e = 0; $e -lt [math]::Min($count, $sounds.Count); $e++) {
     $o = $so + 1 + $e * 12
     $wave = $prg[$o]; $pitch = $prg[$o + 3] + 256 * $prg[$o + 4]; $slide = $prg[$o + 5] + 256 * $prg[$o + 6]

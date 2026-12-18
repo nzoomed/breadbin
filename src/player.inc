@@ -705,6 +705,10 @@ add_coin:
 ; sc_colour
 set_cell:
         ldy sc_row
+        lda sm_rs               ; its colour run: from the strips' right end only
+        clc                     ; (run_track; a narrow map's: past it, so none)
+        adc #RING_COLS - 1
+        sta RUN_R,y
         lda maprow_lo,y
         sta gptr
         sta gptr2

@@ -75,7 +75,8 @@ music_load:
         inc lv_src + 1
 :       lda #<MUSIC_ADDR      ; copied from the end down: the map may come
         sta lv_dst              ; just before the tune, so the tune may
-        txa                     ; overlap its own place
+        txa                     ; overlap its own place (the editor
+                                ; makes sure it starts below it: fit, levelio.js)
         clc
         adc #>MUSIC_ADDR
         sta lv_dst + 1

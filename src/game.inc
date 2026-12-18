@@ -90,6 +90,13 @@ game_start:
         sta __SKYCODE_RUN__ - 1,x
         dex
         bne :-
+                                ; (X = 0) and the colour runs' code (main.s, boot)
+:       lda COL_STAGE,x
+        sta __COLCODE_RUN__,x
+        lda COL_STAGE + __COLCODE_SIZE__ - $100,x
+        sta __COLCODE_RUN__ + __COLCODE_SIZE__ - $100,x
+        inx
+        bne :-
         jmp setup
 
 new_game_vars:

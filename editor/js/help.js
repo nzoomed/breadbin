@@ -46,7 +46,7 @@ var Help = (function () {
         'identical ones between tiles for you; the count is shown in Tiles.',
         '<li><b>Sprites</b> have three colours: their own, and sprite colours 1 and 2, shared by every sprite.',
         'Their pixels are wide too (12 across, 21 down).',
-        '<li><b>Memory.</b> The level must fit next to the engine, and its packed map, tiles, characters and sprites in their own room (10,224 bytes for a map 14 tiles tall, 5,632 for 25: the lower the map, the more); the Memory bar shows how much is left.',
+        '<li><b>Memory.</b> The level must fit next to the engine, and its packed map, tiles, characters and sprites in their own room (9,854 bytes for a map 14 tiles tall, 5,262 for 25: the lower the map, the more); the Memory bar shows how much is left.',
         'Animation frames and characters use the most.',
         '<li><b>Limits:</b> a map of 20 to 1000 tiles across and 12 to 25 down, 48 enemies (the game moves 16 at a time near the screen, and many on one screen slow it down: spread them out), 4 enemy types, 8 animations, 99 levels.',
         '</ul>',
@@ -70,7 +70,7 @@ var Help = (function () {
         '<p><b>Size</b> (above the map) changes this level’s map: type the width and height in tiles, choose where columns and rows',
         'are added or taken away, and press <b>Resize</b>. New columns and rows repeat the edge next to them; the player start and the',
         'enemies move with the map (enemies left outside it are taken away). Each level has its own size.',
-        'A map can be up to 1000 tiles wide, but packed, with the tiles, characters and sprites, it must fit in the room left by the map strips (10,224 bytes for a map 14 tiles tall, 5,632 for 25; the Memory bar shows it): repeat the same',
+        'A map can be up to 1000 tiles wide, but packed, with the tiles, characters and sprites, it must fit in the room left by the map strips (9,854 bytes for a map 14 tiles tall, 5,262 for 25; the Memory bar shows it): repeat the same',
         'columns of tiles (top to bottom) often, as most levels do anyway. At most 256 different columns.</p>',
 
         '<h2>Tiles</h2>',

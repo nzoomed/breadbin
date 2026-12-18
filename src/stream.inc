@@ -35,6 +35,9 @@ sm_n:       .res 1              ; columns kept: 64, or map_cw if less
 sm_c:       .res 2              ; the column being filled
 sm_phase:   .res 1              ; 1: sm_c is unpacked, to be copied
 sm_dir:     .res 1              ;   then sm_rs moves: 0 one on, $FF one back
+sm_fill:    .res 1              ; 1 while stream_reset fills the strips (run_track)
+rt_v:       .res 1              ; run_track: the column that goes (or one that is not there)
+rt_d:       .res 1              ;   which way: 1 on, $FF back
 sm_t:       .res 2              ; stream_target: the wanted sm_rs
 sm_k:       .res 1              ; stream_frame: steps left this frame
 sm_cvec:    .res 2              ; the copy codes' entries for this map's height
@@ -220,6 +223,8 @@ stream_reset:
         sta sm_c + 1
         lda sm_n
         sta sm_k                ; (the count)
+        lda #1
+        sta sm_fill             ; (BSS2 is not cleared)
 @col:   jsr stream_unpack
         jsr stream_copy
         inc sm_c
@@ -227,6 +232,8 @@ stream_reset:
         inc sm_c + 1
 :       dec sm_k
         bne @col
+        lda #0
+        sta sm_fill
         ; fall through
 
 ; ring_lo .. ring_hi - 1: where an enemy (its x) may be updated: columns
@@ -403,6 +410,7 @@ stream_work:
 
 ; Copy the unpacked column into its places in the strips
 stream_copy:
+        jsr run_track
         ldx sm_pl
         jsr @c
         jsr @o
@@ -412,6 +420,85 @@ stream_copy:
 @o:     jmp (sm_ovec)
 @c:     jmp (sm_cvec)
 @done:  rts
+
+.pushseg
+.segment "COLCODE"                      ; (main.s, c64.cfg)
+; Colour runs (col_skip, main.s): for each map row, RUN_R is the column (its low
+; byte) from which the row is one colour on to the strips' right end. It stays
+; in the strips, so columns compare as signed bytes. Kept up to date as each
+; column comes in, before stream_copy puts column sm_c in place (and in
+; set_cell, player.inc). About 12 raster lines for a map 14 tiles tall.
+run_track:
+        lda sm_c
+        sta q1 + 1              ; c
+        ldx sm_fill
+        beq @strm
+        cmp sm_rs
+        bne @fill
+        ldx #0                  ; the first column: runs of one
+@init:  sta RUN_R,x
+        inx
+        cpx map_ch
+        bne @init
+        rts
+@fill:  clc                     ; c + 1: a column no run starts at
+        adc #1
+        ldx #0
+        beq @fwd
+@strm:  ldx sm_dir
+        bne @bwd
+        lda sm_rs               ; on: the left end, column sm_rs, goes
+@fwd:   sta rt_v
+        lda #1
+        bne @go
+@bwd:   clc                     ; back: the right end, column c + 64, goes
+        adc #RING_COLS
+        sta rt_v
+        lda #$ff
+@go:    sta rt_d
+        eor #$ff                ; the column next to c: c - rt_d
+        sec
+        adc q1 + 1
+        and #RING_COLS - 1
+        sta q1
+        lda colmap_hi
+        sta q0 + 1
+        ldx #0
+        stx q0
+@row:   ldy q1
+        lda (q0),y
+        cmp SM_OBUF,x
+        bne @new
+        lda rt_d                ; the same: back, a run from c + 1 starts at c
+        bpl @end
+        lda q1 + 1
+        clc
+        adc #1
+        cmp RUN_R,x
+        bne @end
+        beq @set                ; (always)
+@new:   lda rt_d                ; another colour: on, a run starts at c
+        bmi @end
+@set:   lda q1 + 1
+        sta RUN_R,x
+@end:   lda rt_v                ; a run from the column that goes: from the next
+        cmp RUN_R,x
+        bne :+
+        clc
+        adc rt_d
+        sta RUN_R,x
+:       lda q0
+        clc
+        adc #MAP_W
+        sta q0
+        bcc :+
+        inc q0 + 1
+:       inx
+        cpx map_ch
+        bne @row
+        rts
+
+.popseg
 
 ; Unpack map column sm_c (characters) into SM_CBUF / SM_OBUF, with the coins
 ; taken there, and find its places (sm_pl, sm_mir)

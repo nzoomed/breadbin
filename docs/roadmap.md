@@ -374,8 +374,28 @@ before and after, on PAL and NTSC, and kept only if it is worth its memory.
   2.9/7/6.8/6.5%. The price: the camera waits for the next screen more often (now counted by speed.ps1): PAL 86 to 144
   times in 1,600 frames, NTSC 137 to 186. A wait leaves the camera a pixel or two behind the player for a frame; a missed frame
   stops everything. A margin of 16 lines and a slower fall (4) changed little: the time not spent early has to be found later.
-* **Then: fewer colours to rewrite.** Leave out rows whose colours stay the same after a step (sky, plain ground); look at
-  how many there are in Sundown Gulch's levels first.
+* **Done: fewer colours to rewrite.** After a sideways step, a row that is one colour across the 41 columns the step touches
+  keeps its colour RAM (`col_skip`). The engine knows which ones from `RUN_R`: for each map row, the column from which it is
+  one colour to the strips' right end, kept as the streamer brings columns in (`run_track`, about 12 lines a column; 50 bytes
+  at `$BF1E`). In Sundown Gulch 35-46% of the rows behind a sideways step are skipped (with a run at the left end too,
+  39-49%: not worth its bytes). The colours' average time in the four fights went down by about a third. Frames missed,
+  PAL: 1.2/2.4/2.9/2% to 1.5/1.5/1.5/1.2%; NTSC 2.9/7/6.8/6.5% to 2.2/6.3/5.7/4.3%. Late frames right after a step: PAL 25
+  to 14, NTSC 66 to 41. Camera waits: PAL 144 to 194, NTSC 186 to 188 (the run tracking takes some of the time for
+  preparing the next screen).
+  * Its code and the frame's timing (`prep_early`, `since_flip`, `logic_time`) are COLCODE, at `$BDDE-$BF1D` after the
+    packed map's room (9,854 bytes for a map 14 tiles tall, 320 less). A title picture's bitmap is there while it shows,
+    so boot keeps COLCODE in BSS until then, like SKYCODE (`game.inc`). It costs a level no room: a level now has 1,608
+    bytes after the engine, more than before.
+  * A limit found on the way, older: the tune is copied to `$5900` from its end down, and with a title picture before
+    the map is copied away, so it must start below `$5900` where the block puts it. 220 bytes more engine put Main
+    Street's tune past it (its tiles were overwritten, or the game didn't start). The editor now says so
+    (`fit`, levelio.js).
+  * Room is now very tight: Sundown Gulch's game file (with its title picture) loads 8 bytes below `$A000`, the most
+    the loader allows (`PIC_END`, now `$8D4E`). Engine growth must be paid for, or the title picture loads apart from
+    the game (a separate file).
+  * `tests\sfx.ps1` counted a moment of the title song when the engine took a little longer to start: it now takes the
+    last sounds heard.
+  * Seen on the way, older: the colour check finds 4 wrong cells in the Hideout's top row at times, with or without this.
 * **Then: sorting and drawing the sprites,** for the late frames that are left.
 * **Faster screen preparation** (F13): generated copy code. The camera would wait less.
 * **One colour for each character** (F11, lead 2): no colour map to read, and about 5 KB back. It costs a
