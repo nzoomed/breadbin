@@ -368,7 +368,12 @@ before and after, on PAL and NTSC, and kept only if it is worth its memory.
     33-44 (twice in a late frame), shots 16-28, the camera 11-16, music 8-12.
   * Taking those times away on paper: 39 of the 164 would be in time without the early preparation, 94 more without
     the colours, 31 (28 on NTSC) not even then. It is an estimate: work put off comes back later, at worst as a camera that waits.
-* **First: prepare early only when there is time.** Skip `prep_early` when the last frame's logic ran long. Small, and costs no memory.
+* **Done: prepare early only when there is time.** The game times its own logic (`logic_time`, half lines since the flip:
+  up at once, down 8 a frame) and `prep_early` stops where that would leave too little before the flip. 100 bytes more.
+  `tests\speed.ps1`, before and after, frames missed: PAL 2.7/4.3/5/2.7% to 1.2/2.4/2.9/2%, NTSC 3.6/7.6/7.4/5.9% to
+  2.9/7/6.8/6.5%. The price: the camera waits for the next screen more often (now counted by speed.ps1): PAL 86 to 144
+  times in 1,600 frames, NTSC 137 to 186. A wait leaves the camera a pixel or two behind the player for a frame; a missed frame
+  stops everything. A margin of 16 lines and a slower fall (4) changed little: the time not spent early has to be found later.
 * **Then: fewer colours to rewrite.** Leave out rows whose colours stay the same after a step (sky, plain ground); look at
   how many there are in Sundown Gulch's levels first.
 * **Then: sorting and drawing the sprites,** for the late frames that are left.

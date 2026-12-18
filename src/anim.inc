@@ -14,6 +14,9 @@
 
 .pushseg
 .segment "BSS"
+logic_t0:   .res 1          ; since_flip at the start of the logic
+logic_est:  .res 1          ; how long the logic takes lately, half lines (logic_time)
+prep_limit: .res 1          ; prep_early: stop at this since_flip
 an_count:   .res 1
 an_size:    .res MAX_ANIMS      ; bytes per frame (characters x 8)
 an_frames:  .res MAX_ANIMS

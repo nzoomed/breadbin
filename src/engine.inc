@@ -105,6 +105,8 @@ FLIP_LINE       = 250
 ; row by row, until the next frame starts (see main_loop). On frames with no
 ; colour RAM work it also runs before the logic, until this raster line:
 PREP_EARLY_LINE = 40
+PREP_MARGIN     = 0       ; lines kept spare (16 made little difference) after the logic's time, before the flip (prep_early)
+EST_FALL        = 8       ; how fast logic_est comes down again, half lines a frame
 ; Sprite multiplexer
 MAXV            = 21    ; virtual sprites per frame (the player, MAXE enemies, SH_MAX shots)
 STRIP_LINE      = 232   ; the playfield ends here: lines 232-246 are a black status strip

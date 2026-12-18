@@ -541,6 +541,8 @@ main_loop:
         lda #6
         sta $d020
 .endif
+        jsr since_flip          ; (how long the logic takes: prep_early)
+        sta logic_t0
         jsr pal_time            ; NTSC: is this frame game time? (pal_tick)
         lda pal_tick
         beq :+
@@ -587,6 +589,7 @@ main_loop:
         lda #5
         sta $d020
 .endif
+        jsr logic_time
         lda #1
         sta frame_ready
         ; music and sound effects (music.inc): after the logic, so the time
@@ -638,25 +641,74 @@ pal_time:
 @set:   sta pal_tick
         rts
 
-; Prepare back-buffer rows before the logic, until PREP_EARLY_LINE (it leaves
-; the logic at least ~180 raster lines before the flip).
+; Prepare back-buffer rows before the logic, while that leaves the logic the
+; time it took lately (logic_est) and a margin before the next flip, and
+; until line PREP_EARLY_LINE at the most.
 prep_early:
+        ldx ntsc
+        lda half_frame,x
+        sec
+        sbc logic_est
+        bcc @done
+        sbc #PREP_MARGIN / 2
+        bcc @done
+        cmp early_most,x
+        bcc :+
+        lda early_most,x
+:       sta prep_limit
 @row:   lda prep_active
         beq @done
         lda prep_row
         cmp #SCR_ROWS
         bcs @done
-        lda $d011
-        bmi @go                 ; lines 256-311
-        lda $d012
-        cmp #FLIP_LINE
-        bcs @go                 ; lines 250-255
-        cmp #PREP_EARLY_LINE
+        jsr since_flip
+        cmp prep_limit
         bcs @done
-@go:    lda #1
+        lda #1
         jsr prep_step
         jmp @row
 @done:  rts
+
+; A = raster lines since the flip / 2. Uses X and Y.
+since_flip:
+@again: ldy $d012
+        lda $d011
+        cpy $d012
+        bne @again              ; (the line changed between the two reads)
+        asl a                   ; C = the line's bit 8
+        tya
+        ror a                   ; the line / 2
+        sec
+        sbc #FLIP_LINE / 2
+        bcs :+
+        ldx ntsc
+        adc half_frame,x
+:       rts
+half_frame:  .byte 312 / 2, 263 / 2
+early_most:  .byte (PREP_EARLY_LINE + 312 - FLIP_LINE) / 2, (PREP_EARLY_LINE + 263 - FLIP_LINE) / 2
+
+; At the end of the logic: logic_est follows how long it took (half lines):
+; up at once, down by EST_FALL a frame at the most.
+logic_time:
+        jsr since_flip
+        sec
+        sbc logic_t0
+        ldx tick
+        beq :+
+        ldx ntsc                ; ran past the flip: since_flip started again
+        clc
+        adc half_frame,x        ; (mod 256: the right length)
+:       cmp logic_est
+        bcs @put                ; longer: at once
+        sta logic_t0            ; (free now)
+        lda logic_est
+        sbc #EST_FALL - 1       ; (C clear: EST_FALL less)
+        bcc @new
+        cmp logic_t0
+        bcs @put
+@new:   lda logic_t0
+@put:   sta logic_est
+        rts
 
 ; Prepare back-buffer rows until the flip IRQ starts the next frame (tick).
 prep_timed:

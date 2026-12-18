@@ -3,7 +3,7 @@
 # alive, with shots to spare). VICE counts, over some hundred frames of the game, the screen's frames (flip_irq), the game's (game_logic: it
 # misses some when there is too much to do) and the music's and sound effects'
 # (sfx_update), which must keep the screen's whatever the game does (on NTSC
-# five frames in six). Run build.ps1 and games\sundown-gulch\make.ps1 first.
+# five frames in six); also how often the camera waits for the next screen. Run build.ps1 and games\sundown-gulch\make.ps1 first.
 #   .\tests\speed.ps1 [-Frames 400]
 param([int]$Port = 6524, [int]$Frames = 400)
 $ErrorActionPreference = 'Stop'
@@ -37,7 +37,7 @@ foreach ($m in 'PAL', 'NTSC') {
         $vm = Start-ViceMon "-$($m.ToLower()) -autostartprgmode 1 -autostart `"$f`"" $Port
         try {
             if (-not (Stop-At $vm $lbl['game_logic'] 60)) { throw 'the game did not start' }
-            $c = foreach ($n in 'flip_irq', 'game_logic', 'sfx_update') { ,(Add-Counter $vm $lbl[$n]) }
+            $c = foreach ($n in 'flip_irq', 'game_logic', 'sfx_update', 'count_wait') { ,(Add-Counter $vm $lbl[$n]) }
             $most = 0
             for ($t = 0; $t -lt $Frames; $t++) {
                 if (-not (Stop-At $vm $lbl['game_logic'])) { throw 'the game stopped' }
@@ -50,7 +50,7 @@ foreach ($m in 'PAL', 'NTSC') {
             $h = $c | ForEach-Object { Get-Count $vm $_ }
             $slow = [math]::Round(100 * (1 - $h[1] / $h[0]), 1)
             $want = if ($m -eq 'NTSC') { $h[0] * 5 / 6 } else { $h[0] }
-            Check "$m, level $($a[0])'s ambush, up to $most enemies: the music plays $($h[2]) of $([int]$want) frames (the game misses $slow%)" (
+            Check "$m, level $($a[0])'s ambush, up to $most enemies: the music plays $($h[2]) of $([int]$want) frames (the game misses $slow%, the camera waits $($h[3]) times)" (
                 $h[0] -gt 100 -and [math]::Abs($h[2] - $want) -le 3)
         } finally { Stop-ViceMon $vm }
     }
