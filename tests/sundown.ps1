@@ -81,7 +81,8 @@ function Start-Game([string]$file) {
 }
 
 "Sundown Gulch:"
-$vm = Start-ViceMon "-autostartprgmode 1 -autostart `"$(Join-Path $out 'sundown-gulch.prg')`"" $Port
+# (from its disk: the title picture's bitmap is a file of its own there, TITLE)
+$vm = Start-ViceMon "+drive8truedrive -trapdevice8 -busdevice8 -autostart `"$(Join-Path $out 'sundown-gulch.d64')`"" $Port
 try {
     $shown = Stop-At $vm $pv['pv_fire'] 60
     Check 'the title picture shows' $shown

@@ -202,7 +202,8 @@ var LevelIO = (function () {
         if (ver >= 10 && b[LF.XSPR] && p.music) splitExtra(p, b[LF.XSPR]);
         p.picture = null;
         var picLen = ver >= 11 ? LF.PICTURE_BLOCK_SIZE : LF.PICTURE_SIZE;
-        o = ver >= 6 && u16(b, LF.OFS_PICTURE) ? section(LF.OFS_PICTURE, picLen, 'title picture') : 0;
+        // (a bitmap of its own, FLAG_PICFILE, isn't in the block: the picture is left out)
+        o = ver >= 6 && u16(b, LF.OFS_PICTURE) && !(b[LF.FLAGS] & LF.FLAG_PICFILE) ? section(LF.OFS_PICTURE, picLen, 'title picture') : 0;
         if (o) p.picture = hex(ver >= 11 ? unpackPicture(b.slice(o, o + picLen)) : b.slice(o, o + picLen));
         p.shooting = SettingsOps.defaultShooting();
         p.enemyTypes.forEach(function (e) { e.hits = 1; });
@@ -656,8 +657,12 @@ var LevelIO = (function () {
         // and the title picture after it with its viewer, also only in the game file: the engine
         // shows it when the game loads, before anything is moved, and never again
         // (not with Play, which starts without the title)
+        // (opts.picFile: on a disk or a cartridge the bitmap is a file of its own, titleFile, and the
+        // block holds the rest of it)
         if (p.picture && opts.picture !== false && !opts.play) {
-            ofs(LF.OFS_PICTURE, put(packPicture(unhex(p.picture))));
+            var pk = packPicture(unhex(p.picture));
+            if (opts.picFile) out[LF.FLAGS] |= LF.FLAG_PICFILE;
+            ofs(LF.OFS_PICTURE, put(opts.picFile ? pk.slice(LF.PIC_SCREEN) : pk));
             put(PictureOps.viewer());
         }
 
@@ -705,6 +710,7 @@ var LevelIO = (function () {
             ' bytes too long for its tune (the tune must start below $5900 after the engine): make the map narrower, use fewer characters, or leave out the tune.');
         // (src/level_format.inc says why)
         f.end = levelAt(enginePrg) + levelBytes.length;
+        // (with its bitmap a file of its own, FLAG_PICFILE, the block is 8000 bytes shorter)
         if (levelBytes[LF.VER] >= 6 && u16(levelBytes, LF.OFS_PICTURE) && f.end > LF.PIC_END)
             f.errors.push('is ' + levelBytes.length + ' bytes with its tune and title picture: ' + (f.end - LF.PIC_END) +
                 ' too many (the game must end below $' + LF.PIC_END.toString(16).toUpperCase() + '). Use a smaller tune or a narrower map, or leave out the title picture.');
@@ -730,11 +736,20 @@ var LevelIO = (function () {
         return file;
     }
     // The disk name of level n's file
+    // The title picture's bitmap as a file of its own (exportLevel with picFile), loaded to
+    // PIC_FILE_AT; null without a picture
+    function titleFile(p) {
+        if (!p.picture) return null;
+        var f = new Uint8Array(2 + LF.PIC_SCREEN);
+        f[0] = LF.PIC_FILE_AT & 255; f[1] = LF.PIC_FILE_AT >> 8;
+        f.set(unhex(p.picture).slice(0, LF.PIC_SCREEN), 2);
+        return f;
+    }
     function levelFileName(n) { return 'LEVEL ' + (n < 10 ? '0' : '') + n; }
 
     return {
         importLevel: importLevel, exportLevel: exportLevel, check: check, packMap: packMap, unpackMap: unpackMap,
-        buildGame: buildGame, levelAt: levelAt, spaceFor: spaceFor, levelLength: levelLength, fit: fit, levelFile: levelFile, levelFileName: levelFileName,
+        buildGame: buildGame, levelAt: levelAt, spaceFor: spaceFor, levelLength: levelLength, fit: fit, levelFile: levelFile, levelFileName: levelFileName, titleFile: titleFile,
         hex: hex, unhex: unhex, packPicture: packPicture, unpackPicture: unpackPicture
     };
 })();

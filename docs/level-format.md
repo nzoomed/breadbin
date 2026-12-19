@@ -61,7 +61,7 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 40 | 2 | offset of the animated characters, or 0 for none |
 | 42 | 1 | this level's number in the game, 1-99 |
 | 43 | 1 | the number of levels in the game, 1-99 |
-| 44 | 1 | flags: 1 = start playing at once, without the title screen (the editor's Play); 128 is the engine's own (0 in a file) |
+| 44 | 1 | flags: 1 = start playing at once, without the title screen (the editor's Play); 2 = the title picture's bitmap is a file of its own (below); 128 is the engine's own (0 in a file) |
 | 45 | 21 | the game's name for the title screen, as status-bar glyph codes (below) |
 | 66 | 2 | offset of the sound effects, or 0 for none |
 | 68 | 2 | offset of the music, or 0 for none (keep the tune already in memory) |
@@ -110,9 +110,10 @@ one it loads level 1 for the title screen. A game of one level never touches the
 
 On an EasyFlash cartridge (`.crt`, made by the editor: `editor/js/crt.js`) the same files are on the
 cartridge, without their load addresses: bank 0 holds the start-up code (`src/efboot.s`) and a
-directory in its first 500 bytes (five tables of 100 bytes: bank, address low, address high, length
-low, length high; entry 0 is the game file, entry n `LEVEL nn`); the files follow from bank 1 on,
-16 KB a bank (`$8000-$BFFF`), each running on into the next bank. At power-on the start-up code copies
+directory in its first 505 bytes (five tables of 101 bytes: bank, address low, address high, length
+low, length high; entry 0 is the game file, entry n `LEVEL nn`, entry 100 `TITLE`, below); the files
+follow from bank 1 on, 16 KB a bank (`$8000-$BFFF`), each running on into the next bank (`TITLE`
+first, at the start of bank 1, so it never does). At power-on the start-up code copies
 the game to `$0801` and starts it with `$BA` = `$FF`, and the engine then copies each level from the
 cartridge instead of loading it (`cart_load` in `src/game.inc`).
 
@@ -378,7 +379,7 @@ packed two cells a byte (version 11; the editor keeps the Koala picture and pack
 | 8000 | 1000 | for each cell: the colour of bit pair 01 (high nibble) and of bit pair 10 (low nibble) |
 | 9000 | 500 | for each cell: the colour of bit pair 11 (colour RAM): cell 2n in byte n's low nibble, cell 2n + 1 in its high nibble |
 | 9500 | 1 | the background colour, bit pair 00 (also the border) |
-| 9501 | up to 512 | the viewer (`src/picview.s`, built into `editor/generated/picview.js`); it starts with `"PV"` |
+| 9501 | up to 768 | the viewer (`src/picview.s`, built into `editor/generated/picview.js`); it starts with `"PV"` |
 
 When the game starts on its title screen and the block has a picture, the engine copies the viewer
 to `$C400` and calls it before the first level is set up, while that memory is still free: it copies
@@ -391,3 +392,13 @@ addresses at `$7E0A`, and `$7E0E`, which it sets to 1 when a song is playing), s
 working with a newer engine. Without `"PV"` after the picture the engine shows nothing. A game file with a picture
 must end below `$8C04` once it is in place after the engine (the
 editor checks this).
+
+On a disk or a cartridge the bitmap (the first 8000 bytes) is a file of its own, `TITLE`: a .prg that
+loads at `$A000`, where it is shown. The game file's block then has flag 2 set and holds the picture
+from offset 8000 on (its colours, background and viewer: 1,501 bytes and the viewer, not 9,501). The
+engine calls the viewer at `$C406` instead of `$C402`, with the address the whole picture would start
+at; the viewer turns the screen off, loads `TITLE` from the game's drive (`$BA`) with the KERNAL, or
+on a cartridge (`$BA` = `$FF`) copies directory entry 100, and then shows it as before. Without the
+file the game starts on its title screen without the picture. So a level block with a picture is
+8,000 bytes shorter, well within `$8C04`. A game file alone (the editor's Export game) still holds
+the whole picture, or none if the level is too big for that.

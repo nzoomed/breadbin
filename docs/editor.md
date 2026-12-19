@@ -42,7 +42,10 @@ when they are missing. Rebuild after changing the engine so the editor uses the 
 * **Export cartridge** makes an EasyFlash cartridge image (`.crt`) with the game and all its levels.
   It starts at power-on, and the next level is there at once (copied from the cartridge, no drive).
   In VICE drop it onto the window; on a real C64 use an Ultimate 64 / 1541 Ultimate, a Kung Fu Flash,
-  or an EasyFlash written with EasyProg. Up to 1008 KB of game (63 banks of 16 KB). Never packed: the
+  or an EasyFlash written with EasyProg. Up to 1008 KB of game (63 banks of 16 KB). On a disk and a
+  cartridge the title picture's bitmap is a file of its own (`TITLE`, loaded at the start), so it
+  takes no room from the first level; **Export game** makes one file, with the whole picture if the
+  first level leaves room for it (else without, and it says so). Never packed: the
   game is copied from the cartridge in a moment anyway. How it works: `editor/js/crt.js` and
   `src/efboot.s`.
 * **Pack** (ticked unless you untick it; the choice is remembered) packs both exports: the game file

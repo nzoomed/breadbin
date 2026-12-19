@@ -27,6 +27,8 @@ var LF = {
     LEVEL_NUM: 42, LEVEL_COUNT: 43, FLAGS: 44, TITLE: 45,
     TITLE_LEN: 21,
     FLAG_PLAY: 1,       // start playing at once, without the title screen (Play)
+    FLAG_PICFILE: 2,    // the title picture's bitmap is a file of its own (TITLE_FILE, loaded to PIC_FILE_AT): the block holds the rest
+    TITLE_FILE: 'TITLE', EF_TITLE: 100,     // its name on a disk, its entry on a cartridge (src/game.inc)
     // version 3: sound effects (sounds.js)
     OFS_SOUNDS: 66,
     SOUND_SIZE: 12,
@@ -94,6 +96,7 @@ var LF = {
     END_LIMIT: 0x4000,
     LEVEL_ADDR_AT: 0x0810,          // the engine keeps where the level blocks go here (src/main.s, start)
     PIC_END: 0x8c04,                // a game with a title picture must end below this (src/level_format.inc)
+    PIC_FILE_AT: 0xa000,            // where a title bitmap of its own is loaded and shown (src/picview.s)
     // At the start of a level the packed map, characters and sprites (and tiles) are copied after
     // the two map strips, which take 208 bytes for each row of tiles (the second from a new page),
     // up to $BC9E (src/engine.inc, MAP_TOP; then COLCODE and the colour runs): the lower the map, the more room they have.

@@ -20,6 +20,7 @@
 <pre id="picgame"></pre>
 <pre id="picpacked"></pre>
 <pre id="piccrt"></pre>
+<pre id="picdisk"></pre>
 <pre id="picture"></pre>
 <!-- the editor's own code -->
 <script src="../../editor/js/format.js"></script>
@@ -776,7 +777,8 @@
 
     // The title picture: Koala files, converting a picture, where it goes in the
     // block; and a game with one to try in VICE (editor_roundtrip.ps1:
-    // <pre id="picgame">, "picpacked" and "piccrt", the picture in "picture")
+    // <pre id="picgame">, "picpacked", and "piccrt" and "picdisk" with the bitmap a file of its own,
+    // the picture in "picture")
     attempt('title picture', function () {
         var bad = [], pic = [], i;
         // a test picture: a blue background in the top half of every block, then
@@ -803,7 +805,7 @@
         q = Project.open(Project.save(q));
         if (q.picture !== LevelIO.hex(pic)) bad.push('a project file loses the picture');
         var vw = PictureOps.viewer();
-        if (vw[0] !== 0x50 || vw[1] !== 0x56 || vw.length > 512) bad.push('the viewer does not start with "PV", or is too long');
+        if (vw[0] !== 0x50 || vw[1] !== 0x56 || vw.length > 0x300) bad.push('the viewer does not start with "PV", or is too long'); // (PIC_VIEWER_MAX)
         var b = LevelIO.exportLevel(q), at = b[LF.OFS_PICTURE] + 256 * b[LF.OFS_PICTURE + 1], mu = b[LF.OFS_MUSIC] + 256 * b[LF.OFS_MUSIC + 1];
         if (b[LF.VER] !== LF.VERSION || at !== b.length - LF.PICTURE_BLOCK_SIZE - vw.length || !mu || mu > at || LevelIO.levelLength(b) !== mu) bad.push('the picture is not last in the block');
         if (same(b.slice(at, at + LF.PICTURE_BLOCK_SIZE), LevelIO.packPicture(pic)) || same(b.slice(at + LF.PICTURE_BLOCK_SIZE), vw)) bad.push('the picture and its viewer in the block are not right');
@@ -834,7 +836,19 @@
         function put(id, data) { var s = ''; for (var k = 0; k < data.length; k++) s += String.fromCharCode(data[k]); document.getElementById(id).textContent = btoa(s); }
         put('picgame', g);
         put('picpacked', Pack.pack(g));
-        put('piccrt', CRT.make('Picture test', [g]));
+        // on a disk or a cartridge the bitmap is a file of its own, TITLE, and the block holds the rest
+        function u16(a, o) { return a[o] + 256 * a[o + 1]; }
+        var bf = LevelIO.exportLevel(q, { picFile: true }), tf = LevelIO.titleFile(q), gf = LevelIO.buildGame(engine, bf);
+        var whole = LevelIO.exportLevel(q);
+        if (!(bf[LF.FLAGS] & LF.FLAG_PICFILE) || (whole[LF.FLAGS] & LF.FLAG_PICFILE)) bad.push('the flag for a bitmap of its own is wrong');
+        if (bf.length !== whole.length - LF.PIC_SCREEN || same(bf.slice(u16(bf, LF.OFS_PICTURE)), whole.slice(u16(whole, LF.OFS_PICTURE) + LF.PIC_SCREEN)))
+            bad.push('a block with the bitmap a file of its own does not hold just the rest');
+        if (tf.length !== 2 + LF.PIC_SCREEN || tf[0] !== 0 || tf[1] !== 0xa0 || same(tf.slice(2), pic.slice(0, LF.PIC_SCREEN))) bad.push('the TITLE file is not the bitmap at $A000');
+        if (LevelIO.importLevel(bf, 'x').picture !== null) bad.push('a block without its bitmap is read back with a picture');
+        var pcrt = CRT.make('Picture test', [gf], tf), rc = CRT.read(pcrt);
+        if (!rc.title || same(rc.title, tf.slice(2)) || rc.files.length !== 1 || same(rc.files[0], gf.slice(2))) bad.push('the cartridge does not hold the game and its TITLE: ' + (rc.title ? same(rc.title, tf.slice(2)) : 'none'));
+        put('piccrt', pcrt);
+        put('picdisk', D64.make('PICTURE TEST', [{ name: 'PICTURE TEST', data: Pack.pack(gf) }, { name: LF.TITLE_FILE, data: tf }]));
         put('picture', pic);
         log(!bad.length, 'title picture: Koala files, converting, in the game file only, and a game with one',
             bad.join('; ') || 'game ' + g.length + ' bytes, ending at $' + (0x0801 + g.length - 2).toString(16) + '; ' + PictureOps.describe(pic));

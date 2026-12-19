@@ -117,8 +117,9 @@ PIC_BG          = 9500  ; 1: background colour, bit pair 00
 PIC_SIZE        = 9501
 ; after the picture: its viewer (src/picview.s), copied here and run when the game loads
 PIC_VIEWER      = $C400
-PIC_VIEWER_MAX  = $200
+PIC_VIEWER_MAX  = $300      ; ($C400-$C6FF: the streamer's, filled only at setup)
 PIC_END         = $8C04 ; the block of a game file with a picture must end below this (picview.s, main.s)
+PIC_FILE_AT     = $A000 ; where a bitmap of its own is loaded (LFF_PICFILE), and shown (picview.s)
 
 ; the map (version 5): the distinct columns of tiles, each kept once, and for
 ; each column of the map which of them it is. All offsets from the map start.
@@ -134,6 +135,8 @@ MAP_MIN_H       = 12    ; map height in tiles (one screen)
 MAP_MAX_H       = 25
 
 LFF_PLAY        = 1     ; start playing at once, without the title screen (the editor's Play)
+LFF_PICFILE     = 2     ; the title picture's bitmap is a file of its own ("TITLE"; on a cartridge EF_TITLE),
+                        ; loaded to PIC_FILE_AT: the block holds the picture from PIC_SCREEN on (show_picture)
 LFF_MOVED       = $80   ; (set by the engine: the map and what follows are at mapdata; 0 in a file)
 TITLE_LEN       = 21
 

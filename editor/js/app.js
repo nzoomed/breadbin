@@ -137,25 +137,37 @@ var Editor = (function () {
     // The game file (the engine and a level; 'packed' to pack it) and, for a game
     // of several levels, every level as a file of its own ("LEVEL 01" ...) that
     // the game loads from the disk. first: the level in the game file (index),
-    // with opts for LevelIO.exportLevel. Returns { prg, note, levels: [prg, ...] }.
-    function gameFiles(first, opts, packed) {
-        var p = E.project, levels = [];
-        var game = LevelIO.buildGame(engine, LevelIO.exportLevel(Levels.view(p, first), opts));
+    // with opts for LevelIO.exportLevel. separate: for a disk or a cartridge, where
+    // the title picture's bitmap is a file of its own ("TITLE"), loaded at the start;
+    // a game file alone holds the whole picture, or none if the level is too big for
+    // it (dropped). Returns { prg, note, levels: [prg, ...], title, dropped }.
+    function gameFiles(first, opts, packed, separate) {
+        var p = E.project, levels = [], title = null, dropped = false, view = Levels.view(p, first);
+        var o = Object.assign({}, opts), pic = p.picture && !o.play;
+        if (separate && pic) { o.picFile = true; title = LevelIO.titleFile(p); }
+        var block = LevelIO.exportLevel(view, o);
+        if (!separate && pic && LevelIO.fit(engine, block).errors.length) {
+            var without = LevelIO.exportLevel(view, Object.assign({}, o, { picture: false }));
+            if (!LevelIO.fit(engine, without).errors.length) { block = without; dropped = true; }
+        }
+        var game = LevelIO.buildGame(engine, block);
         if (p.levels.length > 1)
             levels = Levels.exportAll(p).map(function (b) { return LevelIO.levelFile(engine, b); });
-        if (!packed) return { prg: game, note: game.length + ' bytes', levels: levels };
+        if (!packed) return { prg: game, note: game.length + ' bytes', levels: levels, title: title, dropped: dropped };
         var pk = Pack.pack(game);
-        return { prg: pk, note: 'packed: ' + pk.length + ' bytes instead of ' + game.length, levels: levels };
+        return { prg: pk, note: 'packed: ' + pk.length + ' bytes instead of ' + game.length, levels: levels, title: title, dropped: dropped };
     }
-    // A disk holding the game file first (so LOAD"*",8 finds it), then the levels
+    // A disk holding the game file first (so LOAD"*",8 finds it), then the title
+    // picture's bitmap and the levels
     function gameDisk(g) {
         var name = E.project.name || 'game', files = [{ name: name, data: g.prg }];
+        if (g.title) files.push({ name: LF.TITLE_FILE, data: g.title });
         g.levels.forEach(function (f, i) { files.push({ name: LevelIO.levelFileName(i + 1), data: f }); });
         return D64.make(name, files);
     }
     // An EasyFlash cartridge: the game file, then the levels (the same files as on a disk)
     function gameCartridge(g) {
-        return CRT.make(E.project.name || 'game', [g.prg].concat(g.levels));
+        return CRT.make(E.project.name || 'game', [g.prg].concat(g.levels), g.title);
     }
 
     // ---- playing ------------------------------------------------------------------
@@ -461,11 +473,17 @@ var Editor = (function () {
                     res.errors.push((several ? 'Level ' + (i + 1) + ' (' + p.levels[i].name + ')' : 'The level') + ' ' + m);
                 });
             });
-            // the game file's level 1 carries the tune and the title picture
+            // the game file's level 1 carries the tune and the title picture: on a disk or a
+            // cartridge the picture's bitmap is a file of its own; a game file alone (Export game)
+            // holds all of it, or none if it doesn't fit
             if (p.picture) try {
-                LevelIO.fit(engine, LevelIO.exportLevel(Levels.view(p, 0))).errors.forEach(function (m) {
-                    if (/title picture/.test(m)) res.errors.push((several ? 'Level 1' : 'The level') + ' ' + m);
+                var one = several ? 'Level 1' : 'The level', v0 = Levels.view(p, 0);
+                LevelIO.fit(engine, LevelIO.exportLevel(v0, { picFile: true })).errors.forEach(function (m) {
+                    if (/title picture/.test(m)) res.errors.push(one + ' ' + m);
                 });
+                if (!res.errors.length && LevelIO.fit(engine, LevelIO.exportLevel(v0)).errors.length)
+                    res.warnings.push(one + ' is too big to hold the whole title picture in one file: Export game makes a game without it ' +
+                        '(Export disk and Export cartridge keep it, as a file of its own).');
             } catch (e) { /* (reported elsewhere) */ }
         } else {
             bar.style.width = '0';
@@ -516,20 +534,21 @@ var Editor = (function () {
             try { localStorage.setItem('c64-level-editor-pack', this.checked ? 'on' : 'off'); } catch (e) { /* fine */ }
         };
         // The game to export (from its title screen, level 1), packed if chosen
-        function exportedGame() { return gameFiles(0, {}, $('pack').checked); }
+        function exportedGame(separate) { return gameFiles(0, {}, $('pack').checked, separate); }
+        var DROPPED = ' It has no title picture: with it the level is too big for one file. Export disk or Export cartridge to have it, as a file of its own.';
         $('btn-game').onclick = function () {
             try {
                 var g = exportedGame(), n = E.project.levels.length;
                 download(fileBase() + '.prg', g.prg);
                 if (n > 1) E.status('Exported ' + fileBase() + '.prg (' + g.note + '). It holds only level 1: the game loads its other ' +
-                    (n - 1) + ' level' + (n > 2 ? 's' : '') + ' from a disk, so use Export disk to play them all.', 'ok');
-                else E.status('Exported ' + fileBase() + '.prg (' + g.note + '). Drop it onto VICE to play.', 'ok');
+                    (n - 1) + ' level' + (n > 2 ? 's' : '') + ' from a disk, so use Export disk to play them all.' + (g.dropped ? DROPPED : ''), 'ok');
+                else E.status('Exported ' + fileBase() + '.prg (' + g.note + '). Drop it onto VICE to play.' + (g.dropped ? DROPPED : ''), 'ok');
             } catch (e) { E.status(e.message, 'error'); }
         };
         $('btn-disk').onclick = function () {
             try {
-                var name = E.project.name || 'game', g = exportedGame();
-                var disk = gameDisk(g), blocks = Math.ceil(g.prg.length / 254);
+                var name = E.project.name || 'game', g = exportedGame(true);
+                var disk = gameDisk(g), blocks = Math.ceil(g.prg.length / 254) + (g.title ? Math.ceil(g.title.length / 254) : 0);
                 g.levels.forEach(function (f) { blocks += Math.ceil(f.length / 254); });
                 download(fileBase() + '.d64', disk);
                 var file = String.fromCharCode.apply(null, D64.petscii(name, 16).filter(function (c) { return c !== 0xa0; }));
@@ -541,7 +560,7 @@ var Editor = (function () {
         // A cartridge holds the game unpacked: it is copied from the cartridge in a moment
         $('btn-crt').onclick = function () {
             try {
-                var g = gameFiles(0, {}, false), crt = gameCartridge(g);
+                var g = gameFiles(0, {}, false, true), crt = gameCartridge(g);
                 download(fileBase() + '.crt', crt);
                 E.status('Exported ' + fileBase() + '.crt, an EasyFlash cartridge holding the game' +
                     (g.levels.length ? ' and its ' + g.levels.length + ' levels' : '') + ' (' + Math.round(crt.length / 1024) +

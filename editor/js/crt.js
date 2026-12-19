@@ -7,14 +7,15 @@
 // name) and then one CHIP packet for each 8 KB of ROM: bank, address ($8000
 // ROML, $A000 ROMH) and the bytes. Bank 0 is the start-up code
 // (src/efboot.s, built into generated/efboot.js) with a directory in its first
-// 500 bytes: one table each of bank, address low, address high, length low,
-// length high, 100 entries, indexed by file (0 the game, n level n). The files
+// 505 bytes: one table each of bank, address low, address high, length low,
+// length high, 101 entries, indexed by file (0 the game, n level n, 100 the title
+// picture's bitmap). The files
 // themselves, without their load addresses, follow from bank 1 on, 16 KB a bank
 // ($8000-$BFFF), each running on into the next bank. The engine's cart_load
 // (src/game.inc) reads them the same way.
 var CRT = (function () {
     'use strict';
-    var BANK = 16384, BANKS = 64, ENTRIES = 100, CHIP = 8192, HEADER = 64;
+    var BANK = 16384, BANKS = 64, ENTRIES = 101, TITLE = 100, CHIP = 8192, HEADER = 64;
     var MAX = (BANKS - 1) * BANK;           // bytes of files that fit
 
     function bootImage() {
@@ -35,19 +36,22 @@ var CRT = (function () {
     }
 
     // name: the cartridge's name; files: the game file, then the level files
-    // (.prg bytes, load address first). Returns the .crt as a Uint8Array.
-    function make(name, files) {
-        if (!files.length || files.length > ENTRIES) throw new Error('A cartridge holds the game and up to 99 levels.');
+    // (.prg bytes, load address first); title: the title picture's bitmap file, or none.
+    // Returns the .crt as a Uint8Array.
+    function make(name, files, title) {
+        if (!files.length || files.length > TITLE) throw new Error('A cartridge holds the game and up to 99 levels.');
         var total = 0;
-        files.forEach(function (f) { total += f.length - 2; });
+        files.concat(title ? [title] : []).forEach(function (f) { total += f.length - 2; });
         if (total > MAX) throw new Error('The game is too big for an EasyFlash cartridge: ' + total + ' bytes, ' + MAX + ' fit.');
 
         var boot = bootImage(), data = new Uint8Array(Math.ceil(total / BANK) * BANK).fill(0xff);
         var dir = boot.subarray(0, 5 * ENTRIES).fill(0), at = 0;
-        files.forEach(function (f, i) {
-            var bank = 1 + Math.floor(at / BANK), addr = 0x8000 + at % BANK, len = f.length - 2;
-            dir[i] = bank; dir[100 + i] = addr & 255; dir[200 + i] = addr >> 8;
-            dir[300 + i] = len & 255; dir[400 + i] = len >> 8;
+        var entries = files.map(function (f, i) { return { f: f, i: i }; });
+        if (title) entries.unshift({ f: title, i: TITLE });     // (first: the viewer copies it from the start of a bank, src/picview.s)
+        entries.forEach(function (e) {
+            var f = e.f, i = e.i, bank = 1 + Math.floor(at / BANK), addr = 0x8000 + at % BANK, len = f.length - 2;
+            dir[i] = bank; dir[ENTRIES + i] = addr & 255; dir[ENTRIES * 2 + i] = addr >> 8;
+            dir[ENTRIES * 3 + i] = len & 255; dir[ENTRIES * 4 + i] = len >> 8;
             data.set(f.subarray ? f.subarray(2) : f.slice(2), at);
             at += len;
         });
@@ -80,7 +84,7 @@ var CRT = (function () {
         return out;
     }
 
-    // Reads a .crt back (the tests): { type, exrom, game, name, chips: [{bank, addr, bytes}], files: [bytes, ...] }
+    // Reads a .crt back (the tests): { type, exrom, game, name, chips: [{bank, addr, bytes}], files: [bytes, ...], title }
     // with the files found through the directory as the engine finds them.
     function read(crt) {
         var b = crt, s = String.fromCharCode.apply(null, b.subarray(0, 16));
@@ -101,17 +105,23 @@ var CRT = (function () {
             var chip = rom[bank * 2 + (addr >= 0xa000 ? 1 : 0)];
             return chip ? chip[addr & 0x1fff] : 0xff;
         }
-        for (var i = 0; i < ENTRIES; i++) {
-            var len = at(0, 0x8000 + 300 + i) + 256 * at(0, 0x8000 + 400 + i);
-            if (!len) break;
-            var bank = at(0, 0x8000 + i), addr = at(0, 0x8000 + 100 + i) + 256 * at(0, 0x8000 + 200 + i);
+        function file(i) {
+            var len = at(0, 0x8000 + ENTRIES * 3 + i) + 256 * at(0, 0x8000 + ENTRIES * 4 + i);
+            if (!len) return null;
+            var bank = at(0, 0x8000 + i), addr = at(0, 0x8000 + ENTRIES + i) + 256 * at(0, 0x8000 + ENTRIES * 2 + i);
             var f = new Uint8Array(len);
             for (var j = 0; j < len; j++) {
                 f[j] = at(bank, addr);
                 if (++addr === 0xc000) { addr = 0x8000; bank++; }
             }
+            return f;
+        }
+        for (var i = 0; i < TITLE; i++) {
+            var f = file(i);
+            if (!f) break;
             r.files.push(f);
         }
+        r.title = file(TITLE);   // (the title picture's bitmap, or null)
         return r;
     }
 

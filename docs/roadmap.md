@@ -316,6 +316,13 @@ limits).
     left them out). Tidied, perhaps 10-15% better, for about 300 bytes more engine. Only the copy unrolled in
     full for each row (no setup to speak of, about 40% faster) is worth it, and that needs 11 KB.
     Memory, not code, is what stops these: any engine growth breaks Main Street with its title picture.
+    **Done since:** on a disk and a cartridge the title picture's bitmap is a file of its own, `TITLE`, which the
+    viewer loads straight to `$A000` where it is shown (the cartridge: directory entry 100, at the start of bank 1).
+    The game file's block holds only the rest of the picture, so it is 8,000 bytes shorter and `$8C04` is far off.
+    The engine grew 24 bytes for it (the viewer, outside the engine, 150). A game file alone (Export game) still
+    carries the whole picture when it fits: Sundown Gulch's no longer does, so its `sundown-gulch.prg` has none.
+    The tune's limit (it must start below `$5900` where the block puts it) still holds: 64 bytes of engine
+    growth are left before Main Street's tune passes it.
   * Either keeps the rows apart, so the work can still be spread over the frames as now.
   * To check: cells that change on the shown screen while the next is prepared (coins, blocks, the far
     scenery, animated characters) must be the same in both or written again; a sky that stands still

@@ -76,12 +76,20 @@
             out.push('Level ' + (i + 1) + ' (' + p.levels[i].name + '): ' + f.before + ' of the ' + f.room +
                 ' bytes after the engine (' + (f.room - f.before) + ' left); map, characters and sprites ' + f.map + ' of ' + f.mapMax + ', the map packed to ' + f.packed);
         });
-        // the game as the editor's Export disk makes it (packed), and the game file unpacked
-        var game = LevelIO.buildGame(engine, LevelIO.exportLevel(Levels.view(p, 0)));
+        // the game as the editor's Export disk makes it (packed, the title picture's bitmap a file
+        // of its own), and the game file alone unpacked (with the whole picture if it fits)
+        var first = Levels.view(p, 0), title = LevelIO.titleFile(p);
+        var game = LevelIO.buildGame(engine, LevelIO.exportLevel(first, { picFile: !!title }));
+        var alone = LevelIO.exportLevel(first);
+        if (LevelIO.fit(engine, alone).errors.length) {
+            alone = LevelIO.exportLevel(first, { picture: false });
+            out.push('Level 1 with the whole title picture is too big for one file: sundown-gulch.prg has none');
+        }
         var levels = p.levels.length > 1 ? Levels.exportAll(p).map(function (b) { return LevelIO.levelFile(engine, b); }) : [];
         var files = [{ name: p.name, data: Pack.pack(game) }];
+        if (title) files.push({ name: LF.TITLE_FILE, data: title });
         levels.forEach(function (f, i) { files.push({ name: LevelIO.levelFileName(i + 1), data: f }); });
-        put('game', b64(game));
+        put('game', b64(LevelIO.buildGame(engine, alone)));
         put('disk', b64(D64.make(p.name, files)));
         // each level as a game of its own (for tests\sundown.ps1, and to try one level)
         put('levelgames', p.levels.map(function (L, i) {

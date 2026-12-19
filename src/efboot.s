@@ -1,7 +1,7 @@
 ; efboot.s - the start of a game on an EasyFlash cartridge (see editor/js/crt.js).
 ; Built by build.ps1 into editor/generated/efboot.js: 16 KB, bank 0's two
 ; chips, ROML ($8000) then ROMH ($E000 at reset). The editor writes the
-; directory into the first 500 bytes (EF_DIR, src/game.inc) and the files from
+; directory into the first 505 bytes (EF_DIR, src/game.inc) and the files from
 ; bank 1 on.
 ;
 ; At reset the EasyFlash is in Ultimax mode: ROMH at $E000 (its reset vector
@@ -18,6 +18,7 @@ EF_CTRL = $de02
 EF_KILL = $04
 EF_16K  = $07
 EF_DIR  = $8000
+EF_FILES = 101              ; the directory's entries (as in src/game.inc)
 CART_DEV = $ff
 
 SRC     = $fb
@@ -48,13 +49,13 @@ start:  lda #EF_16K
 
         lda EF_DIR              ; file 0, the game
         sta BANK
-        lda EF_DIR + 100
+        lda EF_DIR + EF_FILES
         sta SRC
-        lda EF_DIR + 200
+        lda EF_DIR + EF_FILES * 2
         sta SRC + 1
-        lda EF_DIR + 300
+        lda EF_DIR + EF_FILES * 3
         sta LEN
-        lda EF_DIR + 400
+        lda EF_DIR + EF_FILES * 4
         sta LEN + 1
         lda #<$0801
         sta DST

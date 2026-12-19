@@ -247,24 +247,27 @@ try {
 if ($ok -and $script:longNotes.Count -eq 4) { "PASS a long map (300 tiles) is unpacked around the camera as it moves, and a coin stays taken, and the game runs on with the player in column 255: $($script:longNotes -join '; '); enemies in slots: $($script:enemyNotes -join ', ') (build\editor-long.prg)" }
 else { "FAIL a long map (game running in column 255: $runs): $($script:longNotes -join '; '); enemies: $($script:enemyNotes -join ', '), $cn coins remembered"; exit 1 }
 
-# The title picture (made by the editor's code): the game file, packed and on a
-# cartridge, must show it when it loads (the bitmap and screen in VIC bank 2,
+# The title picture (made by the editor's code): the game file, packed, and on a
+# cartridge and a disk with its bitmap a file of its own, must show it when it loads (the bitmap and screen in VIC bank 2,
 # the title song playing), and fire must go on to the title with the song still on.
 $pg = [regex]::Match($dom, '<pre id="picgame">([A-Za-z0-9+/=]+)</pre>')
 $pp = [regex]::Match($dom, '<pre id="picpacked">([A-Za-z0-9+/=]+)</pre>')
 $pc = [regex]::Match($dom, '<pre id="piccrt">([A-Za-z0-9+/=]+)</pre>')
+$pd = [regex]::Match($dom, '<pre id="picdisk">([A-Za-z0-9+/=]+)</pre>')
 $pw = [regex]::Match($dom, '<pre id="picture">([A-Za-z0-9+/=]+)</pre>')
-if (-not ($pg.Success -and $pp.Success -and $pc.Success -and $pw.Success)) { 'FAIL the test page made no game with a title picture'; exit 1 }
+if (-not ($pg.Success -and $pp.Success -and $pc.Success -and $pd.Success -and $pw.Success)) { 'FAIL the test page made no game with a title picture'; exit 1 }
 [IO.File]::WriteAllBytes("$root\build\editor-picture.prg", [Convert]::FromBase64String($pg.Groups[1].Value))
 [IO.File]::WriteAllBytes("$root\build\editor-picture-packed.prg", [Convert]::FromBase64String($pp.Groups[1].Value))
 [IO.File]::WriteAllBytes("$root\build\editor-picture.crt", [Convert]::FromBase64String($pc.Groups[1].Value))
+[IO.File]::WriteAllBytes("$root\build\editor-picture.d64", [Convert]::FromBase64String($pd.Groups[1].Value))
 $pic = [Convert]::FromBase64String($pw.Groups[1].Value)
 $pv = @{}                                                         # the viewer's labels (src\picview.s)
 foreach ($l in Get-Content "$root\build\picview.lbl") { $q = $l.Split(' '); if ($q.Count -ge 3) { $pv[$q[2].TrimStart('.')] = [Convert]::ToInt32($q[1], 16) } }
 $picNotes = @()
 foreach ($run in @(@('the game file', "-autostartprgmode 1 -autostart `"$root\build\editor-picture.prg`""),
                    @('packed', "-autostartprgmode 1 -autostart `"$root\build\editor-picture-packed.prg`""),
-                   @('on a cartridge', "-cartcrt `"$root\build\editor-picture.crt`""))) {
+                   @('on a cartridge', "-cartcrt `"$root\build\editor-picture.crt`""),
+                   @('on a disk', "+drive8truedrive -trapdevice8 -busdevice8 -autostart `"$root\build\editor-picture.d64`""))) {
     $vm = Start-ViceMon $run[1] 6513
     try {
         if (-not (Stop-At $vm $pv['pv_fire'] 60)) { "FAIL $($run[0]): the title picture never showed"; exit 1 }

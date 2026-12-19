@@ -34,6 +34,7 @@ EF_CTRL         = $de02         ; control register
 EF_KILL         = $04           ; cartridge off: RAM everywhere
 EF_16K          = $07           ; 16K mode: ROML at $8000, ROMH at $A000
 EF_DIR          = $8000         ; bank 0: the directory (cart_load)
+EF_FILES        = 101           ; its entries: 0 the game, n level n, 100 the title picture's bitmap (picview.s)
 
 ; kept from level to level
 g_dev           = GAME_VARS     ; the drive the game was loaded from
@@ -227,6 +228,19 @@ show_picture:
         ora level_data + LF_OFS_PICTURE + 1
         beq @no
         LV_PTR LF_OFS_PICTURE, lv_src
+        ldx #<(PIC_VIEWER + 2)  ; show
+        lda level_data + LF_FLAGS
+        and #LFF_PICFILE
+        beq :+
+        lda lv_src              ; its bitmap a file of its own: the block holds the rest,
+        sec                     ; so the picture as if it were all there
+        sbc #<PIC_SCREEN
+        sta lv_src
+        lda lv_src + 1
+        sbc #>PIC_SCREEN
+        sta lv_src + 1
+        ldx #<(PIC_VIEWER + 8)  ; load the bitmap, then show
+:       stx @call + 1
         lda lv_src              ; the viewer, after the picture
         clc
         adc #<PIC_SIZE
@@ -258,9 +272,7 @@ show_picture:
         bne :-
         ldx lv_src
         ldy lv_src + 1
-        jsr PIC_VIEWER + 2      ; show it
-        lda #1
-        rts
+@call:  jmp PIC_VIEWER + 2      ; show it (or + 8, above): A = 1 if it did, else 0
 @no:    lda #0
         rts
 
@@ -435,7 +447,8 @@ lname_end:
 ; ---------------------------------------------------------------------------
 ; EasyFlash: copy level g_level from the cartridge to level_data. Bank 0 holds
 ; a directory at $8000 (EF_DIR: one table each of bank, address low, address
-; high, length low and length high, indexed by file: 0 the game, n level n);
+; high, length low and length high, EF_FILES entries, indexed by file: 0 the
+; game, n level n, 100 the title picture's bitmap);
 ; the files follow from bank 1, 16 KB a bank ($8000-$BFFF in 16K mode), each
 ; running on into the next bank. A missing level has length 0 (load_level
 ; finds no level of the right number). Interrupts are off.
@@ -449,13 +462,13 @@ cart_load:
         ldx g_level
         lda EF_DIR,x
         sta ef_bank
-        lda EF_DIR + 100,x
+        lda EF_DIR + EF_FILES,x
         sta lv_src
-        lda EF_DIR + 200,x
+        lda EF_DIR + EF_FILES * 2,x
         sta lv_src + 1
-        lda EF_DIR + 300,x
+        lda EF_DIR + EF_FILES * 3,x
         sta ef_len
-        lda EF_DIR + 400,x
+        lda EF_DIR + EF_FILES * 4,x
         sta ef_len + 1
         lda ef_bank
         sta EF_BANK
