@@ -327,7 +327,7 @@ limits).
     map has moved (`tune_aside`, `tune_back`). It cost 193 bytes, and Main Street's tune now lies 120 bytes
     above its place, so both paths are in use; the moved map matched the level byte for byte, from the disk
     (with the picture) and from the single file. Engine growth is now limited only by each level's room
-    after the engine (about 700-800 bytes left in Sundown Gulch) and the title picture's `$8C04`.
+    after the engine (625-713 bytes left in Sundown Gulch's levels) and the title picture's `$8C04`.
   * Either keeps the rows apart, so the work can still be spread over the frames as now.
   * To check: cells that change on the shown screen while the next is prepared (coins, blocks, the far
     scenery, animated characters) must be the same in both or written again; a sky that stands still
