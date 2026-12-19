@@ -544,6 +544,21 @@ The Hideout's ambush has 4 at a time and 8 in all, as many as before. It misses 
   lets the packed game lie over the end of the unpacked one where that is safe.
 * **To decide after playing it:** the other levels' ambushes too? More in all? A longer wait between them?
 
+### F20. Export to tape (L, engine and editor) - an idea
+
+Asked for on the Lemon64 thread: an **Export TAP** for tape fans, loading with the KERNAL first and then
+a turbo loader with coloured stripes in the border. What it would take:
+
+* A turbo loader (a small KERNAL-loaded stage, then a fast one that turns the border stripes as it reads)
+  and the editor writing a .tap file: pulses for the KERNAL's header and data, then the turbo's.
+* Levels: a game of several levels loads each one from the disk as it is reached. On a tape they follow
+  in order, so the next level is simply read on; but after a game over the title needs level 1 again,
+  which means rewinding (a message to the player), or keeping level 1 in memory, or a game on a tape
+  holding only what fits in memory at once.
+* The title picture's file (`TITLE`) would follow the game on the tape, as on a disk.
+* To check: the turbo loader must leave the engine's memory and zero page alone, or load before the
+  engine is set up; VICE and real tapes (TAPuino, a datasette with a .tap writer) to test on.
+
 ## Sundown Gulch
 
 ### S1. A longer game (L, in steps)

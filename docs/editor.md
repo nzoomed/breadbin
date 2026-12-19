@@ -242,8 +242,10 @@ Don't draw in the tiles of those hills and mountains there: their characters hav
   bitmap, 160 x 200 pixels each two wide, with at most 4 colours in every 4 x 8 block, one of them the
   background shared by all (the colour most of the picture comes nearest to). **Smooth shading** dithers
   it, which suits photos and gradients; pictures drawn for the C64 come out best. **Save as .kla**
-  saves it to touch up in a C64 paint program. It adds 10 KB to the game file only (not to the levels
-  on the disk), and it is shown only when the game loads: after a game the title is as before.
+  saves it to touch up in a C64 paint program. On a disk or a cartridge its bitmap is a file of its own
+  (`TITLE`, 8 KB, loaded at the start), and the game file holds the rest: about 2 KB, nothing in the
+  levels on the disk. Export game (one file) holds all 10 KB if the first level leaves room for it, else
+  no picture. It is shown only when the game loads: after a game the title is as before.
 * Problems lists settings that won't play well: running or falling faster than the camera scrolls
   (4 pixels a frame), enemies faster than 2 pixels a frame, a short jump stronger than the full one,
   and a tune that won't play (wrong address, too big, a song that isn't there) or costs too much.
