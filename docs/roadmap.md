@@ -306,6 +306,16 @@ limits).
     Y = X + the offset + 41 (at most 242): one 40-cell routine for each band, 5 bands each way, about 2.4 KB, so it fits
     under the I/O. About 9.5 cycles a cell (a store with X costs one more), about 10,400 cycles a screen with
     the new edge (165 lines, a quarter less).
+    **Built and measured (19 December 2026): no faster; shelved.** The band routines were generated under the
+    I/O (the three IRQs and `sky_nmi` switched it in and back; the sky's timer allowed for the 11 cycles), the
+    new row and column taken from the strips, a whole screen (a level's start, a jump) and a still sky from the
+    strips as before. Every cell of the shown screen matched the map, PAL and NTSC, and `tests\sky.ps1` passed.
+    But a row took 10.3 lines against 10.1 (NTSC 10.7 against 10.4), timed on the test level's autopilot: the
+    copy is faster (about 10 cycles a cell, most loads crossing a page, against 13.5), but finding the band,
+    switching the I/O and the edge column cost about as much again (about 160 cycles a row; the estimate above
+    left them out). Tidied, perhaps 10-15% better, for about 300 bytes more engine. Only the copy unrolled in
+    full for each row (no setup to speak of, about 40% faster) is worth it, and that needs 11 KB.
+    Memory, not code, is what stops these: any engine growth breaks Main Street with its title picture.
   * Either keeps the rows apart, so the work can still be spread over the frames as now.
   * To check: cells that change on the shown screen while the next is prepared (coins, blocks, the far
     scenery, animated characters) must be the same in both or written again; a sky that stands still
