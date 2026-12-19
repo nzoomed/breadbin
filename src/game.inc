@@ -78,6 +78,7 @@ game_start:
         sta g_state
         ldx #0
         stx g_pic
+        stx GV_ASIDE            ; (music.inc: nothing set aside yet)
 .ifndef AUTOPILOT
         pla
         beq :+

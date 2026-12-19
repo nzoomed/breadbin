@@ -287,7 +287,10 @@ file's level (the level files on a disk have 0 at offset 68). It is the C64 part
 | 9 | length | the data |
 
 The engine (`src/music.inc`) copies the data to `$5900` once, when the game starts, and keeps the
-init and play addresses at `$7E0A`; a tune at another address or too long is not played. The tune may
+init and play addresses at `$7E0A`. The block may put it lower or higher than `$5900` (the engine and
+the map before it decide): it is copied in the direction that is safe, and when it goes into place
+before the map has moved (with a title picture), the map's bytes in its way are set aside at `$E000`
+and put back where the map goes. A tune at another address or too long is not played; a tune at another address or too long is not played. The tune may
 use zero page `$F0-$FF` and should leave SID voice 3 to the sound effects. Its play routine runs once
 a frame from the main loop, after the game logic, or from the flip interrupt in a frame the game misses
 (so the music keeps its speed when the game slows down). On an NTSC machine (60 frames a second) the music

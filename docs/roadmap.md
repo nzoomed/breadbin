@@ -321,8 +321,13 @@ limits).
     The game file's block holds only the rest of the picture, so it is 8,000 bytes shorter and `$8C04` is far off.
     The engine grew 24 bytes for it (the viewer, outside the engine, 150). A game file alone (Export game) still
     carries the whole picture when it fits: Sundown Gulch's no longer does, so its `sundown-gulch.prg` has none.
-    The tune's limit (it must start below `$5900` where the block puts it) still holds: 64 bytes of engine
-    growth are left before Main Street's tune passes it.
+    The tune's limit (it had to start below `$5900` where the block put it) is gone too: the tune is copied
+    from its start up when it lies higher, and with a title picture the map's bytes in its way (at most the
+    tune's length) are set aside at `$E000`, free until the colour shifts are made, and put back after the
+    map has moved (`tune_aside`, `tune_back`). It cost 193 bytes, and Main Street's tune now lies 120 bytes
+    above its place, so both paths are in use; the moved map matched the level byte for byte, from the disk
+    (with the picture) and from the single file. Engine growth is now limited only by each level's room
+    after the engine (about 700-800 bytes left in Sundown Gulch) and the title picture's `$8C04`.
   * Either keeps the rows apart, so the work can still be spread over the frames as now.
   * To check: cells that change on the shown screen while the next is prepared (coins, blocks, the far
     scenery, animated characters) must be the same in both or written again; a sky that stands still

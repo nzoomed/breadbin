@@ -35,7 +35,7 @@ music_load:
         lda level_data + LF_OFS_MUSIC
         ora level_data + LF_OFS_MUSIC + 1
         bne :+
-        rts                     ; none: keep the one in memory
+@bad:   rts                     ; none: keep the one in memory (or not one for here)
 :       LV_PTR LF_OFS_MUSIC, lv_src
         lda #0
         sta level_data + LF_OFS_MUSIC   ; only once: the copy's source gets overwritten
@@ -67,13 +67,30 @@ music_load:
         dey
         cpy #MS_INIT - 1
         bne :-
+        jsr tune_aside          ; (the map may still be where the tune goes)
         lda lv_src
         clc
         adc #MS_DATA
         sta lv_src
         bcc :+
         inc lv_src + 1
-:       lda #<MUSIC_ADDR      ; copied from the end down: the map may come
+:       lda #<MUSIC_ADDR        ; it comes after the map in the block: lower than its place
+        cmp lv_src              ; or higher, as the engine and the map are longer or shorter
+        lda #>MUSIC_ADDR
+        sbc lv_src + 1
+        bcs @down
+        lda lv_src              ; higher: copied from the start up
+        sta src
+        lda lv_src + 1
+        sta src + 1
+        lda #<MUSIC_ADDR
+        sta dst
+        lda #>MUSIC_ADDR
+        sta dst + 1
+        lda lv_t
+        jsr boot_copy           ; (X pages, then A bytes)
+        jmp @done
+@down:  lda #<MUSIC_ADDR        ; lower: copied from the end down
         sta lv_dst              ; just before the tune, so the tune may
         txa                     ; overlap its own place (the editor
                                 ; makes sure it starts below it: fit, levelio.js)
@@ -109,7 +126,85 @@ music_load:
         inx
         cpx #4
         bne :-
-@bad:   rts
+        rts
+
+; (music_load, lv_src = the tune's header, X/lv_t = its length.) When the tune
+; is put in place with the map still in the block (with a title picture, before
+; level_move), the map's last bytes may lie where it goes: those from MUSIC_ADDR
+; up to the tune (at most the tune's length) are set aside at TUNE_ASIDE, and
+; tune_back puts them where the map has gone. Keeps X and lv_src.
+tune_aside:
+        .assert TUNE_ASIDE + 2 + MUSIC_MAX <= __HIRAM_START__, error, "the tune's set-aside bytes run into HICODE"
+        lda level_data + LF_FLAGS
+        bmi @no                 ; (LFF_MOVED: the map has gone already)
+        lda lv_src
+        sec
+        sbc #<MUSIC_ADDR
+        sta TUNE_ASIDE
+        lda lv_src + 1
+        sbc #>MUSIC_ADDR
+        bcc @no                 ; the map ends below it
+        sta TUNE_ASIDE + 1
+        cpx TUNE_ASIDE + 1      ; no more than the tune's length
+        bcc @cut
+        bne @keep
+        lda lv_t
+        cmp TUNE_ASIDE
+        bcs @keep
+@cut:   stx TUNE_ASIDE + 1
+        lda lv_t
+        sta TUNE_ASIDE
+@keep:  txa
+        pha
+        lda #<MUSIC_ADDR
+        sta src
+        lda #>MUSIC_ADDR
+        sta src + 1
+        lda #<(TUNE_ASIDE + 2)
+        sta dst
+        lda #>(TUNE_ASIDE + 2)
+        sta dst + 1
+        ldx TUNE_ASIDE + 1
+        lda TUNE_ASIDE
+        jsr boot_copy
+        pla
+        tax
+        lda #1
+        .byte $2c               ; (skips the lda #0)
+@no:    lda #0
+        sta GV_ASIDE
+        rts
+
+; (level_move, once the map is at mapdata) What tune_aside set aside, to where
+; it belongs there; then the tune into place.
+tune_back:
+        lda GV_ASIDE
+        beq @done
+        lda #0
+        sta GV_ASIDE
+        LV_PTR LF_OFS_MAP, lv_src
+        lda #<MUSIC_ADDR        ; mapdata + (MUSIC_ADDR - the map in the block)
+        sec
+        sbc lv_src
+        tax
+        lda #>MUSIC_ADDR
+        sbc lv_src + 1
+        tay
+        txa
+        clc
+        adc mapdata
+        sta dst
+        tya
+        adc mapdata + 1
+        sta dst + 1
+        lda #<(TUNE_ASIDE + 2)
+        sta src
+        lda #>(TUNE_ASIDE + 2)
+        sta src + 1
+        ldx TUNE_ASIDE + 1
+        lda TUNE_ASIDE
+        jsr boot_copy
+@done:  jmp music_load
 
 ; Start song A (1-255; 0: none, quiet).
 music_start:

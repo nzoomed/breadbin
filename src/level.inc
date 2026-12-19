@@ -305,7 +305,7 @@ level_move:
         sta (lv_dst),y
         iny
         bne @mrest
-@moved: jmp music_load
+@moved: jmp tune_back           ; (music.inc: then music_load)
 
 ; lv_src = where a (high) section (header offset Y) is now: after the map in the
 ; block, at MAPDATA + its offset from the map; before it, still in place (the
