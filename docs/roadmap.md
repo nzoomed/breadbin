@@ -126,6 +126,15 @@ a sheriff rising 3-4, stalled a frame, then went 3 a frame (-1, -1, -1, 0, -3, -
 single frame still stands still now and then when both axes need steps at once: three frames a screen is the
 limit, and faster screen preparation (F13) is what would lift it.
 
+### B8. An enemy stuck just off the screen in the saloon (S-M, engine or level)
+
+Reported on Lemon64 for 0.4.0 (Sundown Gulch, Main Street), and seen here too: going into the saloon, an
+enemy stands just past the left edge of the view, a few pixels of it showing, and never walks in. Not
+looked into yet. To find out first: whether it is an enemy placed too near the room's left wall (a level
+fix, plus an editor warning), or one that comes back from the side of the screen (F19) where the room's
+edge leaves it no way in (an engine fix: come back from the other side, or from its place, when the side
+is a wall). Then check the other rooms (the mine's tunnel, the Hideout's cabin).
+
 ### Fixed while writing this
 
 * PowerShell refused to run `.\build.ps1` on a PC with default settings ("running scripts is
