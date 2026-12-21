@@ -280,7 +280,9 @@ stream_bounds:
 
 ; act_lo .. act_hi - 1: where an enemy (its x) is updated and drawn this frame:
 ; ACTIVE_LEFT left of the screen to ACTIVE_RIGHT right of its left edge, but
-; inside ring_lo .. ring_hi - 1. Called once a frame, before the enemies move.
+; inside ring_lo .. ring_hi - 1, and inside the room the player is in
+; (doors.inc: camx_min .. camx_max + the screen's width), so an enemy just
+; behind a room's wall doesn't wake up. Called once a frame, before the enemies move.
 stream_active:
         lda camx
         sec
@@ -315,6 +317,27 @@ stream_active:
         sta act_hi
         lda ring_hi + 1
         sta act_hi + 1
+:       lda act_lo              ; the room's left end
+        cmp camx_min
+        lda act_lo + 1
+        sbc camx_min + 1
+        bcs :+
+        lda camx_min
+        sta act_lo
+        lda camx_min + 1
+        sta act_lo + 1
+:       lda camx_max            ; and its right end
+        clc
+        adc #<(SCR_COLS * 8)
+        tax
+        lda camx_max + 1
+        adc #>(SCR_COLS * 8)
+        tay
+        cpx act_hi
+        sbc act_hi + 1
+        bcs :+
+        stx act_hi
+        sty act_hi + 1
 :       rts
 
 ; Once a frame, after the logic: up to 3 steps (unpack or copy a column) while

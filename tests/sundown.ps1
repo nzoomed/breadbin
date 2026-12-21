@@ -264,6 +264,11 @@ try {
     $x = Get-Word $vm 'px'; $r = Get-Row $vm
     Check "the saloon's door: up goes inside (x $x, row $r, camera $(Get-Word $vm 'camx'))" ($x -eq 174 * 16 + 2 -and $r -eq 11 -and (Get-Word $vm 'camx') -eq 172 * 16)
     Save-Shot $vm "$out\shot-1-inside.png"
+    # (the street's last bandits stand at columns 169 and 171, just behind the room's left wall:
+    # they must not wake up and show at the screen's edge - roadmap B8)
+    $es = Get-Mem $vm $lbl['e_state'] 16 -Hold; $exl = Get-Mem $vm $lbl['e_xl'] 16 -Hold; $exh = Get-Mem $vm $lbl['e_xh'] 16 -Hold
+    $out8 = @(); for ($i = 0; $i -lt 16; $i++) { $ex = $exl[$i] + 256 * $exh[$i]; if ($es[$i] -and $ex -lt 172 * 16) { $out8 += $ex } }
+    Check "and no enemy outside the room is awake (outside: $($out8 -join ' '))" ($out8.Count -eq 0)
     $n = (Get-Mem $vm $lbl['ob_n'] 1 -Hold)[0]
     $st = (Get-Mem $vm $lbl['ob_st'] $n -Hold)
     Check "and the gang inside is there ($(($st | Select-Object -Last 4) -join ' '))" ($st[$n - 1] -eq 1)

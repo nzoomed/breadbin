@@ -126,14 +126,19 @@ a sheriff rising 3-4, stalled a frame, then went 3 a frame (-1, -1, -1, 0, -3, -
 single frame still stands still now and then when both axes need steps at once: three frames a screen is the
 limit, and faster screen preparation (F13) is what would lift it.
 
-### B8. An enemy stuck just off the screen in the saloon (S-M, engine or level)
+### B8. An enemy stuck just off the screen in the saloon - fixed
 
 Reported on Lemon64 for 0.4.0 (Sundown Gulch, Main Street), and seen here too: going into the saloon, an
-enemy stands just past the left edge of the view, a few pixels of it showing, and never walks in. Not
-looked into yet. To find out first: whether it is an enemy placed too near the room's left wall (a level
-fix, plus an editor warning), or one that comes back from the side of the screen (F19) where the room's
-edge leaves it no way in (an engine fix: come back from the other side, or from its place, when the side
-is a wall). Then check the other rooms (the mine's tunnel, the Hideout's cabin).
+enemy stood just past the left edge of the view, a few pixels of it showing, and never walked in. It wasn't
+in the saloon: the street's last two bandits stand at columns 169 and 171, just behind the room's left wall
+(column 172). Enemies wake up by their distance from the camera (`stream_active`: 64 pixels left of the
+screen to 368 right of its left edge), and that window knew nothing of rooms, so with the camera at the
+saloon's wall they woke up behind it; two enemies of the street near its door were still awake too.
+
+Now the window is also clipped to the room the player is in (`camx_min` to `camx_max` + the screen's
+width, doors.inc), so nothing outside the room wakes up, in any game: no level needed changing.
+`tests\sundown.ps1` checks that no enemy outside the saloon is awake once the sheriff is inside (it found
+4 before the fix). 53 bytes of engine.
 
 ### Fixed while writing this
 
