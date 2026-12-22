@@ -27,7 +27,9 @@
 
 TK_USED     = $40               ; TAKEN_ROW: a used block (else a taken coin)
 TK_ITEM     = $80               ;   a used block with its item on top
+TK_LIT      = $c0               ;   a checkpoint that was touched (goals.inc)
 TK_ROW      = $3f               ;   and the row
+CP_LIT      = 7                 ; the colour it takes: yellow
 
 BT_SIZE     = 8                 ; bk_t: 4 tiles of 8 bytes: characters tl, tr,
                                 ; bl, br, then their colours
@@ -317,13 +319,16 @@ give_item:
         ldx #SFX_POWER
         jmp gl_say
 
-; stream_unpack (stream.inc): a used block in the column being filled.
+; stream_unpack (stream.inc): a used block, or a checkpoint that is lit, in the column being filled.
 ; A = its TAKEN_ROW, X = its place in the list (kept), sm_c the column.
 bk_restore:
         stx bk_x
         sta bk_r
         and #TK_ROW
         tay
+        lda bk_r
+        cmp #TK_LIT
+        bcs @lit
         lda SM_CBUF,y           ; the block's own character: its item
         tax
         lda char_attr,x
@@ -345,6 +350,13 @@ bk_restore:
         dey
         jsr @put
 @done:  ldx bk_x
+        rts
+@lit:   jsr @l1
+        iny
+@l1:    lda SM_OBUF,y
+        and #8
+        ora #CP_LIT
+        sta SM_OBUF,y
         rts
 @put:   lda bk_t,x
         sta SM_CBUF,y

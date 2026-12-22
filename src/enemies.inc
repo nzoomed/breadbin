@@ -170,6 +170,12 @@ enemies_load:
 dbase:  .res 1                  ; the sprite number of the enemies' frames shown now
 .popseg
 
+.pushseg
+.segment "BSS3"                  ; (0 at the start of a level)
+ob_hold:    .res 1              ; tries left before one that was beaten comes back
+ob_side:    .res 1              ; the side the next one comes from (ob_edge)
+.popseg
+
 ; The player touched a checkpoint: whoever is beaten now stays so, also after a life
 .pushseg
 .segment "EXCODE"
@@ -426,7 +432,10 @@ ob_gate:
 ; was taken): up to 2 of those whose start is off the screen take a slot. One
 ; whose start is on the screen waits, so that it doesn't appear from nowhere.
 ob_again:
-        lda #2
+        lda ob_hold             ; (the wait of those that come back)
+        beq :+
+        dec ob_hold
+:       lda #2
         sta ob_key + 1
         ldy ob_lo
 @a:     cpy ob_hi
@@ -454,12 +463,18 @@ ob_again:
         bcs @off
 @on:    jsr ob_back             ; on the screen: one that comes back comes in from the side
         beq @wait
+        lda ob_hold             ; (after a while)
+        bne @wait
         jsr ob_edge
         bcc @one
 @wait:  lda #RETRY_FRAMES       ; (or later)
         sta ob_retry
         bne @n
-@off:   jsr e_spawn
+@off:   jsr ob_back
+        beq :+
+        lda ob_hold
+        bne @wait
+:       jsr e_spawn
         bcs @d                  ; no slot: it tries again later
 @one:   dec ob_key + 1
         beq @more
@@ -479,6 +494,8 @@ ob_beaten:
         sec
         sbc #4
         sta ob_t,y
+        lda #BACK_TRIES
+        sta ob_hold
         lda #0
         rts
 @gone:  lda #2
@@ -494,25 +511,15 @@ ob_back:
         and #$1c
         rts
 
-; Enemy Y comes back while its start is on the screen: into a free slot just off the screen, at the side
-; nearer its start, or else the other, where there is room for it at its start's height (and, if it falls, ground
+; Enemy Y comes back while its start is on the screen: into a free slot just off the screen, from the left and
+; the right in turn, or else from the other side, where there is room for it at its start's height (and, if it falls, ground
 ; somewhere below). Carry set if it can't. Keeps Y.
 ob_edge:
         sty ob_key + 2
-        ldx #1                  ; from the right, facing left
-        lda ob_xl,y
-        sec
-        sbc camx
-        sta t16
-        lda ob_xh,y
-        sbc camx + 1
-        bmi @left
-        bne @side
-        lda t16
-        cmp #160
-        bcs @side
-@left:  dex
-@side:  stx ob_key + 3
+        lda ob_side             ; 0 from the left, 1 from the right (facing left)
+        sta ob_key + 3
+        eor #1
+        sta ob_side
         jsr @try
         bcc @in
         lda ob_key + 3

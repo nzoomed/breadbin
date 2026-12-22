@@ -206,6 +206,10 @@ behaviour bit in the collision check).
 (up to 1000 tiles) badly need it. The taken list already remembers cells, so a used checkpoint can
 stay used.
 
+**After 0.4.1:** a checkpoint shows that it was reached: its tile's colour turns yellow (`cp_light`), kept in the taken list
+(`TK_LIT`), so it is still lit after scrolling away or losing a life. The format hasn't changed. The lit colour could be the
+level's choice, if someone asks for it.
+
 ### F3. Moving platforms (L)
 
 Platforms that move along a path (left-right, up-down), drawn as sprites, that the player stands on
@@ -574,6 +578,9 @@ The Hideout's ambush has 4 at a time and 8 in all, as many as before. It misses 
 * Fixed on the way: a waiting enemy whose place was on the screen could appear there out of nowhere (with more than 16 near).
 * A game's first level with its title picture may be 512 bytes longer: the viewer copies the picture in another order, and the packer
   lets the packed game lie over the end of the unpacked one where that is safe.
+* **After 0.4.1:** in play the replacements couldn't be told from the gang already there: they came within a second, from the same
+  side. Now one waits 65 to 80 frames or more after the last one that comes back was beaten (`ob_hold`), and they come from the left
+  and the right in turn (`ob_side`) where there is room. With the lamps, 125 bytes of engine.
 * **To decide after playing it:** the other levels' ambushes too? More in all? A longer wait between them?
 
 ### F20. Export to tape (L, engine and editor) - an idea

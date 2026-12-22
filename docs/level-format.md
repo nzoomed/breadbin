@@ -130,7 +130,8 @@ Bit pairs: 00 background, 01 multicolour 1, 10 multicolour 2, 11 the cell's colo
 pickup gives (bit 7: version 9).
 With the goal bit (version 9) those bits say what kind of goal it is (`src/goals.inc`): none, a goal;
 $20, a **checkpoint**: touched, its tile becomes where the player starts again after losing a life
-(standing on the tile's bottom), if it is further right than the start now, with the pickup sound,
+(standing on the tile's bottom), if it is further right than the start now, with the pickup sound; its four cells' colour turns yellow (7, or 15 in multicolour) until the
+level starts again,
 and the enemies beaten by then stay gone;
 $40, a **locked goal**: it finishes the level only once every enemy starting within 320 pixels (20
 tiles) of the touched cell is beaten (squashed, shot or fallen out), and until then plays the block
@@ -174,8 +175,8 @@ a few kinds take a little over 1000 bytes).
 **Objects**: entries of 4 bytes, enemy type (bits 0-1; bits 5-7: how often it comes back once beaten, 0-7), tile column (2 bytes), tile row (the tile the enemy
 stands in), ending with `$FF`. At most 48 enemies are used, in any order (the engine sorts them
 by column; it moves at most 16 at a time, those starting near the screen). (Version 4: 3 bytes, the column 1 byte.)
-One that comes back starts from its place if that is off the screen, else it comes in from the side nearer its place (or the
-other, if there is no room or no ground there). It then counts as beaten only after the last time. A life lost gives it all
+One that comes back starts from its place if that is off the screen, else it comes in from the left and the right side in turn (or the
+other, if there is no room or no ground there), about a second and a half after the last such enemy was beaten. It then counts as beaten only after the last time. A life lost gives it all
 its times again.
 
 **Enemy types**: 5 tables, each one byte per type, one after the other:

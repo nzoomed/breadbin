@@ -189,7 +189,7 @@ try {
     Hold $vm 0 10
     $n = (Get-Mem $vm $lbl['ob_n'] 1 -Hold)[0]
     $gang = @(0..($n - 1) | Where-Object { $x = & $obx $_; $x -ge 137 * 16 -and $x -lt 179 * 16 })
-    $was = New-Object byte[] 16; $beaten = 0; $most = 0; $came = @(); $shown = 0; $wait = 0
+    $was = New-Object byte[] 16; $beaten = 0; $most = 0; $came = @(); $shown = 0; $wait = 0; $last = 0; $soon = 999
     for ($t = 0; $t -lt 1200; $t++) {
         Hold $vm 0 1
         Put $vm $lbl['invul'] 200
@@ -202,6 +202,7 @@ try {
             foreach ($i in 0..15) { if ($st[$i] -eq 1 -and -not $was[$i]) {          # a new one: where, from the screen's left edge
                 $xl = (Get-Mem $vm ($lbl['e_xl'] + $i) 1 -Hold)[0]; $xh = (Get-Mem $vm ($lbl['e_xh'] + $i) 1 -Hold)[0]
                 $cam = Get-Mem $vm $lbl['camx'] 2 -Hold
+                if ($t - $last -lt $soon) { $soon = $t - $last }
                 $came += $xl + 256 * $xh - $cam[0] - 256 * $cam[1]
             } }
         }
@@ -209,12 +210,15 @@ try {
         if ($wait) { $wait--; continue }
         foreach ($i in 0..15) { if ($st[$i] -eq 1 -and $vis[$i]) {
             Put $vm ($lbl['e_timer'] + $i) 1; Put $vm ($lbl['e_state'] + $i) 2
+            $o = (Get-Mem $vm ($lbl['e_obj'] + $i) 1 -Hold)[0]
+            if ((Get-Mem $vm ($lbl['ob_t'] + $o) 1 -Hold)[0] -band 0x1c) { $last = $t }      # (one that comes back)
             $beaten++; $wait = 30; break
         } }
         if (@($gang | Where-Object { (Get-Mem $vm ($lbl['ob_st'] + $_) 1 -Hold)[0] -lt 2 }).Count -eq 0) { break }
     }
     Check "the Hideout: the ambush has $($gang.Count) enemies at a time (at most $most near), $beaten in all, beaten in $t frames" ($gang.Count -eq 4 -and $most -le 4 -and $beaten -eq 8)
     Check "the Hideout: the $($came.Count) that come back start off the screen ($($came -join ' ') from its left edge)" ($came.Count -eq 4 -and -not ($came | Where-Object { $_ -gt -20 -and $_ -lt 324 }))
+    Check "the Hideout: they come from both sides, $soon frames or more after the last such one was beaten" (@($came | Where-Object { $_ -lt 0 }).Count -eq 2 -and $soon -ge 60)
     Set-Mem $vm $lbl['py'] ([byte[]](0, 0x0f))                    # falls out: a life
     Hold $vm 0 150
     $left = 0; foreach ($i in $gang) { if ((Get-Mem $vm ($lbl['ob_st'] + $i) 1 -Hold)[0] -lt 2) { $left += 1 + (((Get-Mem $vm ($lbl['ob_t'] + $i) 1 -Hold)[0] -shr 2) -band 7) } }
@@ -517,18 +521,30 @@ try {
 # a checkpoint: Main Street's first lamp post (column 48); walking past it makes
 # it where the sheriff starts again, and a life lost starts him there
 $vm = Start-Game (New-GameAt 1 44 11 'lamp' -NoEnemies)
+# its 4 cells' colours in the colour map strip, and in the colour RAM shown
+function Get-Lamp($vm) {
+    $hi = (Get-Mem $vm $lbl['colmap_hi'] 1 -Hold)[0]; $cx = [math]::Floor((Get-Word $vm 'camx') / 8); $cy = (Get-Mem $vm $lbl['cy'] 1 -Hold)[0]
+    return (@(foreach ($r in 22, 23) { foreach ($c in 96, 97) {
+        (Get-Mem $vm ($hi * 256 + $r * 104 + ($c -band 63)) 1 -Hold)[0] -band 15
+        (Get-Mem $vm (0xd800 + ($r - $cy) * 40 + $c - $cx) 1 -Hold)[0] -band 15 } }) -join ' ')
+}
 try {
     Hold $vm 0 20
+    $dark = Get-Lamp $vm
     Hold $vm 8 60
     Hold $vm 0 10
     $s = Get-Mem $vm $lbl['lv_start_x'] 2 -Hold
     Check "Main Street: walking past a lamp post makes it the start ($($s[0] + 256 * $s[1]))" (($s[0] + 256 * $s[1]) -eq 48 * 16)
+    $lit = Get-Lamp $vm
+    Check "and lights it: blue, then yellow ($dark -> $lit)" ($dark -eq ((,14 * 8) -join ' ') -and $lit -eq ((,15 * 8) -join ' '))
     Save-Shot $vm "$out\shot-1-lamp.png"
     Hold $vm 8 40
     Put $vm $lbl['py'] ([byte[]](0x80, 0x03))                       # (fallen out of the map)
     Hold $vm 0 30
     $p = Get-Mem $vm $lbl['px'] 2 -Hold
     Check "a life lost: the sheriff starts again at the lamp post (x $($p[0] + 256 * $p[1]))" (($p[0] + 256 * $p[1]) -eq 48 * 16)
+    $lit = Get-Lamp $vm
+    Check "and it is still lit ($lit)" ($lit -eq ((,15 * 8) -join ' '))
 } finally { Stop-ViceMon $vm }
 
 # boxes of cartridges on the ground: walked into, 15 more shots

@@ -6,7 +6,7 @@
 ; player touches it, as always. With GOAL_CHECK it is a checkpoint: touched,
 ; its tile becomes where the player starts again after losing a life (standing
 ; on the bottom of the tile), if it is further right than where it would start
-; now, with the pickup sound. With GOAL_LOCKED it finishes the level only once
+; now, with the pickup sound, and its colour turns yellow (cp_light). With GOAL_LOCKED it finishes the level only once
 ; every enemy that starts within GOAL_NEAR pixels of it (left or right) is
 ; beaten for the last time: squashed, shot, or fallen out (ob_st 2); until then a touch plays the
 ; block sound and the status bar says how many are left for a second. Enemies come
@@ -153,6 +153,7 @@ goal_touch:
         sbc #0
         sta lv_start_y + 1
         jsr enemies_keep        ; whoever is beaten stays so (enemies.inc)
+        jsr cp_light
         lda #SFX_POWER
         jmp sfx_play
 
@@ -194,6 +195,55 @@ msg_taken:  MSG "YOU HAVE THE KEY"
 GL_SLOT     = 9                 ; where its number goes
 GL_SHOW     = 64                ; frames it stays after the last touch
 GL_AGAIN    = 16                ; still touched with fewer left: counted and shown again
+
+; The checkpoint touched (cell cidx, cidxh, ridx) lights up: its tile takes the colour CP_LIT, now
+; and whenever its columns are filled again (TK_LIT in the taken list: bk_restore, blocks.inc)
+.pushseg
+.segment "CODE"
+cp_light:
+        lda cidx
+        and #$fe
+        sta sc_col
+        lda cidxh
+        sta sc_colh
+        lda ridx
+        and #$fe
+        ora #TK_LIT
+        sta sc_row
+        lda #0
+        jsr stream_take
+        lda sc_row
+        and #TK_ROW
+        sta sc_row
+        jsr @col
+        inc sc_col
+@col:   jsr @cell
+        inc sc_row
+        jsr @cell
+        dec sc_row
+        rts
+@cell:  ldy sc_row              ; the cell as it is, in the new colour
+        lda maprow_lo,y
+        sta gptr
+        sta gptr2
+        lda maprow_hi,y
+        clc
+        adc colmap_hi
+        sta gptr2 + 1
+        lda maprow_hi,y
+        ora #>CHARMAP
+        sta gptr + 1
+        lda sc_col
+        and #RING_COLS - 1
+        tay
+        lda (gptr),y
+        sta sc_char
+        lda (gptr2),y
+        and #8                  ; (multicolour stays so)
+        ora #CP_LIT
+        sta sc_colour
+        jmp set_cell
+.popseg
 
 ; Enemy X - 1 of the list is to be beaten, as often as it still comes back: 99 at most
 .pushseg
