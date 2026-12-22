@@ -194,7 +194,8 @@ try {
         Hold $vm 0 1
         Put $vm $lbl['invul'] 200
         $st = Get-Mem $vm $lbl['e_state'] 16 -Hold
-        $vis = Get-Mem $vm $lbl['e_vis'] 16 -Hold
+        $vis = @{}; $vn = (Get-Mem $vm $lbl['vis_n'] 1 -Hold)[0]; $ve = Get-Mem $vm $lbl['vis_e'] 16 -Hold      # (those on the screen)
+        for ($i = 0; $i -lt $vn; $i++) { $vis[[int]$ve[$i]] = 1 }
         $alive = @($st | Where-Object { $_ -eq 1 }).Count
         if ($alive -gt $most) { $most = $alive }
         if ($t -and $beaten) {

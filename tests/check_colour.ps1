@@ -5,6 +5,7 @@ param([int]$Samples = 6)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 & "$root\build.ps1" -Auto -Debug | Out-Null
+if ($LASTEXITCODE) { throw 'the build failed' }
 $map = @{}
 foreach ($l in Get-Content "$root\build\engine.lbl") { $p = $l.Split(' '); if ($p.Count -ge 3) { $map[$p[2].TrimStart('.')] = [Convert]::ToInt32($p[1], 16) } }
 $tmp = Join-Path $root 'build\check'

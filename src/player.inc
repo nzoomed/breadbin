@@ -215,14 +215,8 @@ player_update:
 @xcol:  jsr collide_x
 
         ; --- move Y
-        lda py
-        clc
-        adc #PL_H - 1
-        sta t16
-        lda py+1
-        adc #0
-        sta t16+1
-        jsr shr3
+        lda #PL_H - 1
+        jsr py_row
         sta oldbot              ; row of the feet before moving
         lda pyf
         clc
@@ -364,41 +358,44 @@ mul8:   sta t16
         rol t16+1
         rts
 
+; A = the character row of the pixel A below py
+py_row: clc
+        adc py
+        sta t16
+        lda py+1
+        jmp px_sh
+; A = the character column (its low byte) of the pixel A right of px
+px_col: clc
+        adc px
+        sta t16
+        lda px+1
+px_sh:  adc #0
+        lsr a
+        ror t16
+        lsr a
+        ror t16
+        lsr a
+        ror t16
+        lda t16
+        rts
+
 ; crow0..crow1 = character rows the hitbox covers
 rows_span:
-        lda py
-        sta t16
-        lda py+1
-        sta t16+1
-        jsr shr3
+        lda #0
+        jsr py_row
         sta crow0
-        lda py
-        clc
-        adc #PL_H - 1
-        sta t16
-        lda py+1
-        adc #0
-        sta t16+1
-        jsr shr3
+        lda #PL_H - 1
+        jsr py_row
         sta crow1
         rts
 
 ; ccol0..ccol1 = character columns the hitbox covers
 cols_span:
-        lda px
-        sta t16
-        lda px+1
-        sta t16+1
-        jsr shr3
+        lda #0
+        jsr px_col
         sta ccol0
-        lda px
-        clc
-        adc #PL_W - 1
-        sta t16
-        lda px+1
-        adc #0
-        sta t16+1
-        jsr shr3
+        lda #PL_W - 1
+        jsr px_col
         sta ccol1
         rts
 
@@ -425,39 +422,70 @@ get_attr:
         rts
 
 ; Carry set if any cell in row crow, columns ccol0..ccol1, has a cmask bit.
-; The columns are low bytes (ccol1 may be 255, or below ccol0 across 256), so
-; the loop stops after column ccol1 rather than when cidx passes it.
+; (The columns are low bytes, and lie in one piece in the strips from any place.)
 scan_row:
-        lda ccol0
-        sta cidx
-@l:     ldx cidx
         ldy crow
-        jsr get_attr
+        cpy map_ch
+        bcs @no                 ; below the map: empty
+        lda maprow_lo,y
+        sta gptr
+        lda maprow_hi,y
+        ora #>CHARMAP           ; (CHARMAP is $8000)
+        sta gptr+1
+        lda ccol1
+        sec
+        sbc ccol0
+        sta cidx                ; columns after this one
+        lda ccol0
+        and #RING_COLS - 1
+        tay
+@l:     lda (gptr),y
+        tax
+        lda char_attr,x
         and cmask
         bne @hit
-        lda cidx
-        inc cidx
-        cmp ccol1
-        bne @l
-        clc
+        iny
+        dec cidx
+        bpl @l
+@no:    clc
         rts
 @hit:   sec
         rts
 
 ; Carry set if any cell in column ccol, rows crow0..crow1, is solid
 scan_col:
-        lda crow0
-        sta ridx
-@l:     ldx ccol
-        ldy ridx
-        jsr get_attr
+        ldy crow0
+        cpy map_ch
+        bcs @no                 ; below the map: empty
+        lda maprow_lo,y
+        sta gptr
+        lda maprow_hi,y
+        ora #>CHARMAP
+        sta gptr+1
+        lda ccol
+        and #RING_COLS - 1
+        tay
+        ldx crow0
+        stx ridx
+@l:     lda (gptr),y
+        tax
+        lda char_attr,x
         and #ATTR_SOLID
         bne @hit
-        lda ridx
-        inc ridx
-        cmp crow1
-        bne @l
-        clc
+        ldx ridx
+        cpx crow1
+        bcs @no
+        inx
+        cpx map_ch
+        bcs @no
+        stx ridx
+        lda gptr
+        adc #MAP_W              ; (carry clear)
+        sta gptr
+        bcc @l
+        inc gptr+1
+        bne @l                  ; (always)
+@no:    clc
         rts
 @hit:   sec
         rts
@@ -469,14 +497,8 @@ collide_x:
         ora pvx
         bne @right
         rts
-@right: lda px
-        clc
-        adc #PL_W - 1
-        sta t16
-        lda px+1
-        adc #0
-        sta t16+1
-        jsr shr3
+@right: lda #PL_W - 1
+        jsr px_col
         sta ccol
         jsr rows_span
         jsr scan_col
@@ -496,11 +518,8 @@ collide_x:
         bcs @stop
         dec px+1
         jmp @stop
-@left:  lda px
-        sta t16
-        lda px+1
-        sta t16+1
-        jsr shr3
+@left:  lda #0
+        jsr px_col
         sta ccol
         jsr rows_span
         jsr scan_col
@@ -524,11 +543,8 @@ collide_y:
         lda pvy+1
         bpl @down
         ; moving up: head against solid (platforms let you through)
-        lda py
-        sta t16
-        lda py+1
-        sta t16+1
-        jsr shr3
+        lda #0
+        jsr py_row
         sta crow
         lda #ATTR_SOLID
         sta cmask
@@ -550,14 +566,8 @@ collide_y:
 @done:  rts
 
 @down:  ; moving down: feet against solid, or a platform we were above
-        lda py
-        clc
-        adc #PL_H - 1
-        sta t16
-        lda py+1
-        adc #0
-        sta t16+1
-        jsr shr3
+        lda #PL_H - 1
+        jsr py_row
         sta crow
         lda #ATTR_SOLID
         ldx oldbot
@@ -581,14 +591,8 @@ collide_y:
         sta pvy
         sta pvy+1
 @probe: ; standing on something? (the pixel row just below the feet)
-        lda py
-        clc
-        adc #PL_H
-        sta t16
-        lda py+1
-        adc #0
-        sta t16+1
-        jsr shr3
+        lda #PL_H
+        jsr py_row
         sta crow
         lda #ATTR_SOLID | ATTR_ONEWAY
         sta cmask
@@ -627,13 +631,7 @@ check_coins:
 
 ; A = pixel offset below py; collect a coin at (cidx, that row)
 coin_at:
-        clc
-        adc py
-        sta t16
-        lda py+1
-        adc #0
-        sta t16+1
-        jsr shr3
+        jsr py_row
         sta ridx
         tay
         ldx cidx

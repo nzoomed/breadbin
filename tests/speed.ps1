@@ -4,8 +4,9 @@
 # misses some when there is too much to do) and the music's and sound effects'
 # (sfx_update), which must keep the screen's whatever the game does (on NTSC
 # five frames in six); also how often the camera waits for the next screen. Run build.ps1 and games\sundown-gulch\make.ps1 first.
-#   .\tests\speed.ps1 [-Frames 400]
-param([int]$Port = 6524, [int]$Frames = 400)
+#   .\tests\speed.ps1 [-Frames 400] [-Levels 1,2,3,4] [-Std PAL,NTSC]
+# (several can run at once, each with its own -Port)
+param([int]$Port = 6524, [int]$Frames = 400, [int[]]$Levels = @(1, 2, 3, 4), [string[]]$Std = @('PAL', 'NTSC'))
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $out = Join-Path $root 'build\sundown-gulch'
@@ -28,12 +29,13 @@ function Add-Counter($vm, [int]$addr) {
 }
 function Get-Count($vm, [byte[]]$id) { [BitConverter]::ToInt32((Send-Cmd $vm 0x11 $id), 13) }
 
-foreach ($m in 'PAL', 'NTSC') {
+foreach ($m in $Std) {
     foreach ($a in @(@(1, 152, 11), @(2, 187, 10), @(3, 138, 10), @(4, 157, 10))) {
+        if ($a[0] -notin $Levels) { continue }
         $b = [IO.File]::ReadAllBytes((Join-Path $out "level-$($a[0]).prg"))
         $b[$lvAt + 13] = $a[1] -band 255; $b[$lvAt + 73] = $a[1] -shr 8; $b[$lvAt + 14] = $a[2]
         $b[$lvAt + 44] = $b[$lvAt + 44] -bor 1                # LF_FLAGS: play at once, no title
-        $f = Join-Path $out 'test-speed.prg'; [IO.File]::WriteAllBytes($f, $b)
+        $f = Join-Path $out "test-speed-$Port.prg"; [IO.File]::WriteAllBytes($f, $b)
         $vm = Start-ViceMon "-$($m.ToLower()) -autostartprgmode 1 -autostart `"$f`"" $Port
         try {
             if (-not (Stop-At $vm $lbl['game_logic'] 60)) { throw 'the game did not start' }

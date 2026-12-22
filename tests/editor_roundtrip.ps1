@@ -5,9 +5,11 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 # the test level with shooting on (build.ps1 -Shoot), then the plain one
 & "$root\build.ps1" -Shoot
+if ($LASTEXITCODE) { throw 'the build failed' }
 if ($LASTEXITCODE) { exit 1 }
 $shootLevel = [IO.File]::ReadAllBytes("$root\build\level.bin")
 & "$root\build.ps1"
+if ($LASTEXITCODE) { throw 'the build failed' }
 if ($LASTEXITCODE) { exit 1 }
 
 # the assembler-built game, for comparison

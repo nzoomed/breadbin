@@ -35,7 +35,6 @@ e_dir:   .res MAXE      ; 0 right, 1 left
 e_ground: .res MAXE
 e_timer: .res MAXE
 e_phase: .res MAXE
-e_vis:   .res MAXE      ; drawn last frame (only a visible enemy can touch the player)
 .popseg
 
 .pushseg
@@ -669,7 +668,6 @@ e_spawn:
         sta e_ground,x
         sta e_phase,x
         sta e_act,x             ; (active from its first move)
-        sta e_vis,x
         sta e_hits,x
         sta e_flash,x
         lda #$ff
@@ -1463,8 +1461,10 @@ draw_enemies:
         bcc :+
         ldx level_data + LF_XSPR
 :       and #1
-        sta danim
         stx dbase
+        clc
+        adc dbase
+        sta dbase
         lda camx
         sec
         sbc #27
@@ -1480,15 +1480,9 @@ draw_enemies:
         sbc #0
         sta dcy+1
         ldx #MAXE - 1
-@loop:  lda #0
-        sta e_vis,x
-        lda e_act,x
+        ldy v_count             ; (there is room for them all: MAXV)
+@loop:  lda e_act,x
         beq @next
-        lda e_state,x
-        beq @next
-        ldy v_count
-        cpy #MAXV
-        bcs @next
         lda e_xl,x
         sec
         sbc dcx
@@ -1518,49 +1512,40 @@ draw_enemies:
         bcc @show
 @next:  dex
         bpl @loop
-@done:  rts
+        sty v_count
+        rts
 
-@show:  stx ei
-        lda e_type,x
+@show:  lda e_state,x
+        beq @next
+        cmp #2
+        lda #PTR_SQUASH
+        bcs @ptr
+        txa                     ; alive: on the list of those that touch the
+        ldx vis_n               ; player or a shot (vis_e)
+        sta vis_e,x
+        inc vis_n
         tax
-        lda et_col,x
-        sta v_col,y
-        txa
-        asl a
-        sta et
-        ldx ei
+        lda e_dir,x             ; its frame: type x 2, + 8 facing left (dbase: the
+        cmp #1                  ; animation's)
+        lda e_type,x
+        bcc :+
+        adc #4 - 1              ; (carry set; then clear)
+:       asl a
+        adc dbase
+@ptr:   sta v_ptr,y
         lda e_flash,x           ; hit by a shot: white for a moment
         beq :+
         dec e_flash,x
         lda #1
-        sta v_col,y
-:
-        lda e_state,x
-        cmp #2
-        beq @sq
-        lda danim
-        ora et
-        sta et
-        lda e_dir,x
-        beq :+
-        lda #8                  ; mirrored frames follow the right-facing ones
-:       ora et
-        clc
-        adc dbase
-        jmp @ptr
-@sq:    lda #PTR_SQUASH
-@ptr:   sta v_ptr,y
-        inc v_count
-        lda #1
-        sta e_vis,x
-        lda e_state,x           ; alive: on the list of those that touch the
-        cmp #1                  ; player or a shot (vis_e)
-        bne :+
-        ldy vis_n
-        txa
-        sta vis_e,y
-        inc vis_n
-:       jmp @next
+        bne @col                ; (always)
+:       stx ei
+        lda e_type,x
+        tax
+        lda et_col,x
+        ldx ei
+@col:   sta v_col,y
+        iny
+        bne @next               ; (always)
 ; flyer bob: 10 * sin, 32 steps
 fly_sine:
         .byte 0, 2, 4, 6, 7, 8, 9, 10, 10, 10, 9, 8, 7, 6, 4, 2

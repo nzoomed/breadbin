@@ -363,7 +363,7 @@ sh_hit:
         jmp add_score
 
 ; ---------------------------------------------------------------------------
-; Queue the shots for the multiplexer (after the player, before the enemies):
+; Queue the shots for the multiplexer (after the player and the enemies):
 ; sprite X = x - camx + 31, Y = y - camy + 54 (the art at the sprite's top left)
 draw_shots:
         ldx #SH_MAX - 1

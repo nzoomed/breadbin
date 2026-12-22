@@ -27,7 +27,7 @@ v_ptr:   .res MAXV
 v_col:   .res MAXV
 v_order: .res MAXV      ; indices sorted by Y
 mo_count: .res 1       ; how many there were last frame (v_order is their order)
-hwfree:  .res 8         ; raster line where each hardware sprite is free again
+m_mode:  .res 2         ; how each half's m_hw/m_hw2 are filled: 0 not yet, 7 or 8 (mb_first)
 m_x:     .res MAXM * 2  ; finished lists, two halves of MAXM entries
 m_y:     .res MAXM * 2
 m_ptr:   .res MAXM * 2
@@ -40,8 +40,7 @@ m_count: .res 2
 .segment "BSS3"
 pl_ov:   .res 1         ; the player is virtual sprite 0 and has an outline
 ov_off:  .res 1         ; frames to go without it: a sprite was dropped
-mb_hn:   .res 1         ; the next hardware sprite
-mb_first: .res 1        ;   and the one after 7: 1 when the outline has sprite 0 to itself
+mb_share: .res 1        ; hardware sprites shared out: 8, or 7 when the outline has sprite 0 to itself
 d01c_next: .res 1       ; $D01C for the list being built, and for the one shown
 d01c_show: .res 1
 .popseg
@@ -54,9 +53,8 @@ OV_WAIT         = 100
 .pushseg
 .segment "EXCODE"
 mux_outline:
-        lda #0
-        sta mb_hn
-        sta mb_first
+        lda #8
+        sta mb_share
         ldy #$ff                ; all multicolour
         lda pl_ov
         beq @set
@@ -77,9 +75,6 @@ mux_outline:
         lda v_y
         sta m_y,x
         lda #0
-        sta m_irq,x
-        sta m_hw,x
-        sta m_hw2,x
         sta m_col,x             ; black
         lda v_ptr
         sec
@@ -88,24 +83,25 @@ mux_outline:
         adc level_data + LF_XSPR
         sta m_ptr,x
         inc mb_out
-        inc mb_n
-        inc mb_first
-        inc mb_hn
+        dec mb_share
         dey                     ; sprite 0 hires
 @set:   sty d01c_next
         rts
 .popseg
 
-; Write list entry X to its hardware sprite. Keeps X, uses A and Y.
-.macro MUX_WRITE
+; Write list entry X to its hardware sprite (first: one of the first 8, $D010 comes after them).
+; Keeps X, uses A and Y.
+.macro MUX_WRITE first
         ldy m_hw,x
         lda m_ptr,x
         sta SCREEN_A + $3f8,y
         sta SCREEN_B + $3f8,y
         lda m_col,x
         sta $d027,y
+.ifblank first
         lda m_d010,x
         sta $d010
+.endif
         ldy m_hw2,x
         lda m_x,x
         sta $d000,y
@@ -141,119 +137,143 @@ mux_add:
 ; Sort by Y and build the list half the IRQs will show from the next flip.
 mux_finish:
         lda v_count             ; as many as last frame: sort from last frame's
-        cmp mo_count            ; order, which is nearly right (any order of
-        beq @sort               ; 0 .. v_count - 1 sorts correctly)
-        sta mo_count
-        ldx #0
-@init:  cpx v_count
+        cmp mo_count            ; order, which is nearly right
         beq @sort
-        txa
+        ldx mo_count
+        sta mo_count
+        bcc @less
+@more:  txa                     ; more: the new ones go last
         sta v_order,x
         inx
-        bne @init
+        cpx v_count
+        bne @more
+        beq @sort
+@less:  stx ms_i                ; fewer: without those that are gone
+        ldx #0
+        ldy #0
+@keepo: lda v_order,x
+        cmp v_count
+        bcs :+
+        sta v_order,y
+        iny
+:       inx
+        cpx ms_i
+        bne @keepo
 
-@sort:  ldx #1                  ; insertion sort (the list is short)
+@sort:  ldx #0                  ; insertion sort (the list is short, and nearly in order)
+        stx ms_ky               ; ms_ky: the largest Y so far
 @outer: cpx v_count
         bcs @build
-        stx ms_i
-        lda v_order,x
-        sta ms_key
-        tay
-        lda v_y,y
-        sta ms_ky
-@inner: cpx #0
-        beq @place
-        ldy v_order - 1,x
+        ldy v_order,x
         lda v_y,y
         cmp ms_ky
-        bcc @place
-        beq @place
-        tya
+        bcc @move
+        sta ms_ky
+        inx
+        bne @outer              ; (always)
+@move:  stx ms_i                ; out of order: up past those with a larger Y
+        sty ms_key
+        sta mb_irq
+@inner: lda v_order - 1,x
         sta v_order,x
         dex
-        jmp @inner
+        beq @place
+        ldy v_order - 1,x
+        lda mb_irq
+        cmp v_y,y
+        bcc @inner
 @place: lda ms_key
         sta v_order,x
         ldx ms_i
         inx
-        jmp @outer
+        bne @outer              ; (always)
 
+; X: the entry in the list, Y: the virtual sprite. The hardware sprites go round in turn,
+; so an entry's is the one of the entry mb_share before it (free once that one is
+; drawn), and m_hw/m_hw2 only depend on mb_share: filled when that changes.
 @build: lda #0
         ldx build_half
         beq :+
         lda #MAXM
 :       sta mb_out
+        sta mb_n                ; (the first entry)
+        clc
+        adc #8
+        sta mb_h                ; the first 8 are written at the flip
         lda #0
-        sta mb_n
         sta mb_k
         sta mb_d010
         sta mb_est
-        sta mb_irq
         jsr mux_outline
-
-@each:  ldx mb_k
-        cpx v_count
-        bcc :+
-        jmp @done
-:       ldy v_order,x           ; Y = virtual sprite
-        ldx mb_hn               ; X = hardware sprite
-        lda mb_n
-        cmp #8
-        bcc @keep               ; the first 8 are written at the flip
+        ldx build_half
+        lda mb_share
+        cmp m_mode,x
+        beq :+
+        sta m_mode,x
+        jsr mux_hw
+:       ldx mb_out
+        ldy mb_k
+        cpy v_count
+        bcs @done
+@each:  lda v_order,y
+        tay
+        cpx mb_h
+        bcc @keep
         ; reuse: start when the hardware sprite is free (or after the
         ; previous write), and finish before this sprite's first line
-        lda hwfree,x
+        sty ms_i
+        txa
+        sec
+        sbc mb_share
+        tay
+        lda m_y,y
+        clc
+        adc #22
         cmp mb_est
         bcs :+
         lda mb_est
-:       sta mb_irq
+:       sta m_irq,x
         clc
         adc #MUX_COST
+        ldy ms_i
         cmp v_y,y
         bcs @drop
         sta mb_est
 
 @keep:  lda v_y,y
-        clc
-        adc #22
-        sta hwfree,x
-        stx mb_h
-        lda mb_d010             ; $D010 bit for this hardware sprite
-        and notbit,x
-        sta mb_d010
-        lda v_xh,y
-        beq :+
-        lda bitmask,x
-        ora mb_d010
-        sta mb_d010
-:       ldx mb_out
-        lda mb_d010
-        sta m_d010,x
-        lda mb_irq
-        sta m_irq,x
-        lda mb_h
-        sta m_hw,x
-        asl a
-        sta m_hw2,x
+        sta m_y,x
         lda v_xl,y
         sta m_x,x
-        lda v_y,y
-        sta m_y,x
         lda v_ptr,y
         sta m_ptr,x
         lda v_col,y
         sta m_col,x
-        inc mb_out
-        inc mb_n
-        ldx mb_h
+        lda v_xh,y              ; $D010 with this hardware sprite's bit
+        beq @lo
+        ldy m_hw,x
+        lda bitmask,y
+        ora mb_d010
+        bne @hi                 ; (always)
+@lo:    ldy m_hw,x
+        lda notbit,y
+        and mb_d010
+@hi:    sta mb_d010
+        sta m_d010,x
         inx
-        cpx #8
-        bcc :+
-        ldx mb_first
-:       stx mb_hn
-        jmp @next
+@next:  inc mb_k
+        ldy mb_k
+        cpy v_count
+        bcc @each
 
-@drop:  lda mb_first            ; the outline gives its sprite up for a while
+@done:  txa
+        ldx build_half
+        sec
+        sbc mb_n
+        sta m_count,x
+        rts
+
+@drop:  lda mb_share            ; the outline gives its sprite up for a while
+        cmp #8
         beq :+
         lda #OV_WAIT
         sta ov_off
@@ -263,12 +283,25 @@ mux_finish:
         bne @next
         inc dbg_drops+1
 .endif
-@next:  inc mb_k
-        jmp @each
+        jmp @next
 
-@done:  lda mb_n
-        ldx build_half
-        sta m_count,x
+; m_hw/m_hw2 of the half from entry mb_n on: 0-7, 0-7 ... or, with the outline
+; (mb_share 7), 0-7, 1-7, 1-7 ...
+mux_hw: ldx mb_n
+        ldy #MAXM
+        lda #0
+@e:     sta m_hw,x
+        asl a
+        sta m_hw2,x
+        lsr a
+        clc
+        adc #1
+        cmp #8
+        bcc :+
+        sbc mb_share
+:       inx
+        dey
+        bne @e
         rts
 
 ; ---------------------------------------------------------------------------
@@ -366,15 +399,19 @@ flip_irq:
 :       tay
         lda sprmask,y
         sta $d015
-        lda #8
-        sta mux_n8
+        tya
+        clc
+        adc mux_pos
+        sta mux_n8              ; (the end of the first 8)
         ldx mux_pos
-@w:     cpx mux_end
+        cpx mux_n8
         beq @last
-        MUX_WRITE
+@w:     MUX_WRITE first
         inx
-        dec mux_n8
+        cpx mux_n8
         bne @w
+        lda m_d010 - 1,x
+        sta $d010
 @last:  stx mux_pos
         cpx mux_end
         beq @hud

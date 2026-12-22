@@ -47,8 +47,8 @@ run (110 s gives a steadier number).
 ### B5. The game slows down in a crowd (M, engine)
 
 Seen in a play-through of Sundown Gulch: in the last level's ambush the game slows, though it stays
-playable. `tests\speed.ps1` fights in each ambush: with 6-9 enemies near, the game misses about 2-3% of
-frames on PAL and 2-7% on NTSC, in bursts.
+playable. `tests\speed.ps1` fights in each ambush: with 6-9 enemies near, the game misses about 1% of
+frames on PAL and 1.5-4% on NTSC, in bursts (22 December 2026; 2-3% and 3-8% before).
 
 * Done: the music slowed with it; the flip interrupt now plays it in frames the game misses
   (`music_miss`), so it keeps its speed. Each shot redrew the whole status bar (about 45 raster lines);
@@ -299,7 +299,7 @@ limits).
 
 **Studied (19 December 2026): where the time and the memory go.** Cycle counts from the code, PAL lines of 63 cycles.
 
-* **Preparing a screen today** (`prep_step`): each of the 23 rows is copied from the character strip with `copy40`,
+* **Preparing a screen today** (`prep_next`; `prep_step` when this was written): each of the 23 rows is copied from the character strip with `copy40`,
   `lda (src),y / sta (dst),y / dey`, 13 cycles a cell, plus about 60 cycles to set the row up: about 590 cycles a row,
   13,600 for a screen (about 216 lines). It is spread over the frames' spare time, so a step takes about 3 frames.
 * **The colour RAM shifts** are unrolled already, `lda $d800+i,x / sta $d800+i`, about 8.5 cycles a cell, one
@@ -520,7 +520,22 @@ before and after, on PAL and NTSC, and kept only if it is worth its memory.
   * `tests\sfx.ps1` counted a moment of the title song when the engine took a little longer to start: it now takes the
     last sounds heard.
   * Seen on the way, older: the colour check finds 4 wrong cells in the Hideout's top row at times, with or without this.
-* **Then: sorting and drawing the sprites,** for the late frames that are left.
+* **Done (22 December 2026): cheaper logic.** No change to how a game plays or looks.
+  * The sprite list (`mux_finish`): a sprite's hardware sprite depends only on its place in the list, so those are filled in once,
+    and the sort keeps last frame's order when a sprite comes or goes. The shots are added after the enemies, so the enemies keep their numbers.
+  * The player's and enemies' collision scans (`scan_row`, `scan_col`) find their row in the map once, not once for each cell.
+  * The colour of a row's new end cell is read when the row is rewritten, not for all 23 rows in the frame that takes the step.
+  * The status bar is drawn after the new sprite list is ready, in a frame without a step (it was up to 28 lines of a late frame).
+  * `draw_enemies`, the flip's sprite loop and the loop that prepares the next screen do less for each item.
+  * `tests\speed.ps1`, frames missed: PAL 1.7/2.4/2.9/2% to 0.7/1.2/1/0.7%, NTSC 2.9/8.3/7/5.2% to 1.5/3.8/2.9/2.2%.
+    Camera waits: PAL 124 to 71, NTSC 181 to 180. The engine is 41 bytes smaller, and 64 bytes at `$CF00` are free.
+  * Found on the way: since 19 December the debug build didn't fit its memory area, and `check_colour.ps1` went on testing
+    an old build and passed. Debug builds have room again, and a test whose build fails now fails.
+* **What is left: steps up and down.** Every row's colours change: about 215 lines for a step up (the rows are copied from the map) and 150
+  for one down, on top of the logic, so on NTSC that frame is late. Passing over the rows that stay one colour
+  would save 15-35 lines on average, not enough to be in time. Four colour cells in five of the rows rewritten sideways don't
+  really change (4-5 do), so a list of the changes, kept as the camera moves, would take a few lines instead of
+  about 100; but it must be made again after each step up or down, and it needs about 2 KB.
 * **Faster screen preparation** (F13): generated copy code. The camera would wait less.
 * **One colour for each character** (F11, lead 2): no colour map to read, and 2.9-5.2 KB back. It costs a
   little speed, so it is mainly for room.

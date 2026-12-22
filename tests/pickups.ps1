@@ -11,6 +11,7 @@ $build = Join-Path $root 'build'
 . (Join-Path $PSScriptRoot 'vicemon.ps1')
 
 & "$root\build.ps1" | Out-Null
+if ($LASTEXITCODE) { throw 'the build failed' }
 if ($LASTEXITCODE) { 'the build failed'; exit 1 }
 $lbl = @{}
 foreach ($l in Get-Content (Join-Path $build 'engine.lbl')) {
@@ -204,6 +205,7 @@ if (-not (Test-Path $made)) {
     "  FAIL  no $made (run tests\editor_roundtrip.ps1 first)"; $fail++
 } else {
     & "$root\build.ps1" -LevelBin $made | Out-Null
+    if ($LASTEXITCODE) { throw 'the build failed' }
     if ($LASTEXITCODE) { 'the build with the editor''s game failed'; exit 1 }
     $vm = Start-ViceMon "-autostartprgmode 1 -autostart `"$build\engine.prg`"" $Port
     try {
@@ -232,6 +234,7 @@ if (-not (Test-Path $made)) {
         Resume-Vice $vm
     } finally { Stop-ViceMon $vm }
     & "$root\build.ps1" | Out-Null
+    if ($LASTEXITCODE) { throw 'the build failed' }
 }
 
 if ($fail) { "$fail check(s) failed"; exit 1 }

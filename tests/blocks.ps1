@@ -10,6 +10,7 @@ $build = Join-Path $root 'build'
 . (Join-Path $PSScriptRoot 'vicemon.ps1')
 
 & "$root\build.ps1" | Out-Null
+if ($LASTEXITCODE) { throw 'the build failed' }
 if ($LASTEXITCODE) { 'the build failed'; exit 1 }
 $lbl = @{}
 foreach ($l in Get-Content (Join-Path $build 'engine.lbl')) {

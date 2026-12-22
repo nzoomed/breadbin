@@ -35,8 +35,8 @@ function Measure-Fight([string]$m, [int[]]$a) {
     $b = [IO.File]::ReadAllBytes((Join-Path $out "level-$($a[0]).prg"))
     $b[$lvAt + 13] = $a[1] -band 255; $b[$lvAt + 73] = $a[1] -shr 8; $b[$lvAt + 14] = $a[2]
     $b[$lvAt + 44] = $b[$lvAt + 44] -bor 1                            # LF_FLAGS: play at once, no title
-    $f = Join-Path $out 'test-where.prg'; [IO.File]::WriteAllBytes($f, $b)
-    $log = Join-Path $root 'build\where.log'; if (Test-Path $log) { Remove-Item $log }
+    $f = Join-Path $out "test-where-$Port.prg"; [IO.File]::WriteAllBytes($f, $b)
+    $log = Join-Path $root "build\where-$Port.log"; if (Test-Path $log) { Remove-Item $log }
     $vm = Start-ViceMon "-$($m.ToLower()) -monlog -monlogname `"$log`" -autostartprgmode 1 -autostart `"$f`"" $Port
     $at = @{}; $isIrq = @{}; $infos = New-Object Collections.ArrayList
     try {

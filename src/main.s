@@ -99,7 +99,6 @@ prep_dy:        .res 1
 prep_cx:        .res 1      ; (a place in the map strips)
 prep_cy:        .res 1
 prep_row:       .res 1
-prep_budget:    .res 1
 
 colour_pending: .res 1      ; 0 none, 1 full rewrite, 2 shift by colour_off
 colour_off:     .res 1
@@ -138,7 +137,7 @@ build_half:     .res 1
 show_half:      .res 1
 mux_pos:        .res 1
 mux_end:        .res 1
-mux_n8:         .res 1
+mux_n8:         .res 1      ; (flip_irq: the end of the first 8 sprites in the list)
 v_count:        .res 1
 mv_xl:          .res 1
 mv_xh:          .res 1
@@ -178,7 +177,6 @@ had_colour:     .res 1
 ntsc:           .res 1      ; 1 on an NTSC machine (263 lines, 60 frames a second)
 pal_tick:       .res 1      ; this frame counts as game time (NTSC: 5 frames in 6)
 pal_cnt:        .res 1      ; NTSC: frames until one is not counted
-danim:          .res 1      ; draw_enemies: the animation frame (0 or 1)
 dcx:            .res 2
 dcy:            .res 2
 
@@ -482,8 +480,7 @@ setup:
         sta prep_cy
         lda #1
         sta prep_active
-        lda #SCR_ROWS
-        jsr prep_step
+        jsr prep_all
         lda #0
         sta prep_active
         lda #>SCREEN_B
@@ -586,13 +583,9 @@ main_loop:
         cmp #GS_OVER
         beq :+
         jsr draw_player
-:       jsr draw_shots          ; (shots.inc)
-        jsr draw_enemies
+:       jsr draw_enemies
+        jsr draw_shots          ; (shots.inc: after the enemies, so those keep their numbers: mux_finish)
         jsr mux_finish
-        lda hud_dirty
-        beq :+
-        jsr hud_update
-:
         ; --- whatever time is left: prepare the hidden screen ---------------
         ; The registers for the next flip are ready. Prep only writes to the
         ; hidden screen, which stays hidden at the flip unless this frame
@@ -620,7 +613,10 @@ main_loop:
 .endif
         lda no_prep
         bne @colpre
-        jsr stream_frame        ; the map strips follow the camera (stream.inc)
+        lda hud_dirty           ; the status bar can wait for a frame without a step
+        beq :+
+        jsr hud_update
+:       jsr stream_frame        ; the map strips follow the camera (stream.inc)
         jsr prep_timed
         jmp @next
         ; this frame took a step: the back buffer is shown from the flip on,
@@ -682,8 +678,7 @@ prep_early:
         jsr since_flip
         cmp prep_limit
         bcs @done
-        lda #1
-        jsr prep_step
+        jsr prep_next
         jmp @row
 @done:  rts
 
@@ -732,15 +727,14 @@ logic_time:
 
 ; Prepare back-buffer rows until the flip IRQ starts the next frame (tick).
 prep_timed:
-@row:   lda prep_active
+        lda prep_active
         beq @done
-        lda prep_row
-        cmp #SCR_ROWS
+@row:   ldx prep_row
+        cpx #SCR_ROWS
         bcs @done
         lda tick
         bne @done
-        lda #1
-        jsr prep_step
+        jsr prep_x
         jmp @row
 @done:  rts
 
@@ -1160,13 +1154,52 @@ colour_next_row:
         sta colvec
         lda colrow_asc_hi,x
         sta colvec+1
+        lda #SCR_COLS - 1       ; (the cell at the right end from the map)
+        jsr @edge
         ldx colour_off
+        cpx #39
+        beq @dl
         jmp (colvec)
 @left:  lda colrow_left_lo,x    ; left: shift right within the row
         sta colvec
         lda colrow_left_hi,x
         sta colvec+1
+        lda #0                  ; (the one at the left end from the map)
+        jsr @edge
         jmp (colvec)
+@dl:    jsr @go                 ; down and left: the left end too
+        ldx col_next
+        dex
+        lda #0
+        jsr @edge
+        lda scrrow_lo,x
+        sta dst
+        lda scrrow_hi,x
+        ora #>$d800
+        sta dst+1
+        tya
+        ldy #0
+        sta (dst),y
+        rts
+@go:    jmp (colvec)
+
+; Y = the colour of column A of the screen's row X, from the colour map. Keeps X.
+@edge:  sta tmp
+        txa
+        clc
+        adc cy
+        tay
+        lda maprow_lo,y
+        clc
+        adc cxs
+        sta src
+        lda maprow_hi,y
+        adc colmap_hi
+        sta src+1
+        ldy tmp
+        lda (src),y
+        tay
+        rts
 
 .ifdef DEBUG
 ; After writing colour RAM row X: count it in dbg_late if the beam has
@@ -1195,40 +1228,15 @@ check_late:
 @ok:    rts
 .endif
 
-; Before the shift: the new left/right edge columns, from the colour map.
-edge_prep:
-        ldx #0
-@row:   txa
-        clc
-        adc cy
-        tay
-        lda maprow_lo,y
-        clc
-        adc cxs
-        sta src
-        lda maprow_hi,y
-        adc colmap_hi
-        sta src+1
-        ldy #0
-        lda (src),y
-        sta edge_left,x
-        ldy #SCR_COLS - 1
-        lda (src),y
-        sta edge_right,x
-        inx
-        cpx #SCR_ROWS
-        bne @row
-        rts
-
 ; ---------------------------------------------------------------------------
 ; Generate the two unrolled colour RAM shift routines (run once at start-up),
 ; one subroutine per row so the rows can be split around the flip
 ; (colour_next_row); their entry points go in colrow_asc_* / colrow_left_*.
 ;
 ;   COLSHIFT_ASC  row r, each column c:  lda $d800+i,x / sta $d800+i
-;                 (i = r*40+c, X = offset) - then the row's two edge cells, rts
+;                 (i = r*40+c, X = offset) - then Y in the row's right end, rts
 ;   COLSHIFT_LEFT row r, columns 39..1:   lda $d800+i-1 / sta $d800+i
-;                 - then the row's two edge cells, rts
+;                 - then Y in the row's left end, rts
 ; ~8.5 cycles/cell.
 .segment "HICODE"                       ; (setup only: under the KERNAL ROM)
 gen_colour_shifts:
@@ -1254,14 +1262,13 @@ gen_colour_shifts:
         lda tcol
         cmp #SCR_COLS
         bne @acol
-        jsr gen_edges
-        lda #$60                ; rts
-        jsr gen_byte
+        dec tcol
+        jsr gen_edge
         inc trow
         lda trow
         cmp #SCR_ROWS
         bne @arow
-        .assert COLSHIFT_ASC + SCR_ROWS * 253 <= __HIRAM_START__, error, "COLSHIFT_ASC runs into HICODE"
+        .assert COLSHIFT_ASC + SCR_ROWS * 244 <= __HIRAM_START__, error, "COLSHIFT_ASC runs into HICODE"
 
         lda #<COLSHIFT_LEFT
         sta gen
@@ -1287,15 +1294,13 @@ gen_colour_shifts:
         dec tcol
         lda tcol
         bne @lcol
-        jsr gen_edges
-        lda #$60                ; rts
-        jsr gen_byte
+        jsr gen_edge
         inc trow
         lda trow
         cmp #SCR_ROWS
         bne @lrow
         rts
-        .assert COLSHIFT_LEFT + SCR_ROWS * 247 <= GAME_VARS, error, "COLSHIFT_LEFT runs into GAME_VARS"
+        .assert COLSHIFT_LEFT + SCR_ROWS * 238 <= GAME_VARS, error, "COLSHIFT_LEFT runs into GAME_VARS"
 
 ; src = $d800 + trow*40 + tcol
 gen_cell_addr:
@@ -1324,49 +1329,28 @@ gen_byte:
         inc gen+1
 :       rts
 
-; emit: lda edge_left+r / sta $d800+r*40 / lda edge_right+r / sta $d800+r*40+39
-gen_edges:
-        lda trow
-        clc
-        adc #<edge_left
-        sta src
-        lda #>edge_left
-        adc #0
-        sta src+1
-        lda #$ad
-        jsr gen_op_src
-        lda #0
-        sta tcol
+; emit: sty $d800+trow*40+tcol / rts
+gen_edge:
         jsr gen_cell_addr
-        lda #$8d
+        lda #$8c                ; sty abs
         jsr gen_op_src
-        lda trow
-        clc
-        adc #<edge_right
-        sta src
-        lda #>edge_right
-        adc #0
-        sta src+1
-        lda #$ad
-        jsr gen_op_src
-        lda #SCR_COLS - 1
-        sta tcol
-        jsr gen_cell_addr
-        lda #$8d
-        jmp gen_op_src
+        lda #$60                ; rts
+        jmp gen_byte
 
 .segment "CODE"
 
 ; ---------------------------------------------------------------------------
-; Prepare up to A rows of the back buffer for (prep_cx, prep_cy).
-prep_step:
-        sta prep_budget
-        lda prep_active
-        beq @done
-@row:   ldx prep_row
-        cpx #SCR_ROWS
-        bcs @done
-        txa
+; The rest of the back buffer for (prep_cx, prep_cy), all at once.
+prep_all:
+        jsr prep_next
+        cpx #SCR_ROWS - 1       ; (copy40 keeps X)
+        bcc prep_all
+        rts
+
+; Its next row (prep_row; prep_x: X = prep_row).
+prep_next:
+        ldx prep_row
+prep_x: txa
         clc
         adc prep_cy
         tay
@@ -1383,14 +1367,10 @@ prep_step:
         lda scrrow_lo,x
         sta dst
         lda scrrow_hi,x
-        clc
-        adc back_hi
+        ora back_hi             ; (a screen starts on a 1 KB border)
         sta dst+1
-        jsr copy40
         inc prep_row
-        dec prep_budget
-        bne @row
-@done:  rts
+        jmp copy40
 
 ; ---------------------------------------------------------------------------
 ; Start preparing the back buffer for a step of (tdx, tdy) from (cx, cy).
@@ -1689,8 +1669,7 @@ camera_reset:
         sta prep_row
         lda #1
         sta prep_active
-        lda #SCR_ROWS
-        jsr prep_step
+        jsr prep_all
         jsr flip_buffers
         jmp calc_fine
 
@@ -2195,7 +2174,6 @@ commit:
         sta colour_off          ; +1, -1, +39, +40 or +41
         lda #2
         sta colour_pending
-        jmp edge_prep
 @up:    rts                     ; moving up: every row from the map (colour_pending 1)
 
 ; Show the back buffer from the next IRQ on, and queue the colour RAM rewrite

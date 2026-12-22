@@ -13,6 +13,7 @@ $build = Join-Path $root 'build'
 . (Join-Path $PSScriptRoot 'vicemon.ps1')
 
 & "$root\build.ps1" -Shoot -Health | Out-Null
+if ($LASTEXITCODE) { throw 'the build failed' }
 if ($LASTEXITCODE) { 'the build with -Shoot -Health failed'; exit 1 }
 $lbl = @{}
 foreach ($l in Get-Content (Join-Path $build 'engine.lbl')) {
@@ -41,7 +42,7 @@ function Clear-Enemies($vm) { Put $vm $lbl['e_state'] ([byte[]](,0 * 16)) }
 function Set-Enemy($vm, [int]$e, [int]$x, [int]$y) {
     foreach ($t in @(@('e_type', 0), @('e_xl', ($x -band 255)), @('e_xh', ($x -shr 8)), @('e_yl', ($y -band 255)),
             @('e_yh', ($y -shr 8)), @('e_vx', 0), @('e_vy', 0), @('e_hits', 0), @('e_flash', 0),
-            @('e_act', 1), @('e_vis', 1), @('e_state', 1))) { Set-B $vm $t[0] $e $t[1] }
+            @('e_act', 1), @('e_state', 1))) { Set-B $vm $t[0] $e $t[1] }
 }
 # an enemy on the player for 3 frames (it touches once it has been drawn), then gone
 function Hit($vm) {
@@ -148,5 +149,6 @@ try {
 } finally { Stop-ViceMon $vm }
 
 & "$root\build.ps1" | Out-Null
+if ($LASTEXITCODE) { throw 'the build failed' }
 if ($fail) { "FAILED: $fail"; exit 1 }
 'ALL PASSED'

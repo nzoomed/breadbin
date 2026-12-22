@@ -10,6 +10,7 @@ $root = Split-Path $PSScriptRoot
 $b = @{ Auto = $true; Debug = $true; Shoot = $Shoot }
 if ($Level) { $b.LevelBin = $Level }
 & "$root\build.ps1" @b
+if ($LASTEXITCODE) { throw 'the build failed' }
 if ($LASTEXITCODE) { exit 1 }
 
 $addr = (Select-String -Path "$root\build\engine.lbl" -Pattern '\.dbg_frames$').Line.Split(' ')[1]

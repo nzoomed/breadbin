@@ -60,7 +60,7 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $C840-$C9FF  EXCODE: what a life lost brings back (stream.inc), the player's outline (c64.cfg, main.s boot)
 ; $CA00-$CEFF  BSS: level tables (character behaviour, physics, enemy types),
 ;              multiplexer lists + enemy tables
-; $CF00-$CF3F  edge buffers
+; $CF00-$CF3F  free (64 bytes)
 ; $CF40-$CFFF  FARCODE: the far ridge (far.inc; c64.cfg, main.s boot)
 ; $E000-$F6BA  generated colour shift routine (right / down), under KERNAL ROM
 ; $F6BB-$FFF9  HICODE: the code that only sets a level up (c64.cfg, main.s boot)
@@ -81,8 +81,6 @@ colrow_asc_lo   = COLROW_TABS
 colrow_asc_hi   = COLROW_TABS + $20
 colrow_left_lo  = COLROW_TABS + $40
 colrow_left_hi  = COLROW_TABS + $60
-edge_left       = $CF00
-edge_right      = $CF20
 DBG_HIST        = $5840 ; debug builds: logic-time histogram, 2 x 40 buckets x 2 bytes
 COLRUN          = $BF1E ; RUN_R: each map row's colour run (stream.inc, run_track)
 RUN_R           = COLRUN

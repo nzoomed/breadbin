@@ -9,6 +9,7 @@ $build = Join-Path $root 'build'
 . (Join-Path $PSScriptRoot 'vicemon.ps1')
 
 & "$root\build.ps1" -Shoot | Out-Null
+if ($LASTEXITCODE) { throw 'the build failed' }
 if ($LASTEXITCODE) { 'the build with -Shoot failed'; exit 1 }
 $lbl = @{}
 foreach ($l in Get-Content (Join-Path $build 'engine.lbl')) {
@@ -38,7 +39,7 @@ function Get-Shots($vm) { (Get-B $vm 'sh_st' 0) + (Get-B $vm 'sh_st' 1) + (Get-B
 function Set-Enemy($vm, [int]$e, [int]$x, [int]$y) {
     foreach ($t in @(@('e_type', 0), @('e_xl', ($x -band 255)), @('e_xh', ($x -shr 8)), @('e_yl', ($y -band 255)),
             @('e_yh', ($y -shr 8)), @('e_vx', 0), @('e_vy', 0), @('e_hits', 0), @('e_flash', 0),
-            @('e_act', 1), @('e_vis', 1), @('e_state', 1))) { Set-B $vm $t[0] $e $t[1] }
+            @('e_act', 1), @('e_state', 1))) { Set-B $vm $t[0] $e $t[1] }
 }
 function Clear-Enemies($vm) { Put $vm $lbl['e_state'] ([byte[]](,0 * 16)) }
 
@@ -196,6 +197,7 @@ if (-not (Test-Path $made)) {
     "  FAIL  no $made (run tests\editor_roundtrip.ps1 first)"; $fail++
 } else {
     & "$root\build.ps1" -LevelBin $made | Out-Null
+    if ($LASTEXITCODE) { throw 'the build failed' }
     if ($LASTEXITCODE) { 'the build with the editor''s level failed'; exit 1 }
     $vm = Start-ViceMon "-autostartprgmode 1 -autostart `"$build\engine.prg`"" $Port
     try {
@@ -216,5 +218,6 @@ if (-not (Test-Path $made)) {
 }
 
 & "$root\build.ps1" | Out-Null
+if ($LASTEXITCODE) { throw 'the build failed' }
 if ($fail) { "$fail check(s) failed"; exit 1 }
 'all shooting checks passed'
