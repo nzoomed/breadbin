@@ -144,7 +144,6 @@ PL_H            = 20
 MAXE            = 16    ; enemies near the screen at once (slots)
 MAXOBJ          = 48    ; enemies in a level (the list they come from)
 RETRY_FRAMES    = 16    ; enemies waiting near the screen for a slot try again this often
-BACK_TRIES      = 5     ; one that comes back waits this many of those first (65-80 frames)
 E_W             = 16    ; enemy hitbox
 E_H             = 16
 E_GRAVITY       = 5     ; enemy speeds are in 1/32 pixel per frame

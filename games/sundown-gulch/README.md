@@ -23,7 +23,7 @@ Each level ends at the place under the yellow arrow sign: the jail's door, the s
 gate, the cabin's door. The doors you can go through have the sign too (the saloon's, the side tunnel's and the open cabin's): press up in front of it to go in, and
 again to come out. (The other doors are only painted on.) The way out is locked until the gang waiting
 there is beaten: touch it to see how many are left, and once they are, walk into it to finish the
-level. Lamp posts along the way are checkpoints (blue, and lit yellow once reached): after a life lost the sheriff starts again at the
+level. Lamp posts along the way are checkpoints (blue, and lit yellow once reached or jumped over): after a life lost the sheriff starts again at the
 last one, and whoever was beaten before it stays gone. A star in a strongbox gives rapid fire (hold fire) until a life is lost.
 
 It was made in six steps, each adding to the engine what the game needed: Main Street; the other

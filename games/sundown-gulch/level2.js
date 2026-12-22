@@ -18,8 +18,8 @@ SG.levels.push({
     name: 'Red Rock Canyon',
     tileSet: 'Canyon',
     song: 2,                    // the gallop (tune.s)
-    // the ambush: 4 at a time, 8 in all. Once beaten, the next comes from the side
-    again: [{ x: 189, y: 10, times: 3 }, { x: 194, y: 10, times: 1 }],
+    // the ambush: 4 at a time, 14 in all. One beaten, the next comes in from the side at once
+    again: [{ x: 180, y: 7, times: 1 }, { x: 194, y: 7, times: 1 }, { x: 189, y: 10, times: 6 }, { x: 194, y: 10, times: 2 }],
     backdrop: SG.canyon.backdrop,
     map: SG.canyon.place(SG.joinSegments(14, '.', [
 // the canyon's rim: up the first rocks
@@ -175,7 +175,7 @@ rsC.################.Sq.
 ##################
 ##################
 `,
-// the stagecoach: the ambush (the bandit and the gunman on the ground come back: again, above)
+// the stagecoach: the ambush (all of them come back: again, above)
 `
 ..................................
 ..................................
@@ -187,7 +187,7 @@ rsC.################.Sq.
 ..........g.............g.........
 ........WwwwW.........WwwwW...Z...
 ........i...i.........i...i..TUV.P
-.raO...........O...x....g....123.p
+.raO...........O...x.a..g...a123.p
 ##################################
 ##################################
 ##################################

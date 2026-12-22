@@ -21,8 +21,8 @@ SG.levels.push({
     // the saloon: from column 172 on; its door, in the street and inside
     rooms: [172],
     doors: [{ x: 36, y: 11, tx: 174, ty: 11 }],
-    // the ambush: 4 at a time, 7 in all. Once beaten, the next comes from the side
-    again: [{ x: 149, y: 11, times: 2 }, { x: 169, y: 11, times: 1 }],
+    // the ambush: 4 at a time, 12 in all. One beaten, the next comes in from the side at once
+    again: [{ x: 157, y: 5, times: 1 }, { x: 160, y: 5, times: 2 }, { x: 149, y: 11, times: 3 }, { x: 169, y: 11, times: 2 }],
     backdrop: function (x, y) { return x >= 172 ? 'room wall' : SG.town.backdrop(x, y); },
     map: SG.town.place([
 // the edge of town
@@ -200,7 +200,7 @@ rrrrrrr...
 rrrdrRr...
 rrrDrrr.a.
 `],
-// the ambush: the gang waits on the roofs and in the street (two of those in the street come back: again, above)
+// the ambush: the gang waits on the roofs and in the street (all of them come back: again, above)
 ['lodge', 'mill', 9, `
 ....................
 ....................
@@ -213,7 +213,7 @@ rRrRRrRr...rRrrrRrr.
 bbbbbbbb...rrrrrrrr.
 --------...--------.
 rRrdrRrr...rRrdrRrr.
-rrrDrrrr.x.rrrDrrrr.
+rrrDrrrr.x.rrrDrrrra
 `],
 // the jail: the deputy is behind its door
 ['jail', `

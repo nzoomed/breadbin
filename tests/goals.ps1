@@ -118,7 +118,11 @@ try {
     Check 'a new game: no coins, and the status bar shows it' ((Get-B $vm 'coins') -eq 0 -and (Test-Bar $vm))
     $sx = Get-W $vm 'lv_start_x'; $sy = Get-W $vm 'lv_start_y'
     Go-Flag $vm
-    Check "above the checkpoint, not touching it: no change ($(Get-W $vm 'lv_start_x'))" ((Get-W $vm 'lv_start_x') -eq $sx)
+    Check "jumping over the checkpoint counts ($(Get-W $vm 'lv_start_x'), $(Get-W $vm 'lv_start_y'))" ((Get-W $vm 'lv_start_x') -eq $FX -and (Get-W $vm 'lv_start_y') -eq $FY)
+    Check "and the status bar says so (message $(Get-B $vm 'gl_msg'), colour $(Get-B $vm 'hud_cols' 0))" ((Get-B $vm 'gl_msg') -gt 0 -and (Get-B $vm 'hud_cols' 0) -eq 7)
+    Set-W $vm 'lv_start_x' $sx; Set-W $vm 'lv_start_y' $sy          # (the start as it was: now touched)
+    for ($i = 0; $i -lt 4; $i++) { Put-Player $vm ($FX - 40) $FY; Step $vm 0 }
+    Check "beside it: no change ($(Get-W $vm 'lv_start_x'))" ((Get-W $vm 'lv_start_x') -eq $sx)
     Set-B $vm 'ob_st' 0 2                                          # (one beaten before the checkpoint)
     for ($i = 0; $i -lt 4; $i++) { Put-Player $vm $FX $FY; Step $vm 0 }
     Set-B $vm 'ob_st' 1 2                                          # (and one after it)

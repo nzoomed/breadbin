@@ -624,7 +624,10 @@ check_coins:
         lsr a
         lsr a
         sta cidxh
-        lda #4
+        lda on_ground           ; in the air: a checkpoint below (goals.inc)?
+        bne :+
+        jsr cp_under
+:       lda #4
         jsr coin_at
         lda #PL_H - 5
         ; fall through

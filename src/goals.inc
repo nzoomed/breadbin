@@ -3,10 +3,11 @@
 ; beaten (format 9: a goal cell's ATTR_GIVES bits)
 ;
 ; A cell with ATTR_GOAL and no other item bits finishes the level when the
-; player touches it, as always. With GOAL_CHECK it is a checkpoint: touched,
+; player touches it, as always. With GOAL_CHECK it is a checkpoint: touched, or jumped over (cp_under),
 ; its tile becomes where the player starts again after losing a life (standing
 ; on the bottom of the tile), if it is further right than where it would start
-; now, with the pickup sound, and its colour turns yellow (cp_light). With GOAL_LOCKED it finishes the level only once
+; now, with the pickup sound and a message, and its colour turns yellow (cp_light). Checkpoint tiles
+; one on top of another are one checkpoint: all light up, and the player starts at the lowest. With GOAL_LOCKED it finishes the level only once
 ; every enemy that starts within GOAL_NEAR pixels of it (left or right) is
 ; beaten for the last time: squashed, shot, or fallen out (ob_st 2); until then a touch plays the
 ; block sound and the status bar says how many are left for a second. Enemies come
@@ -40,7 +41,7 @@ goal_touch:
 @no:    rts
 :       cmp #GOAL_CHECK
         bne :+
-        jmp @check
+        jmp cp_touch
 :       ldx gl_msg              ; just told: look again when it is about to go
         cpx #GL_AGAIN
         bcs @no
@@ -119,44 +120,6 @@ goal_touch:
         ldx #GL_SLOT + 1
         jmp draw_glyph
 
-@check: lda cidx                ; its tile's x: (column & $fe) x 8
-        and #$fe
-        jsr gl_x8
-        lda lv_start_x          ; further right than the start now?
-        cmp t16
-        lda lv_start_x + 1
-        sbc t16 + 1
-        bcc :+
-        rts
-:       lda t16
-        sta lv_start_x
-        lda t16 + 1
-        sta lv_start_x + 1
-        lda ridx                ; y: the bottom of its tile - PL_H
-        ora #1
-        clc
-        adc #1
-        sta t16
-        lda #0
-        asl t16
-        rol a
-        asl t16
-        rol a
-        asl t16
-        rol a
-        sta t16 + 1
-        lda t16
-        sec
-        sbc #PL_H
-        sta lv_start_y
-        lda t16 + 1
-        sbc #0
-        sta lv_start_y + 1
-        jsr enemies_keep        ; whoever is beaten stays so (enemies.inc)
-        jsr cp_light
-        lda #SFX_POWER
-        jmp sfx_play
-
 ; The key (GIVE_KEY, collect_coin)
 take_key:
         lda #1
@@ -196,7 +159,97 @@ GL_SLOT     = 9                 ; where its number goes
 GL_SHOW     = 64                ; frames it stays after the last touch
 GL_AGAIN    = 16                ; still touched with fewer left: counted and shown again
 
-; The checkpoint touched (cell cidx, cidxh, ridx) lights up: its tile takes the colour CP_LIT, now
+; The player touches a checkpoint (cell cidx, cidxh, ridx)
+.pushseg
+.segment "CODE"
+cp_touch:
+        lda cidx                ; its tile's x: (column & $fe) x 8
+        and #$fe
+        jsr gl_x8
+        lda lv_start_x          ; further right than the start now?
+        cmp t16
+        lda lv_start_x + 1
+        sbc t16 + 1
+        bcc :+
+        rts
+:       lda t16
+        sta lv_start_x
+        lda t16 + 1
+        sta lv_start_x + 1
+@down:  lda ridx                ; the lowest of its tiles
+        ora #1
+        sta ridx
+        inc ridx
+        jsr cp_at
+        beq @down
+        dec ridx
+        lda ridx                ; y: the bottom of that tile - PL_H
+        clc
+        adc #1
+        sta t16
+        lda #0
+        asl t16
+        rol a
+        asl t16
+        rol a
+        asl t16
+        rol a
+        sta t16 + 1
+        lda t16
+        sec
+        sbc #PL_H
+        sta lv_start_y
+        lda t16 + 1
+        sbc #0
+        sta lv_start_y + 1
+        jsr enemies_keep        ; whoever is beaten stays so (enemies.inc)
+@light: jsr cp_light            ; that tile, and those on top of it
+        lda ridx
+        sec
+        sbc #2
+        bcc :+
+        sta ridx
+        jsr cp_at
+        beq @light
+:       lda #<msg_check
+        ldy #>msg_check
+        ldx #SFX_POWER
+        jmp gl_say
+
+; Z set if the cell (cidx, ridx) is a checkpoint's; cattr its behaviour
+cp_at:  ldy ridx
+        ldx cidx
+        jsr get_attr
+        sta cattr
+        and #ATTR_GOAL | ATTR_GIVES
+        cmp #ATTR_GOAL | GOAL_CHECK
+        rts
+
+; In the air (check_coins, player.inc): a checkpoint further down counts too, so that nobody jumps
+; over one without noticing. Down to the first solid ground, through platforms; only on even columns (a tile has one).
+cp_under:
+        lda cidx
+        lsr a
+        bcs @done
+        lda #PL_H - 5
+        jsr py_row
+        sta ridx
+@each:  jsr cp_at
+        beq @touch
+        lda cattr
+        and #ATTR_SOLID
+        bne @done
+        inc ridx
+        lda ridx
+        cmp map_ch
+        bcc @each
+@done:  rts
+@touch: jmp cp_touch
+
+msg_check:  MSG "CHECKPOINT"
+.popseg
+
+; A checkpoint's tile (cell cidx, cidxh, ridx) lights up: it takes the colour CP_LIT, now
 ; and whenever its columns are filled again (TK_LIT in the taken list: bk_restore, blocks.inc)
 .pushseg
 .segment "CODE"

@@ -87,8 +87,8 @@ e_obj:   .res MAXE      ; the slot's enemy in the list
 ; A squashed enemy, or one that fell out, stays gone until a life is lost; one that
 ; was gone when the player touched a checkpoint stays gone after that too.
 ; One that comes back (ob_t) is waiting again instead, as often as it says: so a few keep coming, rather than
-; all standing there at once. It starts from its start if that is off the screen, else it comes in from the
-; side (ob_edge); a chaser then comes however far away the player is.
+; all standing there at once. It comes in at once, from the side of the screen (ob_edge), or else from its
+; start if that is off the screen; a chaser then comes however far away the player is.
 .segment "HICODE"
 enemies_load:
         ldx #0
@@ -172,7 +172,6 @@ dbase:  .res 1                  ; the sprite number of the enemies' frames shown
 
 .pushseg
 .segment "BSS3"                  ; (0 at the start of a level)
-ob_hold:    .res 1              ; tries left before one that was beaten comes back
 ob_side:    .res 1              ; the side the next one comes from (ob_edge)
 .popseg
 
@@ -432,10 +431,7 @@ ob_gate:
 ; was taken): up to 2 of those whose start is off the screen take a slot. One
 ; whose start is on the screen waits, so that it doesn't appear from nowhere.
 ob_again:
-        lda ob_hold             ; (the wait of those that come back)
-        beq :+
-        dec ob_hold
-:       lda #2
+        lda #2
         sta ob_key + 1
         ldy ob_lo
 @a:     cpy ob_hi
@@ -463,8 +459,6 @@ ob_again:
         bcs @off
 @on:    jsr ob_back             ; on the screen: one that comes back comes in from the side
         beq @wait
-        lda ob_hold             ; (after a while)
-        bne @wait
         jsr ob_edge
         bcc @one
 @wait:  lda #RETRY_FRAMES       ; (or later)
@@ -472,8 +466,8 @@ ob_again:
         bne @n
 @off:   jsr ob_back
         beq :+
-        lda ob_hold
-        bne @wait
+        jsr ob_edge             ; (from the side too, near the player, if it can)
+        bcc @one
 :       jsr e_spawn
         bcs @d                  ; no slot: it tries again later
 @one:   dec ob_key + 1
@@ -494,8 +488,6 @@ ob_beaten:
         sec
         sbc #4
         sta ob_t,y
-        lda #BACK_TRIES
-        sta ob_hold
         lda #0
         rts
 @gone:  lda #2
@@ -511,7 +503,7 @@ ob_back:
         and #$1c
         rts
 
-; Enemy Y comes back while its start is on the screen: into a free slot just off the screen, from the left and
+; Enemy Y comes back: into a free slot just off the screen, from the left and
 ; the right in turn, or else from the other side, where there is room for it at its start's height (and, if it falls, ground
 ; somewhere below). Carry set if it can't. Keeps Y.
 ob_edge:

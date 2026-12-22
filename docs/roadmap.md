@@ -584,7 +584,12 @@ The Hideout's ambush has 4 at a time and 8 in all, as many as before. It misses 
 * **After 0.4.1:** the other three ambushes too, 4 at a time: 7 to beat in Main Street, 8 in Red Rock Canyon and the Silver Mine (7, 9 and 8
   stood there at once before). `tests\speed.ps1`, frames missed: PAL 0.7/1.2/1% to 0/0.7/0.5%, NTSC 1.5/3.8/2.7% to 1.2/2/1.2%.
   In the Silver Mine they mostly come from behind when the sheriff stands near the gate: rock is in the way on the right.
-* **To decide after playing it:** more in all? A longer wait between them?
+* **After playing that:** too easy, so they keep coming at once: the wait (`ob_hold`) is gone, and they come in from the side of the
+  screen even when their place is off it, so near the player. More in all: 12 in Main Street, 14 in Red Rock Canyon, 16 in the Silver
+  Mine, 18 in the Hideout, still 4 at a time, with more cartridges lying in the fights.
+* **Checkpoints that are seen:** the lamp's change of colour was a thin ring, behind the sheriff at that moment, and a jump over the lamp
+  missed it. Now the lamp is 2 tiles high and turns yellow all over, the status bar says CHECKPOINT, and jumping over one counts
+  (`cp_under`, `src/goals.inc`). About 90 bytes of engine.
 
 ### F20. Export to tape (L, engine and editor) - an idea
 

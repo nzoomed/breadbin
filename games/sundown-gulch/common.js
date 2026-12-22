@@ -37,9 +37,11 @@ SG.parts = (function () {
     // a key: the way out needs it (goal+key, locked+key)
     var KEY = ['........', '..kkkk..', '.kYYYYk.', 'kYYkkYYk', 'kYkkkkYk', 'kYYkkYYk', '.kYYYYk.', '..kYYk..',
                '..kYYk..', '..kYYkk.', '..kYYYYk', '..kYYkk.', '..kYYYYk', '..kYYkk.', '...kk...', '........'];
-    // a lamp post: a checkpoint (touched, it lights up, yellow: the sheriff starts here again after a life)
-    var LAMP = ['..kkkk..', '.kYYYYk.', '.kYbbYk.', '.kYbbYk.', '.kYYYYk.', '..kkkk..', '...kk...', '...kk...',
-                '...kk...', '...kk...', '...kk...', '...kk...', '...kk...', '...kk...', '..kkkk..', '.kkkkkk.'];
+    // a lamp post: a checkpoint, 2 tiles high, so that its lantern is over the sheriff's head (touched, all of it turns
+    // yellow: he starts here again after a life). Its own colour is in every quarter, as all four change.
+    var LANTERN = ['...kk...', '..kkkk..', '.kkkkkk.', 'kYYYYYYk', 'kYYYYYYk', 'kYYYYYYk', 'kYYbbYYk', 'kYYbbYYk',
+                   'kYYbbYYk', 'kYYYYYYk', 'kYYYYYYk', 'kYYYYYYk', '.kkkkkk.', '..kkkk..', '..kYYk..', '..kYYk..'];
+    var POST = rep('..kYYk..', 13).concat(['.kkYYkk.', 'kkYYYYkk', 'kkkkkkkk']);
     // a sign with an arrow, over each level's way out (the other doors are only painted)
     var EXIT = ['YYYYYYYY', 'YYYYYYYY', 'YYYkkYYY', 'YYYkkYYY', 'YYYkkYYY', 'YYYkkYYY', 'YYYkkYYY', 'YYYkkYYY',
                 'kkYkkYkk', 'YkkkkkkY', 'YYkkkkYY', 'YYYkkYYY', 'YYYYYYYY', 'YYYYYYYY', 'kkkkkkkk', 'kkkkkkkk'];
@@ -64,7 +66,8 @@ SG.parts = (function () {
             { name: 'money bag', colour: c.bag, attr: 'pickup:bonus', rows: MONEY_BAG },
             { name: 'heart', colour: c.heart === undefined ? C.RED : c.heart, attr: 'pickup:heart', rows: HEART },
             { name: 'cartridges', colour: c.ammo === undefined ? C.YELLOW : c.ammo, attr: 'pickup:ammo', rows: AMMO },
-            { name: 'lamp post', colour: c.lamp === undefined ? C.BLUE : c.lamp, attr: 'checkpoint', rows: LAMP },
+            { name: 'lamp post', colour: c.lamp === undefined ? C.BLUE : c.lamp, attr: 'checkpoint', rows: POST },
+            { name: 'lamp post top', colour: c.lamp === undefined ? C.BLUE : c.lamp, attr: 'checkpoint', rows: LANTERN },   // (make.js puts it on the post)
             { name: 'exit sign', colour: C.YELLOW, attr: '', rows: EXIT }
         ];
     }

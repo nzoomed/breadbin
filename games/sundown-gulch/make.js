@@ -289,6 +289,15 @@ SG.make = function () {
             }
             rows.push(row);
         });
+        // a lamp post (q) is 2 tiles high: its lantern above it
+        text.forEach(function (r, y) {
+            for (var x = 0; x < r.length; x++) {
+                if (set.symbols[r[x]] !== 'lamp post') continue;
+                if (!y || (text[y - 1][x] || '.') !== '.') throw new Error(L.name + ': no room for the lantern at column ' + x + ', row ' + (y - 1));
+                var b = L.backdrop ? L.backdrop(x, y - 1) : null;
+                rows[y - 1][x] = b ? set.inFront('lamp post top', b) : set.tileNamed('lamp post top');
+            }
+        });
         if (!start) throw new Error(L.name + ': no player start (@)');
         // again: [{x, y, times}]: the enemies that come back once beaten
         (L.again || []).forEach(function (a) {

@@ -22,8 +22,8 @@ SG.levels.push({
     // the cabin: from column 179 on (past some empty ground, as the still sky needs: docs/level-format.md); its door, in the camp and inside
     rooms: [179],
     doors: [{ x: 97, y: 10, tx: 182, ty: 10 }],
-    // the ambush: 4 at a time, 8 in all. Once beaten, the next comes from the side
-    again: [{ x: 161, y: 10, times: 3 }, { x: 158, y: 10, times: 1 }],
+    // the ambush: 4 at a time, 18 in all. One beaten, the next comes in from the side at once
+    again: [{ x: 166, y: 7, times: 3 }, { x: 158, y: 10, times: 4 }, { x: 161, y: 10, times: 7 }],
     backdrop: SG.hideout.backdrop,
     map: SG.hideout.place(SG.joinSegments(14, '.', [
 // the trail in
@@ -145,7 +145,7 @@ annnn.s...$.Y.nnn.
 ####...###########
 ####...###########
 `,
-// the gang's cabin: the ambush (the bandit and the gunman on the ground come back: again, above)
+// the gang's cabin: the ambush (all but the one on the tower come back: again, above; he is too far from the door for its lock)
 `
 ....................................
 ....................................
@@ -157,7 +157,7 @@ annnn.s...$.Y.nnn.
 .........|=|.............|+|.gu.Z...
 .........|=|.............|.|/-----;.
 ......O..|=|.............|.|.wWdWw..
-..a..OO..|=|....f....g..x|.|.wWDWw..
+..a..OO..|=|..a.f..a.g..x|.|.wWDWw..
 ####################################
 ####################################
 ####################################

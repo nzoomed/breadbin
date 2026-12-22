@@ -81,8 +81,8 @@ A level is finished when the player touches a tile with the **Goal** behaviour (
 the right end of its map). Problems warns about a level with no goal on its map. A **Goal, locked
 until the enemies near it are beaten** finishes it only once every enemy starting within 20 tiles of
 it is squashed, shot or fallen out (Problems warns if there are none); until then, touching it shows how many are left. A **Checkpoint** tile, once
-touched, is where the player starts again after losing a life, and its fourth colour (the cell colour) turns yellow, so draw it in
-another one. A goal can also need the **key**: a
+touched or jumped over, is where the player starts again after losing a life. The status bar says CHECKPOINT, and its fourth colour (the cell colour) turns yellow, so draw it in
+another one, with a good deal of it: the player should see it change. Checkpoint tiles on top of each other are one, and all light up: make it taller than the player. A goal can also need the **key**: a
 tile with the *Pickup: the key* behaviour, anywhere in the level (Problems warns if there is none). The game:
 
 * shows its **title picture** first, if it has one (Settings), with the title screen's song; fire goes on.
@@ -128,7 +128,7 @@ tile with the *Pickup: the key* behaviour, anywhere in the level (Problems warns
   the level's tiles, characters and sprites, at most 9,534 bytes for a map 14 tiles tall and 4,942 for one 25 tall (the lower the map, the more room; the Memory bar shows both, the level after the engine and these), so it
   should repeat its columns of tiles; the C64 unpacks only the part around the screen as it scrolls.
 * **Enemies that come back** (0-7 times) keep a fight going with few on the screen at once, so the game stays fast: a
-  beaten one comes back from its place, or when that is on the screen from the left and the right in turn, after about a second and a half. The map shows `+3` by one that comes back 3 times.
+  beaten one comes back at once, from the left and the right of the screen in turn, or from its place if there is no way in there and it is off the screen. The map shows `+3` by one that comes back 3 times.
   A locked goal opens only when each is beaten for the last time.
 * A level can have 48 enemies. The game moves 16 at a time, those starting near the screen: more than
   16 starting within 27 tiles of each other are warned about (some would not appear). Many on one

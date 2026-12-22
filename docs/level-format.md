@@ -175,8 +175,8 @@ a few kinds take a little over 1000 bytes).
 **Objects**: entries of 4 bytes, enemy type (bits 0-1; bits 5-7: how often it comes back once beaten, 0-7), tile column (2 bytes), tile row (the tile the enemy
 stands in), ending with `$FF`. At most 48 enemies are used, in any order (the engine sorts them
 by column; it moves at most 16 at a time, those starting near the screen). (Version 4: 3 bytes, the column 1 byte.)
-One that comes back starts from its place if that is off the screen, else it comes in from the left and the right side in turn (or the
-other, if there is no room or no ground there), about a second and a half after the last such enemy was beaten. It then counts as beaten only after the last time. A life lost gives it all
+One that comes back comes in from the left and the right side of the screen in turn (or the
+other, if there is no room or no ground there), or else from its place if that is off the screen, within about 16 frames of being beaten. It then counts as beaten only after the last time. A life lost gives it all
 its times again.
 
 **Enemy types**: 5 tables, each one byte per type, one after the other:

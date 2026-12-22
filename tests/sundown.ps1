@@ -182,18 +182,18 @@ try {
 
 # The ambushes keep coming (again, in level1.js to level4.js): 4 at a time. Every enemy of the gang (those starting from
 # column a[2] to a[3]) that is seen is beaten (as if shot), one at a time, and the player walks on when none is: those that
-# come back come in from off the screen, after a while. A life lost brings them all back.
+# come back come in from off the screen, at once. A life lost brings them all back.
 # a: level, the player's column, the gang's columns, its row; how many to beat in all, how many of them come back
-foreach ($a in @(@(1, 150, 143, 171, 11, 7, 3, 'Main Street'), @(2, 185, 175, 203, 10, 8, 4, 'Red Rock Canyon'),
-                 @(3, 138, 129, 153, 10, 8, 4, 'the Silver Mine'), @(4, 157, 137, 178, 10, 8, 4, 'the Hideout'))) {
+foreach ($a in @(@(1, 150, 143, 171, 11, 12, 8, 'Main Street'), @(2, 185, 175, 203, 10, 14, 10, 'Red Rock Canyon'),
+                 @(3, 138, 129, 153, 10, 16, 12, 'the Silver Mine'), @(4, 157, 137, 178, 10, 18, 14, 'the Hideout'))) {
     $vm = Start-Game (New-GameAt $a[0] $a[1] $a[4] "again$($a[0])")
     try {
         Hold $vm 0 10
         $n = (Get-Mem $vm $lbl['ob_n'] 1 -Hold)[0]
         $ol = Get-Mem $vm $lbl['ob_xl'] $n -Hold; $oh = Get-Mem $vm $lbl['ob_xh'] $n -Hold
         $gang = @(0..($n - 1) | Where-Object { $x = ($ol[$_] + 256 * $oh[$_]) / 16; $x -ge $a[2] -and $x -le $a[3] })
-        $was = @{}; $down = @{}; $beaten = 0; $most = 0; $came = @(); $wait = 0; $last = 0; $soon = 999; $idle = 0
-        for ($t = 0; $t -lt 1500; $t++) {
+        $was = @{}; $down = @{}; $beaten = 0; $most = 0; $came = @(); $wait = 0; $last = @{}; $slow = 0; $idle = 0
+        for ($t = 0; $t -lt 3000; $t++) {
             $idle++
             Hold $vm $(if ($idle -gt 60 -and $idle % 60 -lt 30) { 8 } else { 0 }) 1
             Put $vm $lbl['invul'] 200
@@ -206,22 +206,22 @@ foreach ($a in @(@(1, 150, 143, 171, 11, 7, 3, 'Main Street'), @(2, 185, 175, 20
                 $down[$o] = 0; $i = $now[$o]
                 $xl = (Get-Mem $vm ($lbl['e_xl'] + $i) 1 -Hold)[0]; $xh = (Get-Mem $vm ($lbl['e_xh'] + $i) 1 -Hold)[0]
                 $cam = Get-Mem $vm $lbl['camx'] 2 -Hold
-                if ($t - $last -lt $soon) { $soon = $t - $last }
+                if ($t - $last[$o] -gt $slow) { $slow = $t - $last[$o] }
                 $came += $xl + 256 * $xh - $cam[0] - 256 * $cam[1]
             } }
             $was = $now
             if ($wait) { $wait--; continue }
             foreach ($o in $now.Keys) { $i = $now[$o]; if ($vis[$i]) {
                 Put $vm ($lbl['e_timer'] + $i) 1; Put $vm ($lbl['e_state'] + $i) 2
-                if ((Get-Mem $vm ($lbl['ob_t'] + $o) 1 -Hold)[0] -band 0x1c) { $last = $t; $down[$o] = 1 }      # (one that comes back)
+                if ((Get-Mem $vm ($lbl['ob_t'] + $o) 1 -Hold)[0] -band 0x1c) { $last[$o] = $t; $down[$o] = 1 }      # (one that comes back)
                 $beaten++; $wait = 30; $idle = 0; break
             } }
             if (@($gang | Where-Object { (Get-Mem $vm ($lbl['ob_st'] + $_) 1 -Hold)[0] -lt 2 }).Count -eq 0) { break }
         }
         Check "$($a[7]): the ambush has $($gang.Count) enemies at a time (at most $most near), $beaten in all, beaten in $t frames" ($gang.Count -eq 4 -and $most -le 4 -and $beaten -eq $a[5])
-        Check "$($a[7]): the $($came.Count) that come back start off the screen ($($came -join ' ') from its left edge), $soon frames or more after the last such one was beaten" (
-            $came.Count -eq $a[6] -and -not ($came | Where-Object { $_ -gt -20 -and $_ -lt 320 }) -and $soon -ge 60)
-        if ($a[0] -eq 4) { Check "$($a[7]): they come from both sides" (@($came | Where-Object { $_ -lt 0 }).Count -eq 2) }
+        Check "$($a[7]): the $($came.Count) that come back start off the screen ($($came -join ' ') from its left edge), at most $slow frames after they were beaten" (
+            $came.Count -eq $a[6] -and -not ($came | Where-Object { $_ -gt -20 -and $_ -lt 320 }) -and $slow -le 40)
+        if ($a[0] -eq 4) { Check "$($a[7]): they come from both sides" (@($came | Where-Object { $_ -lt 0 }).Count -ge 4 -and @($came | Where-Object { $_ -ge 320 }).Count -ge 4) }
         Set-Mem $vm $lbl['py'] ([byte[]](0, 0x0f))                # falls out: a life
         Hold $vm 0 150
         $left = 0; foreach ($i in $gang) { if ((Get-Mem $vm ($lbl['ob_st'] + $i) 1 -Hold)[0] -lt 2) { $left += 1 + (((Get-Mem $vm ($lbl['ob_t'] + $i) 1 -Hold)[0] -shr 2) -band 7) } }
@@ -233,7 +233,7 @@ foreach ($a in @(@(1, 150, 143, 171, 11, 7, 3, 'Main Street'), @(2, 185, 175, 20
 # locked until the ambush is beaten (levels 1-3: LEVEL COMPLETE, gstate 2; the
 # last: THE END, gstate 4). On the goal with the gang there, the level goes on;
 # with every enemy beaten (as if shot), it ends.
-foreach ($g in @(@(1, 163, 11, 'the jail door', 2, 7), @(2, 199, 10, 'the stagecoach', 2, 8), @(3, 149, 10, "the mine's gate", 2, 8), @(4, 168, 10, "the gang's cabin door", 4, 7))) {
+foreach ($g in @(@(1, 163, 11, 'the jail door', 2, 12), @(2, 199, 10, 'the stagecoach', 2, 14), @(3, 149, 10, "the mine's gate", 2, 16), @(4, 168, 10, "the gang's cabin door", 4, 17))) {
     $vm = Start-Game (New-GameAt $g[0] $g[1] $g[2] "goal$($g[0])")
     try {
         $what = if ($g[4] -eq 4) { 'THE END' } else { 'LEVEL COMPLETE' }
@@ -525,10 +525,10 @@ try {
 # a checkpoint: Main Street's first lamp post (column 48); walking past it makes
 # it where the sheriff starts again, and a life lost starts him there
 $vm = Start-Game (New-GameAt 1 44 11 'lamp' -NoEnemies)
-# its 4 cells' colours in the colour map strip, and in the colour RAM shown
+# its 8 cells' colours in the colour map strip, and in the colour RAM shown
 function Get-Lamp($vm) {
     $hi = (Get-Mem $vm $lbl['colmap_hi'] 1 -Hold)[0]; $cx = [math]::Floor((Get-Word $vm 'camx') / 8); $cy = (Get-Mem $vm $lbl['cy'] 1 -Hold)[0]
-    return (@(foreach ($r in 22, 23) { foreach ($c in 96, 97) {
+    return (@(foreach ($r in 20, 21, 22, 23) { foreach ($c in 96, 97) {
         (Get-Mem $vm ($hi * 256 + $r * 104 + ($c -band 63)) 1 -Hold)[0] -band 15
         (Get-Mem $vm (0xd800 + ($r - $cy) * 40 + $c - $cx) 1 -Hold)[0] -band 15 } }) -join ' ')
 }
@@ -540,7 +540,7 @@ try {
     $s = Get-Mem $vm $lbl['lv_start_x'] 2 -Hold
     Check "Main Street: walking past a lamp post makes it the start ($($s[0] + 256 * $s[1]))" (($s[0] + 256 * $s[1]) -eq 48 * 16)
     $lit = Get-Lamp $vm
-    Check "and lights it: blue, then yellow ($dark -> $lit)" ($dark -eq ((,14 * 8) -join ' ') -and $lit -eq ((,15 * 8) -join ' '))
+    Check "and lights it: blue, then yellow ($dark -> $lit)" ($dark -eq ((,14 * 16) -join ' ') -and $lit -eq ((,15 * 16) -join ' '))
     Save-Shot $vm "$out\shot-1-lamp.png"
     Hold $vm 8 40
     Put $vm $lbl['py'] ([byte[]](0x80, 0x03))                       # (fallen out of the map)
@@ -548,7 +548,7 @@ try {
     $p = Get-Mem $vm $lbl['px'] 2 -Hold
     Check "a life lost: the sheriff starts again at the lamp post (x $($p[0] + 256 * $p[1]))" (($p[0] + 256 * $p[1]) -eq 48 * 16)
     $lit = Get-Lamp $vm
-    Check "and it is still lit ($lit)" ($lit -eq ((,15 * 8) -join ' '))
+    Check "and it is still lit ($lit)" ($lit -eq ((,15 * 16) -join ' '))
 } finally { Stop-ViceMon $vm }
 
 # boxes of cartridges on the ground: walked into, 15 more shots
