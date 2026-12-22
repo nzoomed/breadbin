@@ -6,7 +6,7 @@ less, **M** a few days, **L** a phase of its own (about four steps, like phases 
 
 Written 11 December 2026, after phase 10 (blocks and pickups). Every test passed at that point.
 
-## Next, after 0.4.0 (December 2026)
+## Next, after 0.4.1 (December 2026)
 
 In no fixed order yet; feedback from players may change it.
 
@@ -14,7 +14,10 @@ In no fixed order yet; feedback from players may change it.
 2. **A longer Sundown Gulch**, with more levels: S1.
 
 Released in 0.4.0: the flickering line in the Hideout's sky (B6), the shake on diagonal jumps (B7), enemies that keep coming
-(F19), and the speed work in F18 so far.
+(F19), and the first speed work in F18.
+
+Released in 0.4.1: the enemy stuck at the edge of the saloon (B8), more speed (F18), and the title picture's bitmap in a
+file of its own on a disk or cartridge.
 
 ## Bugs
 
@@ -126,7 +129,7 @@ a sheriff rising 3-4, stalled a frame, then went 3 a frame (-1, -1, -1, 0, -3, -
 single frame still stands still now and then when both axes need steps at once: three frames a screen is the
 limit, and faster screen preparation (F13) is what would lift it.
 
-### B8. An enemy stuck just off the screen in the saloon - fixed
+### B8. An enemy stuck just off the screen in the saloon - fixed in 0.4.1
 
 Reported on Lemon64 for 0.4.0 (Sundown Gulch, Main Street), and seen here too: going into the saloon, an
 enemy stood just past the left edge of the view, a few pixels of it showing, and never walked in. It wasn't

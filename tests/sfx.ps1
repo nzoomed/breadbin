@@ -32,7 +32,7 @@ try {
     $t0 = Get-Date
     $asked = @()
     for ($e = 0; $e -lt $count; $e++) {
-        Start-Sleep -Milliseconds 1500
+        Start-Sleep -Milliseconds 2000                          # (game over is heard for 1.5 s: it must not run into the next)
         $asked += ((Get-Date) - $t0).TotalSeconds
         Set-Mem $vm $lbl['sfx_req'] ([byte[]]($pri[$e]))
     }
