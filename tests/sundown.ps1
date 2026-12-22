@@ -180,56 +180,60 @@ try {
     Save-Shot $vm "$out\shot-4-roof.png"
 } finally { Stop-ViceMon $vm }
 
-# The Hideout's ambush keeps coming (level4.js, again): 4 at a time, 8 in all. The player stands at column 157 and
-# every enemy seen is beaten (as if shot), one at a time: those that come back come in from off the screen,
-# and then the door opens. A life lost brings them all back
-$vm = Start-Game (New-GameAt 4 157 10 'again4')
-try {
-    $obx = { param($i) (Get-Mem $vm ($lbl['ob_xl'] + $i) 1 -Hold)[0] + 256 * (Get-Mem $vm ($lbl['ob_xh'] + $i) 1 -Hold)[0] }
-    Hold $vm 0 10
-    $n = (Get-Mem $vm $lbl['ob_n'] 1 -Hold)[0]
-    $gang = @(0..($n - 1) | Where-Object { $x = & $obx $_; $x -ge 137 * 16 -and $x -lt 179 * 16 })
-    $was = New-Object byte[] 16; $beaten = 0; $most = 0; $came = @(); $shown = 0; $wait = 0; $last = 0; $soon = 999
-    for ($t = 0; $t -lt 1200; $t++) {
-        Hold $vm 0 1
-        Put $vm $lbl['invul'] 200
-        $st = Get-Mem $vm $lbl['e_state'] 16 -Hold
-        $vis = @{}; $vn = (Get-Mem $vm $lbl['vis_n'] 1 -Hold)[0]; $ve = Get-Mem $vm $lbl['vis_e'] 16 -Hold      # (those on the screen)
-        for ($i = 0; $i -lt $vn; $i++) { $vis[[int]$ve[$i]] = 1 }
-        $alive = @($st | Where-Object { $_ -eq 1 }).Count
-        if ($alive -gt $most) { $most = $alive }
-        if ($t -and $beaten) {
-            foreach ($i in 0..15) { if ($st[$i] -eq 1 -and -not $was[$i]) {          # a new one: where, from the screen's left edge
+# The ambushes keep coming (again, in level1.js to level4.js): 4 at a time. Every enemy of the gang (those starting from
+# column a[2] to a[3]) that is seen is beaten (as if shot), one at a time, and the player walks on when none is: those that
+# come back come in from off the screen, after a while. A life lost brings them all back.
+# a: level, the player's column, the gang's columns, its row; how many to beat in all, how many of them come back
+foreach ($a in @(@(1, 150, 143, 171, 11, 7, 3, 'Main Street'), @(2, 185, 175, 203, 10, 8, 4, 'Red Rock Canyon'),
+                 @(3, 138, 129, 153, 10, 8, 4, 'the Silver Mine'), @(4, 157, 137, 178, 10, 8, 4, 'the Hideout'))) {
+    $vm = Start-Game (New-GameAt $a[0] $a[1] $a[4] "again$($a[0])")
+    try {
+        Hold $vm 0 10
+        $n = (Get-Mem $vm $lbl['ob_n'] 1 -Hold)[0]
+        $ol = Get-Mem $vm $lbl['ob_xl'] $n -Hold; $oh = Get-Mem $vm $lbl['ob_xh'] $n -Hold
+        $gang = @(0..($n - 1) | Where-Object { $x = ($ol[$_] + 256 * $oh[$_]) / 16; $x -ge $a[2] -and $x -le $a[3] })
+        $was = @{}; $down = @{}; $beaten = 0; $most = 0; $came = @(); $wait = 0; $last = 0; $soon = 999; $idle = 0
+        for ($t = 0; $t -lt 1500; $t++) {
+            $idle++
+            Hold $vm $(if ($idle -gt 60 -and $idle % 60 -lt 30) { 8 } else { 0 }) 1
+            Put $vm $lbl['invul'] 200
+            $st = Get-Mem $vm $lbl['e_state'] 16 -Hold; $eo = Get-Mem $vm $lbl['e_obj'] 16 -Hold
+            $vis = @{}; $vn = (Get-Mem $vm $lbl['vis_n'] 1 -Hold)[0]; $ve = Get-Mem $vm $lbl['vis_e'] 16 -Hold      # (those on the screen)
+            for ($i = 0; $i -lt $vn; $i++) { $vis[[int]$ve[$i]] = 1 }
+            $now = @{}; foreach ($i in 0..15) { if ($st[$i] -eq 1 -and $gang -contains [int]$eo[$i]) { $now[[int]$eo[$i]] = $i } }
+            if ($now.Count -gt $most) { $most = $now.Count }
+            foreach ($o in $now.Keys) { if ($down[$o] -and -not $was.ContainsKey($o)) {                 # one is back: where, from the screen's left edge
+                $down[$o] = 0; $i = $now[$o]
                 $xl = (Get-Mem $vm ($lbl['e_xl'] + $i) 1 -Hold)[0]; $xh = (Get-Mem $vm ($lbl['e_xh'] + $i) 1 -Hold)[0]
                 $cam = Get-Mem $vm $lbl['camx'] 2 -Hold
                 if ($t - $last -lt $soon) { $soon = $t - $last }
                 $came += $xl + 256 * $xh - $cam[0] - 256 * $cam[1]
             } }
+            $was = $now
+            if ($wait) { $wait--; continue }
+            foreach ($o in $now.Keys) { $i = $now[$o]; if ($vis[$i]) {
+                Put $vm ($lbl['e_timer'] + $i) 1; Put $vm ($lbl['e_state'] + $i) 2
+                if ((Get-Mem $vm ($lbl['ob_t'] + $o) 1 -Hold)[0] -band 0x1c) { $last = $t; $down[$o] = 1 }      # (one that comes back)
+                $beaten++; $wait = 30; $idle = 0; break
+            } }
+            if (@($gang | Where-Object { (Get-Mem $vm ($lbl['ob_st'] + $_) 1 -Hold)[0] -lt 2 }).Count -eq 0) { break }
         }
-        $was = $st
-        if ($wait) { $wait--; continue }
-        foreach ($i in 0..15) { if ($st[$i] -eq 1 -and $vis[$i]) {
-            Put $vm ($lbl['e_timer'] + $i) 1; Put $vm ($lbl['e_state'] + $i) 2
-            $o = (Get-Mem $vm ($lbl['e_obj'] + $i) 1 -Hold)[0]
-            if ((Get-Mem $vm ($lbl['ob_t'] + $o) 1 -Hold)[0] -band 0x1c) { $last = $t }      # (one that comes back)
-            $beaten++; $wait = 30; break
-        } }
-        if (@($gang | Where-Object { (Get-Mem $vm ($lbl['ob_st'] + $_) 1 -Hold)[0] -lt 2 }).Count -eq 0) { break }
-    }
-    Check "the Hideout: the ambush has $($gang.Count) enemies at a time (at most $most near), $beaten in all, beaten in $t frames" ($gang.Count -eq 4 -and $most -le 4 -and $beaten -eq 8)
-    Check "the Hideout: the $($came.Count) that come back start off the screen ($($came -join ' ') from its left edge)" ($came.Count -eq 4 -and -not ($came | Where-Object { $_ -gt -20 -and $_ -lt 324 }))
-    Check "the Hideout: they come from both sides, $soon frames or more after the last such one was beaten" (@($came | Where-Object { $_ -lt 0 }).Count -eq 2 -and $soon -ge 60)
-    Set-Mem $vm $lbl['py'] ([byte[]](0, 0x0f))                    # falls out: a life
-    Hold $vm 0 150
-    $left = 0; foreach ($i in $gang) { if ((Get-Mem $vm ($lbl['ob_st'] + $i) 1 -Hold)[0] -lt 2) { $left += 1 + (((Get-Mem $vm ($lbl['ob_t'] + $i) 1 -Hold)[0] -shr 2) -band 7) } }
-    Check "the Hideout: a life lost brings the whole ambush back ($left to beat)" ($left -eq 8)
-} finally { Stop-ViceMon $vm }
+        Check "$($a[7]): the ambush has $($gang.Count) enemies at a time (at most $most near), $beaten in all, beaten in $t frames" ($gang.Count -eq 4 -and $most -le 4 -and $beaten -eq $a[5])
+        Check "$($a[7]): the $($came.Count) that come back start off the screen ($($came -join ' ') from its left edge), $soon frames or more after the last such one was beaten" (
+            $came.Count -eq $a[6] -and -not ($came | Where-Object { $_ -gt -20 -and $_ -lt 320 }) -and $soon -ge 60)
+        if ($a[0] -eq 4) { Check "$($a[7]): they come from both sides" (@($came | Where-Object { $_ -lt 0 }).Count -eq 2) }
+        Set-Mem $vm $lbl['py'] ([byte[]](0, 0x0f))                # falls out: a life
+        Hold $vm 0 150
+        $left = 0; foreach ($i in $gang) { if ((Get-Mem $vm ($lbl['ob_st'] + $i) 1 -Hold)[0] -lt 2) { $left += 1 + (((Get-Mem $vm ($lbl['ob_t'] + $i) 1 -Hold)[0] -shr 2) -band 7) } }
+        Check "$($a[7]): a life lost brings the whole ambush back ($left to beat)" ($left -eq $a[5])
+    } finally { Stop-ViceMon $vm }
+}
 
 # each level's goal: the jail door, the stagecoach, the mine's gate, the cabin door,
 # locked until the ambush is beaten (levels 1-3: LEVEL COMPLETE, gstate 2; the
 # last: THE END, gstate 4). On the goal with the gang there, the level goes on;
 # with every enemy beaten (as if shot), it ends.
-foreach ($g in @(@(1, 163, 11, 'the jail door', 2, 7), @(2, 199, 10, 'the stagecoach', 2, 7), @(3, 149, 10, "the mine's gate", 2, 8), @(4, 168, 10, "the gang's cabin door", 4, 7))) {
+foreach ($g in @(@(1, 163, 11, 'the jail door', 2, 7), @(2, 199, 10, 'the stagecoach', 2, 8), @(3, 149, 10, "the mine's gate", 2, 8), @(4, 168, 10, "the gang's cabin door", 4, 7))) {
     $vm = Start-Game (New-GameAt $g[0] $g[1] $g[2] "goal$($g[0])")
     try {
         $what = if ($g[4] -eq 4) { 'THE END' } else { 'LEVEL COMPLETE' }

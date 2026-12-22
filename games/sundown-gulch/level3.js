@@ -20,6 +20,8 @@ SG.levels.push({
     // the side tunnel: from column 154 on; its mouth, in the hall and inside
     rooms: [154],
     doors: [{ x: 110, y: 10, tx: 156, ty: 10 }],
+    // the ambush: 4 at a time, 8 in all. Once beaten, the next comes from the side
+    again: [{ x: 137, y: 10, times: 3 }, { x: 142, y: 10, times: 1 }],
     backdrop: SG.mine.backdrop,
     map: SG.mine.place(SG.joinSegments(14, '.', [
 // the way in
@@ -124,7 +126,7 @@ SG.levels.push({
 ########################
 ########################
 `,
-// the gate: the ambush
+// the gate: the ambush (a bandit and the gunman on the ground come back: again, above)
 `
 ##################################
 ##########S##################S####
@@ -136,7 +138,7 @@ SG.levels.push({
 .............g........./.....#####
 ............T__T.......+.....Z####
 ............|==|.............G####
-.a.rrrCDrr.x|xg|.x..x.g.B.x..H####
+.a.rrrCDrr..|..|.x....g.B.x..H####
 ##################################
 ##################################
 ##################################

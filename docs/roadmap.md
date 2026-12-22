@@ -565,7 +565,7 @@ before and after, on PAL and NTSC, and kept only if it is worth its memory.
 * **A real C64:** everything so far was measured in VICE only. Try PAL and NTSC machines, and the
   cartridge image on one.
 
-### F19. Enemies that keep coming (M, engine and editor) - done in 0.4.0, on trial in the Hideout
+### F19. Enemies that keep coming (M, engine and editor) - done in 0.4.0; after it in every ambush of Sundown Gulch
 
 An enemy can come back 0-7 times once beaten: from its place if that is off the screen, else from the side of the
 screen; a chaser then comes however far away the player is (`ob_beaten`, `ob_edge` in `src/enemies.inc`). A locked goal counts every
@@ -581,7 +581,10 @@ The Hideout's ambush has 4 at a time and 8 in all, as many as before. It misses 
 * **After 0.4.1:** in play the replacements couldn't be told from the gang already there: they came within a second, from the same
   side. Now one waits 65 to 80 frames or more after the last one that comes back was beaten (`ob_hold`), and they come from the left
   and the right in turn (`ob_side`) where there is room. With the lamps, 125 bytes of engine.
-* **To decide after playing it:** the other levels' ambushes too? More in all? A longer wait between them?
+* **After 0.4.1:** the other three ambushes too, 4 at a time: 7 to beat in Main Street, 8 in Red Rock Canyon and the Silver Mine (7, 9 and 8
+  stood there at once before). `tests\speed.ps1`, frames missed: PAL 0.7/1.2/1% to 0/0.7/0.5%, NTSC 1.5/3.8/2.7% to 1.2/2/1.2%.
+  In the Silver Mine they mostly come from behind when the sheriff stands near the gate: rock is in the way on the right.
+* **To decide after playing it:** more in all? A longer wait between them?
 
 ### F20. Export to tape (L, engine and editor) - an idea
 
