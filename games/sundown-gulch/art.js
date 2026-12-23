@@ -201,6 +201,8 @@ SG.squash = [BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLAN
 // the song on the title screen (tune.s: 1 the title, 2 the gallop, 3 the tense theme;
 // each level names its own)
 SG.titleSong = 1;
+// how often a game over may start its level again (from level 2 on)
+SG.continues = 5;
 // The sheriff shoots from the start: fast bullets, two at a time. Gunmen shoot back
 // (at half the speed, so a sheriff can jump them), each every 60 of its steps (2.4 s)
 SG.shooting = { on: true, speed: 96, range: 40, count: 2, colour: 7, art: [0x00, 0xab, 0x2a, 0x00], every: 60 };

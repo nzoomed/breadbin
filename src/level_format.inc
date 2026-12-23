@@ -137,6 +137,7 @@ MAP_MAX_H       = 25
 LFF_PLAY        = 1     ; start playing at once, without the title screen (the editor's Play)
 LFF_PICFILE     = 2     ; the title picture's bitmap is a file of its own ("TITLE"; on a cartridge EF_TITLE),
                         ; loaded to PIC_FILE_AT: the block holds the picture from PIC_SCREEN on (show_picture)
+LFF_CONT        = $3c   ; bits 2-5: how many continues a game has, 0-9 (0: a game over goes back to the title)
 LFF_MOVED       = $80   ; (set by the engine: the map and what follows are at mapdata; 0 in a file)
 TITLE_LEN       = 21
 

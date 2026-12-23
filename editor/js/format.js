@@ -28,6 +28,7 @@ var LF = {
     TITLE_LEN: 21,
     FLAG_PLAY: 1,       // start playing at once, without the title screen (Play)
     FLAG_PICFILE: 2,    // the title picture's bitmap is a file of its own (TITLE_FILE, loaded to PIC_FILE_AT): the block holds the rest
+    FLAG_CONT: 4, MAX_CONTINUES: 9,         // bits 2-5: the number of continues (x 4)
     TITLE_FILE: 'TITLE', EF_TITLE: 100,     // its name on a disk, its entry on a cartridge (src/game.inc)
     // version 3: sound effects (sounds.js)
     OFS_SOUNDS: 66,

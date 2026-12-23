@@ -72,7 +72,7 @@ test (`tests\run.bat shoot`, `tests\run.bat measure -Ntsc`).
 5. **One-click build** - done: `editor.bat` starts the editor with a helper; Play (F9) and Play from here
    run the level in VICE; Export disk makes a 1541 disk image; exports are packed so they load faster
 6. **Games** - done: a game of several levels (a goal tile, LEVEL COMPLETE, the next level
-   loaded from disk, GAME OVER, a title screen with the game's name); sound effects (a SID player, presets
+   loaded from disk, GAME OVER, continues, a title screen with the game's name); sound effects (a SID player, presets
    and sliders in the editor); music (a .sid from a tracker, a song per level and one for the title, its
    cost measured in the editor); EasyFlash cartridge export (the game and its levels on a .crt, levels
    copied from the cartridge at once); a stronger packer (games packed to 57% instead of 68%);
@@ -140,7 +140,7 @@ From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` 
 .\editor.bat              # start the level editor (with playing in VICE)
 .\tests\editor_roundtrip.ps1  # editor: import + export the test level, must match the assembler build
 .\tests\helper.ps1        # editor helper: refuses other sites and wrong keys, runs a game in VICE
-.\tests\gameflow.ps1      # title, goal, game over, and a two-level game loading its levels from a disk
+.\tests\gameflow.ps1      # title, goal, game over, continues, and a two-level game loading its levels from a disk
 .\tests\cartridge.ps1     # the same on an EasyFlash cartridge (after editor_roundtrip.ps1)
 .\tests\sfx.ps1           # the sound effects, recorded from VICE: each heard, at its pitch
 .\tests\music.ps1         # the music, recorded from VICE: the title's chords, the game's first notes

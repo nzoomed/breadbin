@@ -61,7 +61,7 @@ The authoritative definition is `src/level_format.inc`; `levels/test/level.s` is
 | 40 | 2 | offset of the animated characters, or 0 for none |
 | 42 | 1 | this level's number in the game, 1-99 |
 | 43 | 1 | the number of levels in the game, 1-99 |
-| 44 | 1 | flags: 1 = start playing at once, without the title screen (the editor's Play); 2 = the title picture's bitmap is a file of its own (below); 128 is the engine's own (0 in a file) |
+| 44 | 1 | flags: 1 = start playing at once, without the title screen (the editor's Play); 2 = the title picture's bitmap is a file of its own (below); bits 2-5 (the value x 4) = the number of continues, 0-9, the same in every level (0: a game over goes back to the title); 128 is the engine's own (0 in a file) |
 | 45 | 21 | the game's name for the title screen, as status-bar glyph codes (below) |
 | 66 | 2 | offset of the sound effects, or 0 for none |
 | 68 | 2 | offset of the music, or 0 for none (keep the tune already in memory) |

@@ -32,6 +32,7 @@ var Help = (function () {
         '<b>Own copy</b> gives the level being edited a set of its own, to change without changing the others.',
         'A level is finished when the player touches a tile with the <b>Goal</b> behaviour (the example’s flag). The game shows',
         'a title screen (PRESS FIRE), LEVEL COMPLETE! between levels, and GAME OVER or THE END before going back to the title.',
+        'With <b>Continues</b> (Settings, Game over), a game over in level 2 or later can start that level again instead.',
         'It loads each next level from its disk, so share a game of several levels as a disk (<b>Export disk</b>) or a',
         'cartridge (<b>Export cartridge</b>).</p>',
 

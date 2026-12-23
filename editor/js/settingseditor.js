@@ -61,6 +61,7 @@ var SettingsEditor = (function () {
         };
         wireMusic();
         wirePicture();
+        wireContinues();
         wireShooting();
         wireBlocks();
         wireHealth();
@@ -593,6 +594,20 @@ var SettingsEditor = (function () {
         };
     }
 
+    // ---- continues after a game over ---------------------------------------------
+    function wireContinues() {
+        var sel = $('continues');
+        for (var i = 0; i <= LF.MAX_CONTINUES; i++) {
+            var o = document.createElement('option');
+            o.value = i; o.textContent = i || 'None';
+            sel.appendChild(o);
+        }
+        sel.onchange = function () {
+            var v = +this.value;
+            commit(v ? 'Give ' + v + (v > 1 ? ' continues' : ' continue') : 'No continues', function () { p.continues = v; }, 'settings');
+        };
+    }
+
     // ---- the title picture --------------------------------------------------------
     var picSource = null;           // the last picture converted {rgba, name}: dithering converts it again
     function wirePicture() {
@@ -690,6 +705,7 @@ var SettingsEditor = (function () {
         showSounds();
         showMusic();
         showPicture();
+        $('continues').value = p.continues || 0;
     }
 
     return { init: init, load: load, refresh: refresh, key: function () { return false; } };

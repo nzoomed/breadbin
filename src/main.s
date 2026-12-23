@@ -2436,6 +2436,15 @@ msg_rapid:      GTEXT "      RAPID FIRE"     ; (its last 5 the next one's)
 msg_over:       MSG "      GAME OVER"
         .assert msg_over - msg_done = TITLE_LEN + 13, error, "msg_done and msg_rapid end in the next message"
 msg_end:        MSG "WELL DONE - THE END!"
+.pushseg
+.segment "HICODE"                       ; (game.inc, cont_ask: draws how many over the 0)
+msg_cont:       GTEXT "CONTINUE - "
+CONT_LEFT       = * - msg_cont
+                .byte 0
+                GTEXT " LEFT   "
+                .byte 9
+        .assert * - msg_cont = TITLE_LEN, error, "msg_cont"
+.popseg
 
 scrrow_lo:
 .repeat SCR_ROWS, i

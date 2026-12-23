@@ -37,6 +37,8 @@ clear them out, and free the people they've locked up. Each level ends with an a
 life and counts his shots: 20 to start each life, at most 99, 15 more from each box of cartridges.
 With every heart, or as many shots as he can carry, he leaves hearts and cartridges where they are;
 after a life lost, those taken since the last lamp post are there again.
+After a game over from level 2 on, press fire while the status bar counts down to start that level again, with new
+lives but no score: 5 times a game.
 A heart lying about gives one back. Gunmen shoot back when they face the sheriff at his height:
 jump over their bullets.
 

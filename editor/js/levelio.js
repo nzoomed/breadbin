@@ -24,6 +24,7 @@
 //   anims: [{firstChar, numChars, delay, frames: [hex, ...]}, ...]
 //   sounds: [{wave, attack, ...}, ...]       one per event (sounds.js)
 //   music: {name, songs, load, init, play, data, ...} or null; titleSong; levels[i].song  (music.js)
+//   continues: 0-9, how often a game over may start its level again
 //   picture: hex string of a Koala picture (10001 bytes), or null    (picture.js)
 //   shooting: {on, speed, range, count, colour, art: [4 bytes], every}; enemyTypes[i].hits, .shoots  (settingsops.js)
 //   blocks: {used (tile), items: [tile x 5: extra life, power-up, bonus, heart, ammunition], powerShoot, powerRapid} or null
@@ -195,6 +196,7 @@ var LevelIO = (function () {
             for (i = 0; i < n && i < p.sounds.length; i++) p.sounds[i] = SoundOps.fromBytes(b, o + 1 + i * LF.SOUND_SIZE);
         }
         p.music = null;
+        p.continues = ver >= 2 ? Math.min(LF.MAX_CONTINUES, b[LF.FLAGS] >> 2 & 15) : 0;
         p.titleSong = ver >= 4 ? b[LF.TITLE_SONG] : 0;
         p.levels[0].song = ver >= 4 ? b[LF.SONG] : 0;
         o = ver >= 4 && u16(b, LF.OFS_MUSIC) ? section(LF.OFS_MUSIC, LF.MS_DATA, 'music') : 0;
@@ -425,6 +427,7 @@ var LevelIO = (function () {
 
         if (p.levels && (p.levels.length < 1 || p.levels.length > LF.MAX_LEVELS))
             err('A game has 1 to ' + LF.MAX_LEVELS + ' levels; this one has ' + p.levels.length + '.');
+        if (!inRange(p.continues || 0, 0, LF.MAX_CONTINUES)) err('A game can give 0 to ' + LF.MAX_CONTINUES + ' continues.');
         SoundOps.check(p, err);
         var sh = p.shooting;
         if (sh && sh.on) {
@@ -555,7 +558,7 @@ var LevelIO = (function () {
         out[LF.NUM_CHARS] = nChars & 255; out[LF.NUM_TILES] = nTiles & 255; out[LF.NUM_ETYPES] = nTypes;
         out[LF.LEVEL_NUM] = (p.level || 0) + 1;
         out[LF.LEVEL_COUNT] = p.levels ? p.levels.length : 1;
-        out[LF.FLAGS] = opts.play ? LF.FLAG_PLAY : 0;
+        out[LF.FLAGS] = (opts.play ? LF.FLAG_PLAY : 0) | (p.continues || 0) * LF.FLAG_CONT;
         var title = LF.glyphs(typeof p.title === 'string' ? p.title : LF.titleText(p.name), LF.TITLE_LEN);
         for (var g = 0; g < LF.TITLE_LEN; g++) out[LF.TITLE + g] = title[g];
 

@@ -345,6 +345,7 @@ SG.make = function () {
     };
     if (SG.physics) Object.keys(SG.physics).forEach(function (k) { p.physics[k] = SG.physics[k]; });
     p.shooting = JSON.parse(JSON.stringify(SG.shooting));
+    p.continues = SG.continues || 0;
     p.health = SG.health ? JSON.parse(JSON.stringify(SG.health)) : null;
     if (SG.sounds) Object.keys(SG.sounds).forEach(function (e) { p.sounds[+e] = SG.sounds[e]; });
     // the tune (tune.s: make.ps1 assembles it and hands it over as SG_TUNE_B64)

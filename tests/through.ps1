@@ -1,5 +1,5 @@
 # through.ps1 - Sundown Gulch's disk in VICE, from the title picture to THE END: every level is loaded from the disk by the one
-# before it (not over the tune), starts where it should, and its way out (the gang beaten, the key in hand) goes on to the next. After the
+# before it (not over the tune), starts where it should, starts there again after a game over and a continue, and its way out (the gang beaten, the key in hand) goes on to the next. After the
 # last: THE END, then the title with level 1 loaded again. Run build.ps1 and games\sundown-gulch\make.ps1 first.
 #   .\tests\through.ps1 [-From 1] [-To 16]    (after level 1, on from level From; several can run at once, each with its own -Port)
 param([int]$Port = 6529, [int]$From = 1, [int]$To = 99)
@@ -59,6 +59,20 @@ try {
         if ($l -eq 1) { $m1 = $m }
         Check "level $($l): the tune is still in place" ($m -eq $m1)
         if (-not $in) { break }
+        # A game over, and a continue: the level starts again from memory, just as it was
+        if ($l -gt 1) {
+            $q = Get-Mem $vm $lbl['mapdata'] 2 -Hold; $at = $q[0] + 256 * $q[1]
+            $was = (Get-Mem $vm $at 1800 -Hold) -join ' '         # (packed, every map is longer; the characters after it are animated)
+            Put $vm 0x7e09 0; Put $vm $lbl['lives'] 1; Put $vm $lbl['py'] ([byte[]](0, 0x0f))
+            for ($t = 0; $t -lt 600 -and (Get-B $vm 'gstate') -ne 5; $t++) { Hold $vm 0 1 }
+            $asked = (Get-B $vm 'gstate') -eq 5
+            Hold $vm 0 2; Hold $vm 16 2; Hold $vm 0 20
+            $x = Get-Mem $vm $lbl['px'] 2 -Hold; $x = [math]::Floor(($x[0] + 256 * $x[1] + 6) / 16)
+            $g = Get-Mem $vm 0x7e02 2 -Hold
+            Check "level $($l): game over, and a continue starts it again (column $x)" ($asked -and (Get-B $vm 'gstate') -eq 0 -and $g[0] -eq $l -and $g[1] -eq $l -and
+                $x -eq $v.start.x -and (Get-B $vm 'lives') -eq 3)
+            Check "level $($l): its map and the tune as before" (((Get-Mem $vm $at 1800 -Hold) -join ' ') -eq $was -and ((Get-Mem $vm 0x5900 $tune -Hold) -join ' ') -eq $m1)
+        }
         if ($l -eq 1 -and $From -gt 2) { $l = $From - 1; Put $vm 0x7e02 $l }      # (g_level: the next to load is From)
         elseif ($l -ge $To) { break }
         $v = $p.levels[$(if ((Get-Mem $vm 0x7e03 1 -Hold)[0] -eq 1) { 0 } else { $l - 1 })]; $set = $p.tileSets[$v.tileSet]   # (what is loaded)

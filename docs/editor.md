@@ -92,6 +92,8 @@ tile with the *Pickup: the key* behaviour, anywhere in the level (Problems warns
   from an SD card or VICE, about 10 seconds from a real 1541) or its cartridge (at once). Lives, coins
   and score carry on.
 * **WELL DONE - THE END!** after the last level, and **GAME OVER** after the last life; then the title.
+* **CONTINUE - 5 LEFT** after a game over in level 2 or later, if the game gives **continues** (Settings, Game over: up to 9 a
+  game): it counts down from 9, and fire starts the same level again with 3 lives and a score of 0.
 
 ## Map
 
@@ -236,6 +238,7 @@ Don't draw in the tiles of those hills and mountains there: their characters hav
   lines), whether it stays in its memory and whether it uses the third voice. **Listen** plays it in
   VICE's SID player (with the helper, like Play). Then pick the song for the title screen and the
   song for each level (or none). **Remove** takes the tune out of the game.
+* **Game over:** how many continues a game gives, 0 to 9 (see Levels).
 * **Title picture:** a full-screen picture shown when the game loads, while the title screen's song
   plays; fire goes on to the title screen. **Load a picture** takes a Koala picture (`.kla`, `.koa`:
   the usual C64 format, from C64 paint programs and converters) as it is, or converts a PNG, JPEG or
@@ -451,7 +454,8 @@ it sends the test game the way the editor does and checks that VICE ran it (a sc
 
 The game around the levels, in VICE, driven through its monitor (`tests\vicemon.ps1`): the title
 screen, fire, the goal (THE END), game over, and a game of two levels on a disk: level 1 complete,
-`LEVEL 02` loaded and finished, back to the title with `LEVEL 01` loaded again. And the music: the
+`LEVEL 02` loaded and finished, back to the title with `LEVEL 01` loaded again; continues: how many are left, the
+countdown, and level 2 started again. And the music: the
 tune copied into place and still there after a level is loaded, the title's song and the level's
 song playing, silence at THE END and GAME OVER. `-TrueDrive` loads through an emulated 1541 instead
 of VICE's fast drive.

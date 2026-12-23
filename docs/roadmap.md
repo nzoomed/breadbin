@@ -11,7 +11,7 @@ Written 11 December 2026, after phase 10 (blocks and pickups). Every test passed
 In no fixed order yet; feedback from players may change it.
 
 1. **A faster engine**, making more of the hardware: F18.
-2. **More to do in Sundown Gulch**, now that it has 16 levels, and a way to carry on after a game over: S1.
+2. **More to do in Sundown Gulch**, now that it has 16 levels: S1.
 
 Released in 0.4.0: the flickering line in the Hideout's sky (B6), the shake on diagonal jumps (B7), enemies that keep coming
 (F19), and the first speed work in F18.
@@ -633,8 +633,10 @@ Still to do: more to do in each level.
   climb as well as run (a level's height is free to choose since F11).
 * **New things to meet,** so that more levels don't feel the same: hazards (F1), moving platforms
   (F3), new enemies, more weapons (F15).
-* **Keeping it fair now that it is longer:** a game over always goes back to level 1. A way to carry on from the level reached (a code, or continues), a rising
-  difficulty, and a high-score table (F8) as a reason to play again.
+* **Keeping it fair now that it is longer:** done after 0.4.1: **continues** (Settings, Game over; 5 in Sundown Gulch). After a game over in level 2 or
+  later the status bar counts down from 9, and fire starts the same level again with new lives and no score (`cont_ask`, `cont_tick`, `src/game.inc`).
+  Their code is where a level loses no room by it (17 bytes went to the main code); HICODE and LOWCODE are now all but full (4 and 26 bytes).
+  Still open: a code to carry on another day, a rising difficulty, and a high-score table (F8) as a reason to play again.
 
 Each new level gets the checks the others have: everything within reach, and the frames missed in its ambush.
 

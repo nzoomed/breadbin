@@ -95,6 +95,7 @@ var Levels = (function () {
         if (p.music === undefined) p.music = null;          // (projects from before music)
         if (p.picture === undefined) p.picture = null;      // (projects from before title pictures)
         if (!(p.titleSong >= 0)) p.titleSong = 0;
+        if (!(p.continues >= 0)) p.continues = 0;           // (projects from before continues)
         var L = p.levels[p.level];
         if (L.map) {                                    // from a file: take the current level out
             p.map = L.map; p.objects = L.objects || []; p.start = L.start; p.doors = L.doors; p.rooms = L.rooms;

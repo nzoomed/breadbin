@@ -9,6 +9,10 @@
 ;   GS_DONE   level complete: everything stops for a moment, then the next level
 ;   GS_OVER   game over: the same, then the title
 ;   GS_END    the last level is complete: the same, then the title
+;   GS_CONT   after GAME OVER in level 2 or later, if the game gives continues
+;             (LFF_CONT) and some are left: the status bar counts down from 9;
+;             fire starts the level again with new lives and no score, or at 0
+;             it goes to the title
 ;
 ; Every level starts at setup (main.s), which sets the whole machine up again
 ; from the level block in memory. What has to survive that (lives, score,
@@ -24,8 +28,10 @@ GS_TITLE        = 1
 GS_DONE         = 2
 GS_OVER         = 3
 GS_END          = 4
+GS_CONT         = 5
 
 WAIT_FRAMES     = 150           ; 3 seconds of a message before moving on
+CONT_FRAMES     = 50            ; one step of the continue countdown
 
 ; EasyFlash cartridge (src/efboot.s, editor/js/crt.js)
 CART_DEV        = $ff           ; g_dev: the game came from the cartridge
@@ -44,7 +50,7 @@ g_loaded        = GAME_VARS + 3 ; the level in memory ($FF: none)
 g_lives         = GAME_VARS + 4
 g_coins         = GAME_VARS + 5
 g_score         = GAME_VARS + 6 ; 3 bytes
-g_tries         = GAME_VARS + 9 ; load_level: tries left before the red border
+g_cont          = GAME_VARS + 9 ; continues used in this game
 g_pic           = GV_PIC        ; the title picture started the song (m_on): it goes on
 
 ; From BASIC (SYS): note the drive, which level this is, and how to start.
@@ -63,6 +69,7 @@ game_start:
         sta g_level
         sta g_loaded
         lda #0
+        sta g_cont
         sta g_mplay + 1         ; no tune yet (level_init copies the game's: music.inc)
         jsr new_game_vars
 .ifdef AUTOPILOT
@@ -187,7 +194,10 @@ game_logic:
         jmp game_begin
 :       rts
 
-@wait:  lda pal_tick            ; game time: NTSC waits as long as PAL
+@wait:  cmp #GS_CONT
+        bne :+
+        jmp cont_tick
+:       lda pal_tick            ; game time: NTSC waits as long as PAL
         beq :+
         dec st_timer
         bne :+
@@ -199,7 +209,8 @@ game_logic:
         txa
         ldx #GS_PLAY
         jmp goto_level
-@title: jsr new_game_vars       ; game over or the end: back to the title
+@title: jsr cont_ask            ; game over: a continue (then it doesn't return) ...
+to_title:                       ; ... or, as after the end, back to the title
         lda #1
         ldx #GS_TITLE
         jmp goto_level
@@ -279,13 +290,8 @@ show_picture:
 
 ; Fire on the title: a new game on the level shown.
 game_begin:
-        lda #3
-        sta lives
-        lda #0
-        sta coins
-        sta score
-        sta score + 1
-        sta score + 2
+        jsr fresh_vars
+        sta g_cont              ; (A = 0)
         sta invul
         jsr player_init
         jsr enemies_init
@@ -294,6 +300,17 @@ game_begin:
         lda level_data + LF_SONG
         jsr music_start
         jmp hud_init
+
+; Lives, coins and score of a new game (or a continue). Returns A = 0.
+fresh_vars:
+        lda #3
+        sta lives
+        lda #0
+        sta coins
+        sta score
+        sta score + 1
+        sta score + 2
+        rts
 
 level_done:
         jsr music_stop
@@ -336,6 +353,74 @@ game_over:
         lda #WAIT_FRAMES
         sta st_timer
         rts
+
+; ---------------------------------------------------------------------------
+; Continues. In HICODE and LOWCODE, where they cost a level no room.
+.pushseg
+.segment "HICODE"
+; The message of a game over or the end has been up long enough (A = gstate). If a
+; continue can be had, GS_CONT starts and this returns to game_logic's caller.
+cont_ask:
+        cmp #GS_OVER
+        bne @no
+        lda g_level             ; (level 1: the title does as well)
+        cmp #2
+        bcc @no
+        lda level_data + LF_FLAGS
+        and #LFF_CONT
+        lsr a
+        lsr a
+        sec
+        sbc g_cont              ; how many are left
+        beq @no
+        bcc @no
+        pha
+        lda #GS_CONT
+        sta gstate
+        lda #<msg_cont
+        ldy #>msg_cont
+        ldx #1                  ; white
+        jsr hud_message
+        pla
+        ldx #CONT_LEFT
+        jsr draw_glyph
+        lda #CONT_FRAMES
+        sta st_timer
+        pla                     ; not back to game_logic
+        pla
+        lda #0
+        sta fire_up             ; (a press that began before doesn't count)
+@no:    rts
+
+.segment "LOWCODE"
+; Each frame of GS_CONT
+cont_tick:
+        lda joy
+        and #$10
+        beq @down
+        sta fire_up
+@time:  lda pal_tick            ; game time, as the other messages
+        beq @r
+        dec st_timer
+        bne @r
+        lda #CONT_FRAMES
+        sta st_timer
+        ldx #TITLE_LEN - 1
+        ldy hud_g + TITLE_LEN - 1       ; the digit shown (glyphs 0-9)
+        dey
+        bmi @title
+        tya
+        jmp draw_glyph
+@title: jmp to_title
+@down:  lda fire_up
+        beq @time
+        inc g_cont
+        jsr fresh_vars
+        lda g_level             ; the same level: it is in memory
+        ldx #GS_PLAY
+        jmp goto_level
+@r:     rts
+.popseg
 
 ; ---------------------------------------------------------------------------
 ; Start level A in state X: keep what must survive, load the level if it
@@ -511,6 +596,7 @@ cart_load:
 
 .pushseg
 .segment "BSS"
+g_tries:    .res 1                      ; load_level: tries left before the red border
 ef_bank:    .res 1
 ef_len:     .res 2
 .popseg
