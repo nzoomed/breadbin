@@ -262,7 +262,7 @@ SG.tileSets.push({
 // A segment { room: rows } is a room with a wooden floor: ROOM_SYMBOLS, and . its wall.
 // In a front:  _ roof   - awning   r wall   R window   d D door   S sign   b balcony   p porch post
 //              A M B the false front's top
-function lines(s) { return s.replace(/^\n/, '').replace(/\n\s*$/, '').split('\n').map(function (r) { return r.trim(); }); }
+function lines(s) { return SG.segmentRows(s, 12); }
 var CLOUDS = [5, 26, 49, 108], BUTTES = [3, 44, 76, 105];      // (their first columns)
 SG.town = {
     place: function (segments) {
@@ -294,7 +294,9 @@ SG.town = {
         return map + '\n' + walk.split('').map(function (c, x) { return SYM[c === '=' ? 'boardwalk' : 'sand ' + (x & 1)]; }).join('') +
             '\n' + walk.split('').map(function (c, x) { return SYM['earth 0']; }).join('');
     },
-    backdrop: function (x, y) {
+    backdrop: function (x, y) { return SG.town.sky(x, y, CLOUDS, BUTTES); },
+    // (another town's clouds and buttes: their first columns)
+    sky: function (x, y, CLOUDS, BUTTES) {
         if (y === 0) return 'sky 1';
         if (y === 2) return 'sky 2';
         if (y === 3) return 'sky 3';

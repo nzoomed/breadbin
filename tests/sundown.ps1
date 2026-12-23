@@ -233,10 +233,10 @@ foreach ($a in @(@(1, 150, 143, 171, 11, 12, 8, 'Main Street'), @(2, 185, 175, 2
 # locked until the ambush is beaten (levels 1-3: LEVEL COMPLETE, gstate 2; the
 # last: THE END, gstate 4). On the goal with the gang there, the level goes on;
 # with every enemy beaten (as if shot), it ends.
-foreach ($g in @(@(1, 163, 11, 'the jail door', 2, 12), @(2, 199, 10, 'the stagecoach', 2, 14), @(3, 149, 10, "the mine's gate", 2, 16), @(4, 168, 10, "the gang's cabin door", 4, 17))) {
+foreach ($g in @(@(1, 163, 11, 'the jail door', 2, 12), @(2, 199, 10, 'the stagecoach', 2, 14), @(3, 149, 10, "the mine's gate", 2, 16), @(4, 168, 10, "the gang's cabin door", 2, 17))) {
     $vm = Start-Game (New-GameAt $g[0] $g[1] $g[2] "goal$($g[0])")
     try {
-        $what = if ($g[4] -eq 4) { 'THE END' } else { 'LEVEL COMPLETE' }
+        $what = 'LEVEL COMPLETE'
         $held = -not (Wait-Mem $vm $lbl['gstate'] $g[4] 3)
         $n = (Get-Mem $vm $lbl['ob_n'] 1)[0]
         Check "level $($g[0]): $($g[3]) stays locked while the gang is there" $held
@@ -344,7 +344,7 @@ try {
     Check "and up at the mouth goes back to the hall (x $(Get-Word $vm 'px'))" ((Get-Word $vm 'px') -eq 110 * 16 + 2)
 } finally { Stop-ViceMon $vm }
 
-# the Hideout's open cabin (level4.js): its door is column 97, and column 182 of the room from column 179 on
+# the Hideout's open cabin (level4.js): its door is column 97, and column 196 of the room from column 193 on
 $vm = Start-Game (New-GameAt 4 97 10 'cabin-door' -NoEnemies)
 try {
     Hold $vm 0 5
@@ -352,9 +352,9 @@ try {
     Hold $vm 1 2
     Hold $vm 0 10
     $x = Get-Word $vm 'px'
-    Check "the Hideout: up at the open door goes into the cabin (x $x, camera $(Get-Word $vm 'camx'))" ($x -eq 182 * 16 + 2 -and (Get-Word $vm 'camx') -eq 179 * 16)
+    Check "the Hideout: up at the open door goes into the cabin (x $x, camera $(Get-Word $vm 'camx'))" ($x -eq 196 * 16 + 2 -and (Get-Word $vm 'camx') -eq 193 * 16)
     Save-Shot $vm "$out\shot-4-inside.png"
-    Put-At $vm (187 * 16) 10
+    Put-At $vm (201 * 16) 10
     Hold $vm 0 40
     $r = Jump $vm 8 30
     Check "the cabin: a jump from the floor lands in the loft (row $r)" ($r -eq 7)
@@ -362,12 +362,12 @@ try {
     for ($i = 0; $i -lt 12 -and -not (Get-Mem $vm $lbl['key_on'] 1 -Hold)[0]; $i++) { Hold $vm 8 8 }
     Check 'walking right in the loft gets the key' ((Get-Mem $vm $lbl['key_on'] 1 -Hold)[0] -eq 1)
     foreach ($d in @(8, 'right'), @(4, 'left')) {
-        Put-At $vm ($(if ($d[0] -eq 8) { 194 } else { 175 }) * 16) 10
+        Put-At $vm ($(if ($d[0] -eq 8) { 208 } else { 189 }) * 16) 10
         Hold $vm 0 5
         Hold $vm $d[0] 80
         Check "at the cabin's $($d[1]) end the floor goes on (x $(Get-Word $vm 'px'), row $(Get-Row $vm))" ((Get-Row $vm) -eq 10 -and (Get-Mem $vm $lbl['lives'] 1 -Hold)[0] -eq 3)
     }
-    Put-At $vm (182 * 16) 10
+    Put-At $vm (196 * 16) 10
     Hold $vm 0 5
     Hold $vm 1 2
     Hold $vm 0 6

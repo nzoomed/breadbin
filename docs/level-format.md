@@ -209,7 +209,7 @@ a colour below 8 in the map. Only lines 2-12 of the ridge's 16 move, so lines 0-
 13-15 full. Where something stands in front, its tile must not show the layers' own pixels, as those couldn't move with the rest.
 2: the rows of characters above byte 82 (the row where the background changes colour) stand still from side to side: stars, a
 moon. The screen always shows the same 40 columns of them, so in those rows the map must repeat every 32 tiles (from its left
-end; the first 20 show), up to 6 tiles past the first room's end, and nothing else can stand there. The row of byte 82
+end; the first 20 show), up to 6 tiles past the first room's end, and nothing else can stand there (Sundown Gulch puts a room of plain sky, 20 tiles that nobody enters, before its cabins). The row of byte 82
 should be one colour all across. In the other rooms nothing stands still.
 
 **A band of another background colour** (bytes 88-91; the engine: `src/sky.inc`): from a line of one row of characters to line 3

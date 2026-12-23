@@ -385,6 +385,7 @@ load_level:
 :       stx lname + 6
         ora #'0'
         sta lname + 7
+        jsr tune_keep           ; (the file may reach over the tune: music.inc)
 @again: lda #3
         sta g_tries
 @try:   lda #$ff

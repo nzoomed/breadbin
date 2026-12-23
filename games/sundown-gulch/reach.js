@@ -129,3 +129,28 @@ SG.unreachable = function (v) {
     });
     return out;
 };
+
+// Where, in the ambush (columns from .. to), an enemy that comes back would find no way in: it comes from just
+// off the screen, left or right, at its place's height (ob_edge, src/enemies.inc). Lists it by the sheriff's column.
+SG.noWayIn = function (v, from, to) {
+    var rows = v.map.rows, H = v.map.height, end = ((v.rooms && v.rooms[0]) || v.map.width) * 16, out = [];
+    function at(cx, cy) { var r = rows[cy >> 1], t = r && r[cx >> 1]; return t === undefined ? 0 : v.charAttr[v.tiles[t].chars[(cy & 1) * 2 + (cx & 1)]]; }
+    function free(x, y, falls) {
+        x &= ~7;
+        if (x < 0 || x + 15 >= end) return false;
+        for (var c = x >> 3, r = y * 2; r < H * 2; r++) {
+            var a = at(c, r) | at(c + 1, r);
+            if (r < y * 2 + 2) { if (a & LF.ATTR_SOLID) return false; } else if (!falls || a & (LF.ATTR_SOLID | LF.ATTR_ONEWAY)) return true;
+        }
+        return false;
+    }
+    v.objects.forEach(function (o) {
+        if (!o.again) return;
+        for (var px = from * 16, bad = []; px < to * 16; px += 2) {
+            var cam = Math.max(0, Math.min(end - 320, px - 160)), g = v.enemyTypes[o.type].gravity;
+            if (!free(cam - 24, o.y, g) && !free(cam + 336, o.y, g)) bad.push(px >> 4);
+        }
+        if (bad.length) out.push('the enemy at column ' + o.x + ', row ' + o.y + ', with the sheriff at columns ' + bad[0] + ' to ' + bad[bad.length - 1]);
+    });
+    return out;
+};

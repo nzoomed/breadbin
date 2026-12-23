@@ -22,6 +22,7 @@ var SG = window.SG || (window.SG = {});
 SG.make = function () {
     'use strict';
     var notes = [];
+    if (window.LOAD_ERRORS && LOAD_ERRORS.length) throw new Error(LOAD_ERRORS.join('\n'));
 
     // ---- characters and tiles --------------------------------------------------
     var PIX = { '.': 0, 'b': 1, 'k': 2, 'Y': 3 };
@@ -156,6 +157,7 @@ SG.make = function () {
         function plain(n) { return !byName[n] || !byName[n].rows.some(function (r) { return /[^.]/.test(r); }); }
         // Is the tile gone once the player takes it: a coin, a pickup, a key?
         function taken(n) {
+            tileNamed(n);
             var a = four(byName[n].attr).map(attrOf).reduce(function (s, v) { return s | v; }, 0);
             return !!(a & LF.ATTR_COIN) && !(a & (LF.ATTR_BLOCK | LF.ATTR_GOAL));
         }
@@ -299,6 +301,12 @@ SG.make = function () {
             }
         });
         if (!start) throw new Error(L.name + ': no player start (@)');
+        // ambush: { from, to, times }: the enemies of those columns, from the left, come back so often
+        if (L.ambush) {
+            var gang = objects.filter(function (o) { return o.x >= L.ambush.from && o.x < L.ambush.to; }).sort(function (a, b) { return a.x - b.x || a.y - b.y; });
+            if (gang.length !== L.ambush.times.length) throw new Error(L.name + ': ' + gang.length + ' enemies in the ambush, not ' + L.ambush.times.length);
+            L.again = gang.map(function (o, i) { return { x: o.x, y: o.y, times: L.ambush.times[i] }; }).filter(function (a) { return a.times; });
+        }
         // again: [{x, y, times}]: the enemies that come back once beaten
         (L.again || []).forEach(function (a) {
             var e = objects.filter(function (o) { return o.x === a.x && o.y === a.y; })[0];
@@ -366,7 +374,14 @@ SG.make = function () {
     // everything in each level within reach (reach.js)
     var far = [];
     p.levels.forEach(function (L, i) {
+        // a sky that stands still (docs/level-format.md) repeats every 32 tiles, up to 6 tiles past the first room's end
+        var V = Levels.view(p, i), c = V.colours, R = V.map.rows;
+        if (c.far & 2) for (var y = 0; y < c.skyRow >> 1; y++) for (var x = 32; x < Math.min(R[y].length, (V.rooms[0] || R[y].length) + 6); x++)
+            if (R[y][x] !== R[y][x % 32]) { far.push(L.name + ': the still sky is broken at column ' + x + ', row ' + y); x = 1e9; }
         SG.unreachable(Levels.view(p, i)).forEach(function (m) { far.push(L.name + ': out of reach: ' + m); });
+        var gang = Levels.view(p, i).objects.filter(function (o) { return o.again; });
+        if (gang.length) SG.noWayIn(Levels.view(p, i), Math.min.apply(null, gang.map(function (o) { return o.x; })) - 4, Math.max.apply(null, gang.map(function (o) { return o.x; })) + 5)
+            .forEach(function (m) { far.push(L.name + ': no way in for ' + m); });
     });
     if (far.length) throw new Error(far.join('\n'));
     notes.push('Every coin, pickup, box, gunman, bandit and goal is within reach');

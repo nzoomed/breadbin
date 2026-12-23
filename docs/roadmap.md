@@ -11,7 +11,7 @@ Written 11 December 2026, after phase 10 (blocks and pickups). Every test passed
 In no fixed order yet; feedback from players may change it.
 
 1. **A faster engine**, making more of the hardware: F18.
-2. **A longer Sundown Gulch**, with more levels: S1.
+2. **More to do in Sundown Gulch**, now that it has 16 levels, and a way to carry on after a game over: S1.
 
 Released in 0.4.0: the flickering line in the Hideout's sky (B6), the shake on diagonal jumps (B7), enemies that keep coming
 (F19), and the first speed work in F18.
@@ -20,6 +20,16 @@ Released in 0.4.1: the enemy stuck at the edge of the saloon (B8), more speed (F
 file of its own on a disk or cartridge.
 
 ## Bugs
+
+### B9. The game goes wrong after a level is loaded from the disk - fixed after 0.4.1
+
+A level's file is loaded where the game file's level was, and may reach past `$5900`, where the tune is: its first bytes were
+overwritten, and the music player could hang the game. In 0.4.1 only level 1's file reached that far
+(to `$59CE`; in older releases none did), so it could happen in Sundown Gulch after a game over in levels 2 to 4, when level 1 is loaded again
+(tried in VICE: no music, and the next game starts in the wrong level with a broken picture). As the engine
+grew the files moved up, and after 0.4.1 level 2 did it too. Now the tune's memory is set aside before a level loads and put back once
+the map has moved (`tune_keep`, `tune_back`, `src/music.inc`; 36 bytes). The tests started each level from a game file of its own,
+which brings the tune along; `tests\through.ps1` plays the disk itself from the title to THE END.
 
 ### B1. A sprite glitch when an interrupt lands inside a decimal sum - fixed
 
@@ -610,17 +620,20 @@ a turbo loader with coloured stripes in the border. What it would take:
 
 ### S1. A longer game (L, in steps)
 
-Four levels are soon played through. The plan is more levels, and more to do in each.
+**Done after 0.4.1: 16 levels**, as many as the disk holds comfortably (83 of its 664 blocks are left; a level takes about 29). The 12
+new ones are in chapters of 4: Over the Border, Winter, Night. Each new level uses one of the four sets of tiles redrawn in other colours and with some tiles of
+its own (`variants.js`), 2 of them are 20 tiles high, and each has a new map, ambush and way out. The build now also checks that enemies who come back have a way in wherever the
+sheriff stands, and that a still sky isn't broken.
 
-* **Room:** the disk has 446 of its 664 blocks free, and a level takes about 30, so about 14 more would fit.
-  The engine allows 99. What a level can hold is the same however many there are.
-* **More levels,** one at a time, each with a look and an idea of its own. Ideas, none decided: a moving train, a fort,
-  a ghost town, a river with rapids, a ranch at night.
+Still to do: more to do in each level.
+
+* **Room:** two more levels would just fit on the disk; the engine allows 99. What a level can hold is the same however many there are.
+* **Other places,** instead of some that look alike. Ideas, none decided: a moving train, a fort, a river with rapids, a ranch.
 * **More in each level:** more buildings to enter (F16), things to find off the main way, and levels that
   climb as well as run (a level's height is free to choose since F11).
 * **New things to meet,** so that more levels don't feel the same: hazards (F1), moving platforms
   (F3), new enemies, more weapons (F15).
-* **Keeping it fair when it is longer:** a way to carry on from the level reached (a code, or continues), a rising
+* **Keeping it fair now that it is longer:** a game over always goes back to level 1. A way to carry on from the level reached (a code, or continues), a rising
   difficulty, and a high-score table (F8) as a reason to play again.
 
 Each new level gets the checks the others have: everything within reach, and the frames missed in its ambush.

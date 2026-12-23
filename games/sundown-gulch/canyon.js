@@ -141,10 +141,13 @@ SG.canyon = {
                 if (c === '_') return at(x - 1, y) === '#' ? SYM.shelfL : at(x + 1, y) === '#' ? SYM.shelfR : at(x - 2, y) === '#' ? SYM.shelfLo : SYM.shelfRo;
                 if (c !== '#') return c;
                 var s = (at(x - 1, y) === '#' ? '' : 'l') + (at(x + 1, y) === '#' ? '' : 'r'), v = s ? 0 : x & 1;
+                if (s === 'lr') throw new Error('Rock only 1 tile wide at column ' + x + ', row ' + y);
                 return SYM[at(x, y - 1) === '#' ? 'rock' + s + v + (y & 1) : 'top' + s + v];
             }).join('');
         }).join('\n');
     },
+    // (a higher map, by `more` rows: more open sky between the clouds and the buttes)
+    backdropOf: function (more) { return function (x, y) { return y < 5 ? SG.canyon.backdrop(x, y) : y < 5 + more ? 'sky' : SG.canyon.backdrop(x, y - more); }; },
     backdrop: function (x, y) {
         x %= HILLS_W;
         if (y === 0) return 'sky';

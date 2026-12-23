@@ -240,13 +240,23 @@ SG.symbolsFor = function (own) {
     return out;
 };
 
+// A segment's rows. A first line ^ says that the rows above are left out (all open), a last line v2 that the
+// last row comes 2 more times.
+SG.segmentRows = function (s, rows) {
+    var r = s.replace(/^\n/, '').replace(/\n\s*$/, '').split('\n').map(function (x) { return x.trim(); }), up = r[0] === '^', m = /^v(\d+)$/.exec(r[r.length - 1]);
+    if (up) r.shift();
+    if (m) { r.pop(); for (var i = 0; i < +m[1]; i++) r.push(r[r.length - 1]); }
+    while (up && r.length < rows) r.unshift('.');
+    return r;
+};
+
 // A level's map: segments of `rows` rows (each padded with `fill` to its widest
 // row) side by side, then the rows of `bottom` (each a symbol repeated across).
 SG.joinSegments = function (rows, fill, segments, bottom) {
     var out = [];
     for (var i = 0; i < rows; i++) out.push('');
     segments.forEach(function (s, n) {
-        var r = s.replace(/^\n/, '').replace(/\n\s*$/, '').split('\n').map(function (x) { return x.trim(); });
+        var r = SG.segmentRows(s, rows);
         if (r.length !== rows) throw new Error('Segment ' + (n + 1) + ' has ' + r.length + ' rows instead of ' + rows);
         var w = Math.max.apply(null, r.map(function (x) { return x.length; }));
         r.forEach(function (x, y) { out[y] += x + new Array(w - x.length + 1).join(fill); });

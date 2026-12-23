@@ -119,6 +119,8 @@ var TILES = [
 // ---- the level's parts in their places ---------------------------------------------------
 SG.mine = {
     place: ROCK.place,          // (each '#' the right tile of rock)
+    // (a higher map, by `more` rows: more bare cave in the middle)
+    backdropOf: function (more) { return function (x, y) { return y < 9 ? SG.mine.backdrop(x, y) : y < 9 + more ? 'cave' : SG.mine.backdrop(x, y - more); }; },
     backdrop: function (x, y) { return y < 3 ? 'cave dark' : CAVE.at(x % CAVE_W, y - 3); }
 };
 TILES.push({ name: 'cave dark', colour: RED, rows: rep('kkkkkkkk', 16) });

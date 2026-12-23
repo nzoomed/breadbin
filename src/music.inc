@@ -6,7 +6,8 @@
 ; game file's level holds the tune (MS_* in level_format.inc): level_init
 ; copies it to MUSIC_ADDR before anything else is written above $4000 (the
 ; tune may lie there in the loaded file), and clears the offset, so the tune
-; is copied once. The level files loaded later hold no tune.
+; is copied once. The level files loaded later hold no tune, but may reach past
+; MUSIC_ADDR themselves: tune_keep and tune_back.
 ;
 ; The tune's play routine runs once a frame from the main loop, after the
 ; game logic (so a slow frame of the tune delays only the next frame's
@@ -175,13 +176,36 @@ tune_aside:
         sta GV_ASIDE
         rts
 
+; (load_level, before it loads one) The level's file may reach past MUSIC_ADDR, over the tune (and
+; the sprite frames after it): all of it is set aside at TUNE_ASIDE, until tune_back.
+tune_keep:
+        .assert <MUSIC_MAX = 0 && <TUNE_ASIDE = 0 && <MUSIC_ADDR = 0, error, "tune_keep copies whole pages"
+        lda #2
+        sta GV_ASIDE
+        ldx #>MUSIC_ADDR
+        ldy #>TUNE_ASIDE
+tune_pages:                             ; MUSIC_MAX bytes from page X to page Y
+        stx src + 1
+        sty dst + 1
+        lda #0
+        sta src
+        sta dst
+        ldx #>MUSIC_MAX
+        jmp boot_copy
+
 ; (level_move, once the map is at mapdata) What tune_aside set aside, to where
-; it belongs there; then the tune into place.
+; it belongs there; then the tune into place. Or the tune, from tune_keep.
 tune_back:
-        lda GV_ASIDE
+        ldx GV_ASIDE
         beq @done
         lda #0
         sta GV_ASIDE
+        dex
+        beq @map
+        ldx #>TUNE_ASIDE
+        ldy #>MUSIC_ADDR
+        bne tune_pages          ; (always; a level's file holds no tune of its own)
+@map:
         LV_PTR LF_OFS_MAP, lv_src
         lda #<MUSIC_ADDR        ; mapdata + (MUSIC_ADDR - the map in the block)
         sec

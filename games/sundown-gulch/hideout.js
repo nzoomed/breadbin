@@ -160,9 +160,11 @@ SG.hideout = {
             });
         }).join('\n');
     },
-    backdrop: function (x, y) {
+    // (cabin: the column its rooms start at)
+    backdrop: function (x, y) { return SG.hideout.night(x, y, 193); },
+    night: function (x, y, cabin) {
         var m;
-        if (x >= 179) return y < 6 || y > 10 ? 'deep' : 'sky';          // in the cabin
+        if (x >= cabin) return y < 6 || y > 10 ? 'deep' : 'sky';          // in the cabin
         if (y >= 11) return y === 11 ? 'deep 1' : 'deep';
         if (y === 10) return 'sky';
         if (y === 9) return 'haze';
