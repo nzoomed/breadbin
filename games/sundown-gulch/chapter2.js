@@ -126,10 +126,10 @@ rrrZrrrrr..
 rRr[rrrRr..
 rrr]rrrrr.x
 `],
-// (in the hotel: the way up is by the shelves)
+// (in the hotel: the way up is by the shelves; solid above the ceiling, or a jump from upstairs ends on top of it for good)
 { room: `
-#......................#
-#......................#
+########################
+########################
 #======================#
 #.....L.......L........#
 #......................#

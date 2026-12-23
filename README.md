@@ -152,7 +152,7 @@ From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` 
 .\tests\sky.ps1           # a second background colour for the sky, in VICE, PAL and NTSC: it changes on the right line at every height of the screen
 .\tests\goals.ps1         # checkpoints and locked goals, frame by frame in VICE: locked while enemies near it are not beaten, open once they are; a checkpoint becomes the start, a life lost starts there
 .\tests\sundown.ps1       # Sundown Gulch (games\sundown-gulch) built and played in VICE: the title picture and song, hearts and shots, gunmen that shoot, a jump in each of the first 4 levels, a chasm, the saloon's door, the room behind it and the key upstairs, each level's goal locked until the ambush is beaten, the Hideout's gang coming back 4 at a time, a lamp post (checkpoint)
-.\tests\levels.ps1        # Sundown Gulch's levels 5 to 16 (after make.ps1): the start, every door, the ambush, the locked way out (-Levels 5,6 -Port n: some of them; two runs at once halve the time)
+.\tests\levels.ps1        # Sundown Gulch's levels 5 to 16 (after make.ps1): the start, every door, a jump upstairs, the ambush, the locked way out (-Levels 5,6 -Port n: some of them; two runs at once halve the time)
 .\tests\through.ps1       # Sundown Gulch's disk (after make.ps1) from the title to THE END, every level loaded by the one before it (-From, -To, -Port: part of it)
 .\tests\speed.ps1         # Sundown Gulch's ambushes (after make.ps1), the sheriff fighting in them: the frames the game misses; the music must not miss any
 .\tests\where.ps1         # the same fights: where each frame's time goes, part by part, and in the late frames (a table, and build\where-*.csv); about 25 minutes

@@ -31,6 +31,13 @@ grew the files moved up, and after 0.4.1 level 2 did it too. Now the tune's memo
 the map has moved (`tune_keep`, `tune_back`, `src/music.inc`; 36 bytes). The tests started each level from a game file of its own,
 which brings the tune along; `tests\through.ps1` plays the disk itself from the title to THE END.
 
+### B10. Stuck on top of a room's ceiling - fixed after 0.4.1
+
+Sundown Gulch, level 5's hotel, and both rooms of level 13 (neither level is in a release): a jump from upstairs caught the ceiling, a platform from wall
+to wall, and there was no way down. A platform is caught by a jump up to 7 pixels short (`collide_y`, `@probe`, `src/player.inc`: kept, as it feels
+forgiving), which the build's check of the maps didn't know. It is solid above those ceilings now, and `reach.js` lands
+as the engine does and also lists every place there is no way on from.
+
 ### B1. A sprite glitch when an interrupt lands inside a decimal sum - fixed
 
 The score is added in decimal mode, and `flip_irq` (`src/mux.inc`) added without switching it off, so
@@ -638,7 +645,7 @@ Still to do: more to do in each level.
   Their code is where a level loses no room by it (17 bytes went to the main code); HICODE and LOWCODE are now all but full (4 and 26 bytes).
   Still open: a code to carry on another day, a rising difficulty, and a high-score table (F8) as a reason to play again.
 
-Each new level gets the checks the others have: everything within reach, and the frames missed in its ambush.
+Each new level gets the checks the others have: everything within reach, no place without a way on, and the frames missed in its ambush.
 
 ## Smaller improvements
 

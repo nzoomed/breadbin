@@ -3,7 +3,8 @@
 // (they must be beaten, and can't be stomped), and the goal. It walks and jumps
 // from the start as src/player.inc moves the player (the game's own physics;
 // enemies left out), trying jumps from every place it can stand, and lists what
-// it never gets to. make.js stops if the list isn't empty.
+// it never gets to; also every place from which there is no way on to the goal
+// (such as the top of a room's ceiling). make.js stops if the list isn't empty.
 var SG = window.SG || (window.SG = {});
 
 SG.unreachable = function (v) {
@@ -28,14 +29,21 @@ SG.unreachable = function (v) {
     }
     var LAND = LF.ATTR_SOLID | LF.ATTR_ONEWAY;
     var touched = {}, bumped = {}, seen = {}, queue = [];
+    var from = null, back = {}, ends = {};                       // the place moved from; the places each can be got to from; those that get to the goal
+    function goalAt(tx, ty) {
+        var t = rows[ty] && rows[ty][tx], a = t === undefined ? 0 : v.charAttr[v.tiles[t].chars[0]] | v.charAttr[v.tiles[t].chars[3]];
+        return (a & LF.ATTR_GOAL) && (a & LF.ATTR_GIVES) !== LF.GOAL_CHECK;
+    }
     function touch(x, y) {
         var tx = Math.floor((x + PW / 2) / 16);
+        if (from && (goalAt(tx, Math.floor((y + 4) / 16)) || goalAt(tx, Math.floor((y + PH - 5) / 16)))) ends[from] = true;
         touched[tx + ',' + Math.floor((y + 4) / 16)] = touched[tx + ',' + Math.floor((y + PH - 5) / 16)] = true;
     }
     function stand(x, y) {
         x = Math.max(0, Math.min(W * 16 - PW, Math.round(x / 4) * 4));
         if (!inRow(x, y + PH, LAND) || inSide(x, y)) return;
         var k = x + ',' + y;
+        if (from) (back[k] = back[k] || {})[from] = true;
         if (!seen[k]) { seen[k] = true; queue.push([x, y]); }
     }
     // one move: from (x, y), speed vx, pushing `dir`, then `dir2` from frame `turn`; jump held `held` frames (0: no jump)
@@ -51,6 +59,7 @@ SG.unreachable = function (v) {
             if (inSide(nx, y)) { nx = x; vx = 0; }
             x = nx;
             var ny = y + vy / 256;
+            if (ny < 0) { ny = 0; vy = 0; }                      // the top of the map is a ceiling
             if (vy < 0) {
                 if (inRow(x, ny, LF.ATTR_SOLID)) {               // the head hits something
                     for (var c = Math.floor(x / 8); c <= Math.floor((x + PW - 1) / 8); c++)
@@ -61,6 +70,9 @@ SG.unreachable = function (v) {
                 var r0 = Math.ceil((y + PH) / 8), r1 = Math.floor((ny + PH) / 8);
                 for (var r = r0; r <= r1; r++)
                     if (inRow(x, r * 8, LAND)) { touch(x, r * 8 - PH); stand(x, r * 8 - PH); return; }
+                // the feet in a platform's top 8 pixels: it holds the player there too, though they never got above it
+                // (collide_y, @probe: a jump up to 7 pixels short still catches a platform)
+                if (inRow(x, ny + PH, LAND)) { touch(x, Math.floor(ny)); stand(x, Math.floor(ny)); return; }
             }
             y = ny;
             if (y > H * 16) return;
@@ -73,6 +85,7 @@ SG.unreachable = function (v) {
     stand(sx, sy);
     while (queue.length) {
         var q = queue.pop(), x = q[0], y = q[1];
+        from = x + ',' + y;
         touch(x, y);
         (v.doors || []).forEach(function (d) {                   // through a door, from either side
             [[d.x, d.y, d.tx, d.ty], [d.tx, d.ty, d.x, d.y]].forEach(function (e) {
@@ -112,6 +125,17 @@ SG.unreachable = function (v) {
         });
     });
     if (goals && !goal) out.push('the goal');
+    // back from the goal: a place not met on the way is one the sheriff can't leave
+    var free = {}, todo = Object.keys(ends);
+    todo.forEach(function (k) { free[k] = true; });
+    while (todo.length) Object.keys(back[todo.pop()] || {}).forEach(function (k) { if (!free[k]) { free[k] = true; todo.push(k); } });
+    var stuck = {};
+    if (goal) Object.keys(seen).forEach(function (k) {
+        if (free[k]) return;
+        var c = k.split(','), r = Math.floor((+c[1] + PH) / 16), tx = Math.floor((+c[0] + PW / 2) / 16);
+        stuck[r] = stuck[r] ? [Math.min(stuck[r][0], tx), Math.max(stuck[r][1], tx)] : [tx, tx];
+    });
+    Object.keys(stuck).forEach(function (r) { out.push('a way on from the top of row ' + r + ', columns ' + stuck[r][0] + ' to ' + stuck[r][1]); });
     // the ends of a room: a floor there, so that nobody walks off it into a hole that can't be seen
     [0].concat(v.rooms || []).forEach(function (x, i, all) {
         [x, (i + 1 < all.length ? all[i + 1] : W) - 1].forEach(function (c) {

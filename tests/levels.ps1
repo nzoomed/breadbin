@@ -98,6 +98,24 @@ foreach ($l in $Levels.Split(',') | ForEach-Object { [int]$_ }) {
         } finally { Stop-ViceMon $vm }
     }
 
+    # a jump from upstairs in a room: never up onto its ceiling, where there is no way down (a platform is caught up to 7 pixels short)
+    $n = 0
+    foreach ($r in $v.rooms) {
+        $n++; $to = if ($n -lt $v.rooms.Count) { $v.rooms[$n] } else { $v.map.width }
+        $one = { param($x, $y) $set.charAttr[$set.tiles[$v.map.rows[$y][$x]].chars[0]] -band 2 }
+        # (a ceiling of boards from wall to wall, 4 above a floor)
+        $top = 0..($v.map.height - 6) | Where-Object { $y = $_; (& $one ($r + 2) $y) -and (& $one ($r + 2) ($y + 4)) -and -not (($r + 1)..($to - 2) | Where-Object { -not (& $one $_ $y) }) } | Select-Object -First 1
+        if ($null -eq $top) { continue }
+        $vm = Start-Game (New-GameAt $l ($r + 2) ($top + 3) "l$l-$Port" -NoEnemies)
+        try {
+            Hold $vm 0 10; $from = (Get-Word $vm 'py') + 20
+            Hold $vm 1 45; Hold $vm 0 3; Hold $vm 1 45; Hold $vm 0 45
+            $feet = (Get-Word $vm 'py') + 20
+            Save-Shot $vm "$out\shot-$l-upstairs-$r.png"
+            Check "${name}: a jump upstairs in the room at column $r comes down again (feet at $from, then $feet)" ($from -eq ($top + 4) * 16 -and $feet -eq $from)
+        } finally { Stop-ViceMon $vm }
+    }
+
     # the ambush, as in sundown.ps1: whoever comes back and is on the screen is beaten, one at a time
     $vm = Start-Game (New-GameAt $l $gang[0].x $gang[0].y "l$l-$Port")
     try {
