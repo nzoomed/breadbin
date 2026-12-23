@@ -154,6 +154,15 @@ var TILES = [
 SG.hideout = {
     // each '#' the right tile of ground; a cabin's wall with its corners
     place: function (text) {
+        // the cabins whole: a roof one tile wider than the wall on each side, chimneys on its flat part
+        var g = text.split('\n');
+        g.forEach(function (r, y) {
+            for (var m, re = /\/-+;/g; (m = re.exec(r));) for (var d = 1; d <= 2; d++) {
+                var wall = (g[y + d] || '').substr(m.index, m[0].length);
+                if (!/^[^wWdDej][wWdDej]+[^wWdDej]$/.test(wall)) SG.faults.push('a cabin\'s wall that does not fit its roof: column ' + m.index + ', row ' + (y + d) + ': "' + wall + '" under "' + m[0] + '"');
+            }
+            for (var x = 0; x < r.length; x++) if (r[x] === 'u' && (g[y + 1] || '')[x] !== '-') SG.faults.push('a chimney off the roof: column ' + x + ', row ' + y);
+        });
         return EARTH.place(text).split('\n').map(function (r) {
             return r.replace(/(\{?)([wWdDej]+)(\}?)/g, function (all, left, m, right) {
                 return left + (left ? m : m.replace(/^w/, '{')).replace(/w$/, right ? 'w' : '}') + right;

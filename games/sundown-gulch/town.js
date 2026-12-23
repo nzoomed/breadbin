@@ -57,6 +57,7 @@ var CAPS = {
     barn: { A: curve(function (x) { return 14 - 2 * x; }, WALLS.planks), M: curve(function () { return 0; }, WALLS.planks) }
 };
 Object.keys(CAPS).forEach(function (k) { CAPS[k].B = flip(CAPS[k].A); });
+CAPS.barn.B = curve(function (x) { return 2 * x; }, WALLS.planks);      // (its planks run on from the middle's)
 // a balcony's rail along the wall, and a post of the porch
 var BALCONY = WALLS.boards.slice(0, 8).concat(['bbbbbbbb', 'kkkkkkkk', 'bkYYbkYY', 'bkYYbkYY', 'bkYYbkYY', 'bkYYbkYY', 'bbbbbbbb', 'kkkkkkkk']);
 var PORCH = WALLS.boards.map(function (r) { return r.substr(0, 2) + 'kbbk' + r.substr(6); });
@@ -279,6 +280,17 @@ SG.town = {
             function isFront(x, y) { return front && x >= 0 && x < g[y].length && '_-rRdDSbpAMB[]Z'.indexOf(g[y][x]) >= 0; }
             for (var i = 0; i < w; i++) walk += isFront(i, 11) ? '=' : '.';
             if (!front) return seg;
+            // the building whole: wall under all of its roof, a barn's roof as wide as it is, chimneys on the roof
+            function fault(x, y, what) { SG.faults.push(what + ': ' + part(x) + ', column ' + x + ', row ' + y + ' of "' + g[y] + '"'); }
+            for (var c = 0; c < w; c++) {
+                for (var y0 = 0; y0 < 12 && g[y0][c] !== '_'; y0++) if (g[y0][c] === 'u' && g[y0 + 1][c] !== '_') fault(c, y0, 'a chimney off the roof');
+                if (y0 === 12) { if (isFront(c, 11)) fault(c, 11, 'a wall with no roof'); continue; }
+                for (var y1 = y0; y1 < 12; y1++) if (!isFront(c, y1)) fault(c, y1, 'a hole in a wall');
+                if (FRONTS[part(c)].cap === 'barn') {
+                    var end = part(c - 1) !== part(c) || !isFront(c - 1, y0) ? 'A' : part(c + 1) !== part(c) || !isFront(c + 1, y0) ? 'B' : '';
+                    if (end ? g[y0 - 1][c] !== end : '.AB'.indexOf(g[y0 - 1][c]) >= 0) fault(c, y0 - 1, 'a barn\'s roof that does not fit');
+                }
+            }
             return g.map(function (r, y) {
                 return r.split('').map(function (c, x) {
                     var n = part(x), side = !isFront(x - 1, y) || part(x - 1) !== n ? ' left' : !isFront(x + 1, y) || part(x + 1) !== n ? ' right' : '';

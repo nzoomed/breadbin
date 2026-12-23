@@ -154,6 +154,28 @@ SG.unreachable = function (v) {
     return out;
 };
 
+// The enemies who can't be stomped and walk between two walls with too little room for the sheriff to drop in and
+// shoot (bullets fly level): under 8 tiles for one, 12 for more.
+SG.boxedIn = function (v) {
+    var rows = v.map.rows, H = v.map.height, W = v.map.width, pits = {}, out = [];
+    function a(x, y) { return x < 0 || x >= W ? LF.ATTR_SOLID : y < 0 || y >= H ? 0 : v.tiles[rows[y][x]].chars.reduce(function (q, c) { return q | v.charAttr[c]; }, 0); }
+    v.objects.forEach(function (o) {
+        var e = v.enemyTypes[o.type], y = o.y;
+        if (!e.gravity || e.stomp) return;
+        while (y + 1 < H && !(a(o.x, y + 1) & (LF.ATTR_SOLID | LF.ATTR_ONEWAY))) y++;
+        var ends = [-1, 1].map(function (d) {                    // the last column before a wall; null: he can walk off, or be shot at from further away
+            for (var x = o.x; !(a(x + d, y) & LF.ATTR_SOLID); x += d) if (!(a(x + d, y + 1) & (LF.ATTR_SOLID | LF.ATTR_ONEWAY))) return null;
+            return x;
+        });
+        if (ends[0] === null || ends[1] === null) return;
+        var k = ends.join(' to ') + ', row ' + y;
+        pits[k] = pits[k] || { wide: ends[1] - ends[0] + 1, n: 0 };
+        pits[k].n++;
+    });
+    Object.keys(pits).forEach(function (k) { if (pits[k].wide < (pits[k].n > 1 ? 12 : 8)) out.push(pits[k].n + ' boxed in at columns ' + k); });
+    return out;
+};
+
 // Where, in the ambush (columns from .. to), an enemy that comes back would find no way in: it comes from just
 // off the screen, left or right, at its place's height (ob_edge, src/enemies.inc). Lists it by the sheriff's column.
 SG.noWayIn = function (v, from, to) {

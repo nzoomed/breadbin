@@ -25,7 +25,7 @@ rrrrrrrrr.rrrrrr
 ---------.------
 rRrrdrrRr.rrdrdr
 rrrrDrrrrxrrDrDr
-`.replace('..AMMB...AMMMB..', '..AMMB....AMMB..').replace('g.rRRr...ArRrB.g', 'g.rRRr..gArRRrBg').replace('AMMB..\n', 'AMMB..\n')],
+`.replace('..AMMB...AMMMB..', '..AMMB.....AMMB.').replace('g.rRRr...ArRrB.g', 'g.rRRr.g..ArRRrB')],
 `
 ^
 .......v........
@@ -35,7 +35,7 @@ rrrrDrrrrxrrDrDr
 ..i//i....i...i.
 ..i^+i....i...i.
 ..i..i.XX.i...i.
-Xgi..iXXXXi.x.iX
+.gi..iXXXXi.x.i.
 `,
 ['saloon', `
 ^
@@ -77,7 +77,7 @@ rrprDrprrsrrrDrr
 ....lttj..v...
 ...PBBBBP.....
 ...i....i.X...
-qXxi.g..iXX.a.
+q.xi.g..iXX.a.
 `,
 ['barber', `
 ^
@@ -221,8 +221,8 @@ v2
 #####.................
 #####.................
 #######...............
-#######..x...C........
-#########......q.x.SR.
+#######..x............
+#########..C...q.x.SR.
 ######################
 v2
 `,
@@ -431,7 +431,7 @@ var map = [
 `
 ^
 .C................C.
-.Y@.a.f..x..OO..x.Y.
+.Y@.a.f..x..O...x.Y.
 ####################
 v2
 `,

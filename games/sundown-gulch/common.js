@@ -4,6 +4,7 @@
 // 16 rows of 8 double-wide pixels:  .  background   b  shared colour 1
 //   k  shared colour 2   Y  the tile's own colour
 var SG = window.SG || (window.SG = {});
+SG.faults = [];                 // what the maps' parts find wrong as they are put together (make.js stops at them)
 
 SG.parts = (function () {
     var C = { BLACK: 0, WHITE: 1, RED: 2, CYAN: 3, PURPLE: 4, GREEN: 5, BLUE: 6, YELLOW: 7 };

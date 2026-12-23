@@ -70,7 +70,8 @@ Controls: joystick in port 2. Left and right to walk, up to jump, fire to shoot.
 ## Change it
 
 Making the game also checks that the sheriff can get to every coin, pickup, box, gunman and bandit
-(`reach.js`), and stops with a list of what is out of reach, and of any place he could get to but not away from. It also stops where an outlaw who comes back would find
+(`reach.js`), and stops with a list of what is out of reach, and of any place he could get to but not away from. It stops as well at a building that isn't whole (a hole in its wall, a
+barn's roof narrower than the barn, a chimney off the roof), scenery that hangs in the air, and enemies boxed in where there is no room to shoot them. It also stops where an outlaw who comes back would find
 no way in from either side of the screen.
 
 Open `sundown-gulch.c64proj` in the editor (`editor.bat`, then Open). Everything can be

@@ -260,6 +260,7 @@ SG.make = function () {
     // ---- levels ---------------------------------------------------------------------
     var ENEMY = {}, holes = [];
     SG.enemies.forEach(function (e, i) { ENEMY[e.symbol] = i; });
+    var STANDS = /^(cactus|bones|ribs|scrub|fire|campfire|fence|rail|trough .*|wheel|boulder|dead tree|pine|spire|stones|tools|ore|wheelbarrow|crate|barrel|cart .*|rails|tunnel|lamp post|coach wheel .*|coach under)$/;
     function level(L) {
         if (!(L.tileSet in setIndex)) throw new Error(L.name + ': no tile set called "' + L.tileSet + '"');
         var set = sets[setIndex[L.tileSet]];
@@ -312,6 +313,19 @@ SG.make = function () {
             var e = objects.filter(function (o) { return o.x === a.x && o.y === a.y; })[0];
             if (!e) throw new Error(L.name + ': no enemy at column ' + a.x + ', row ' + a.y + ' to come back');
             e.again = a.times;
+        });
+        // what stands on the ground does: the enemies are let down to it, and scenery in the air is a fault
+        function land(x, y) {
+            var t = y < h && set.stored.tiles[rows[y][x]];
+            return !!t && t.chars.some(function (ch) { return set.stored.charAttr[ch] & (LF.ATTR_SOLID | LF.ATTR_ONEWAY); });
+        }
+        objects.forEach(function (o) {
+            if (!SG.enemies[o.type].gravity) return;
+            for (var y = o.y; y < h - 1 && !land(o.x, y + 1); y++);
+            if (y < h - 1) o.y = y;
+        });
+        text.forEach(function (r, y) {
+            for (var x = 0; x < r.length; x++) if (STANDS.test(set.symbols[r[x]] || '') && !land(x, y + 1)) SG.faults.push(L.name + ': the ' + set.symbols[r[x]] + ' at column ' + x + ', row ' + y + ' hangs in the air');
         });
         notes.push(L.name + ' (' + L.tileSet + '): ' + w + ' x ' + h + ' tiles, ' + objects.length + ' enemies' +
             (L.again ? ', ' + L.again.reduce(function (n, a) { return n + a.times; }, objects.length) + ' with those that come back' : ''));
@@ -373,13 +387,14 @@ SG.make = function () {
     var res = Levels.check(p);
     if (res.errors.length) throw new Error(res.errors.join('\n'));
     // everything in each level within reach (reach.js)
-    var far = [];
+    var far = SG.faults.slice();                                 // (the buildings: town.js, hideout.js)
     p.levels.forEach(function (L, i) {
         // a sky that stands still (docs/level-format.md) repeats every 32 tiles, up to 6 tiles past the first room's end
         var V = Levels.view(p, i), c = V.colours, R = V.map.rows;
         if (c.far & 2) for (var y = 0; y < c.skyRow >> 1; y++) for (var x = 32; x < Math.min(R[y].length, (V.rooms[0] || R[y].length) + 6); x++)
             if (R[y][x] !== R[y][x % 32]) { far.push(L.name + ': the still sky is broken at column ' + x + ', row ' + y); x = 1e9; }
         SG.unreachable(Levels.view(p, i)).forEach(function (m) { far.push(L.name + ': out of reach: ' + m); });
+        SG.boxedIn(V).forEach(function (m) { far.push(L.name + ': ' + m); });
         var gang = Levels.view(p, i).objects.filter(function (o) { return o.again; });
         if (gang.length) SG.noWayIn(Levels.view(p, i), Math.min.apply(null, gang.map(function (o) { return o.x; })) - 4, Math.max.apply(null, gang.map(function (o) { return o.x; })) + 5)
             .forEach(function (m) { far.push(L.name + ': no way in for ' + m); });

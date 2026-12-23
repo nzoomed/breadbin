@@ -645,7 +645,7 @@ Still to do: more to do in each level.
   Their code is where a level loses no room by it (17 bytes went to the main code); HICODE and LOWCODE are now all but full (4 and 26 bytes).
   Still open: a code to carry on another day, a rising difficulty, and a high-score table (F8) as a reason to play again.
 
-Each new level gets the checks the others have: everything within reach, no place without a way on, and the frames missed in its ambush.
+Each new level gets the checks the others have: everything within reach, no place without a way on, buildings whole, nothing hanging in the air, no enemy boxed in, and the frames missed in its ambush.
 
 ## Smaller improvements
 

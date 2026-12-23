@@ -33,8 +33,8 @@ rrprDrprr
 ..............
 .....XXXX.....
 .....XUUX.....
-..X..XXXX..X..
-.XXx.UXXU.xXX.
+....XXXXXX....
+.x..XUXXUX..x.
 `,
 ['barber', 'lodge', 8, `
 ^
@@ -98,8 +98,8 @@ rrprDrrrprr
 ....lttj.....
 ....lttj.....
 ...PBBBBP....
-.X.i....i.X..
-qXXi.x..iXX.s
+.X.i....i....
+qXXi.x..i...s
 `,
 // the ambush
 ['bank', 'undertaker', 10, `
@@ -111,12 +111,12 @@ rRrrRrrRr.rRrrrrRr..
 rrrrrrrrr.rrrrrrrr..
 ---------.--------..
 rRrrdrrRr.rRrrdrRr..
-rrrrDrrrraxrrrDrrr.x
+rrrrDrrrrxrrrrDrrrax
 `],
 ['stables', `
 ^
-.AMMMMB...
-ArRrrRrB..
+.AMMMMMB..
+ArRrrrRrB.
 _________h
 rRrrRrrRr.
 rrrrZrrrr.
@@ -287,11 +287,11 @@ var map = [
 .........../........
 ...........&........
 ....................
-......x.............
-.q.o....CrrrrDx.g..s
+....x...............
+.q.o.rCDrrrrrrx.g..s
 ####################
 v2
-`.replace('CrrrrD', '.rCDrr'),
+`,
 // high over the water
 `
 ############################

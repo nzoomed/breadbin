@@ -126,12 +126,12 @@ foreach ($l in $Levels.Split(',') | ForEach-Object { [int]$_ }) {
         $was = @{}; $down = @{}; $beaten = 0; $came = @(); $wait = 0; $slow = 0; $idle = 0; $most = 0; $was10 = -1; $jump = 0
         for ($t = 0; $t -lt 3000; $t++) {
             $idle++
-            # (nobody to be seen: he walks towards the nearest one left, and jumps where he is stuck)
+            # (nobody to be seen: he walks towards the nearest one left, to where that one is now if he has come back and waits off the screen, and jumps where he is stuck)
             $bits = 0
             if ($idle -gt 60) {
                 $px = Get-Word $vm 'px'
                 if ($idle % 10 -eq 0) { if ($px -eq $was10) { $jump = 30 }; $was10 = $px }
-                $to = $list | Where-Object { (Get-B $vm 'ob_st' $_) -lt 2 } | ForEach-Object { $ol[$_] + 256 * $oh[$_] } | Sort-Object { [math]::Abs($_ - $px) } | Select-Object -First 1
+                $to = $list | Where-Object { (Get-B $vm 'ob_st' $_) -lt 2 } | ForEach-Object { if ($was.ContainsKey($_)) { $i = $was[$_]; (Get-B $vm 'e_xl' $i) + 256 * (Get-B $vm 'e_xh' $i) } else { $ol[$_] + 256 * $oh[$_] } } | Sort-Object { [math]::Abs($_ - $px) } | Select-Object -First 1
                 if ($null -ne $to) { $bits = if ($to -lt $px) { 4 } else { 8 } }
                 if ($jump -gt 0) { $jump--; $bits = $bits -bor 1 }
             } else { $was10 = -1; $jump = 0 }
@@ -148,6 +148,8 @@ foreach ($l in $Levels.Split(',') | ForEach-Object { [int]$_ }) {
                 if ($t - $down[$o] -gt $slow) { $slow = $t - $down[$o] }
                 $down.Remove($o)
             } }
+            # (he has walked on, and its place is out of range: it waits there, src/enemies.inc, and its time starts when he is back)
+            if ($down.Count -and $idle -gt 20) { $lo = Get-Word $vm 'act_lo'; $hi = Get-Word $vm 'act_hi'; foreach ($o in @($down.Keys)) { $h = $ol[$o] + 256 * $oh[$o]; if ($h -lt $lo -or $h -ge $hi) { $down[$o] = $t } } }
             $was = $now
             if ($wait) { $wait--; continue }
             foreach ($o in $now.Keys) { $i = $now[$o]; if ($vis[$i]) {
