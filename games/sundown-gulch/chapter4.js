@@ -17,15 +17,15 @@ var map = [
 `,
 ['undertaker', 'stables', 10, `
 ^
-..AMMB...AMMMB..
-g.rRRr...ArRrB.g
+..AMMMB....AMMB.
+g.rRrRrg..ArRRrB
 _________.______
 rRrrrrrRr.rRrrRr
 rrrrrrrrr.rrrrrr
 ---------.------
-rRrrdrrRr.rrdrdr
-rrrrDrrrrxrrDrDr
-`.replace('..AMMB...AMMMB..', '..AMMB.....AMMB.').replace('g.rRRr...ArRrB.g', 'g.rRRr.g..ArRRrB')],
+rRrrdrrRr.rdrrdr
+rrrrDrrrrxrDrrDr
+`],
 `
 ^
 .......v........
@@ -39,8 +39,8 @@ rrrrDrrrrxrrDrDr
 `,
 ['saloon', `
 ^
-..AMMMMB......
-g.rSSSSr..g...
+...AMMMMB.....
+g..rSSSSr.g...
 ____________..
 rRrrRrrRrrRr..
 bbbbbZbbbbbb..
@@ -60,15 +60,15 @@ rrprrDrrrprr.s
 `,
 ['store', 'mill', 10, `
 ^
-..AMMMB..AMMMB..
-.grSSSr..rSSSr.g
-_________.______
-rRrrRrrRr.rRrrRr
-bbbbbbbbb.rrrrrr
----------.------
-rRprdrpRr.rRrdRr
-rrprDrprrsrrrDrr
-`.replace('..AMMMB..AMMMB..\n.grSSSr..rSSSr.g', '..AMMMB..AMMMB..\n.grSSSr..rSSSrg.')],
+..AMMMB....AMMMB.
+.grSSSr....rSSSrg
+_________._______
+rRrrRrrRr.rRrrrRr
+bbbbbbbbb.rrrrrrr
+---------.-------
+rRprdrpRr.rRrdrRr
+rrprDrprrsrrrDrrr
+`],
 `
 ^
 .....m........
@@ -81,37 +81,37 @@ q.xi.g..iXX.a.
 `,
 ['barber', `
 ^
-.AMMMB.....
-.rSSSr..gx.
+...AMMMB...
+...rSSSrgx.
 ___________
-rRrRrRrrrRr
+rRrrrRrrrRr
 bbbbbbbbbbb
 -----------
-rRrdrRrrrRr
-rrrDrrrrrrr
+rRrRrdrRrRr
+rrrrrDrrrrr
 `],
 // the ambush
 ['hotel', 'lodge', 10, `
 ^
-..AMMMB...AMMB.....
-g.rSSSr...rSSr..g..
+..AMMMB.....AMMB...
+g.rSSSr.....rSSrg..
 _________.________.
 rRrrRrrRr.rRrrrrRr.
 bbbbbbbbb.bbbbbbbb.
 ---------.--------.
-rRprdrpRr.rRprdrRr.
-rrprDrprrarrprDrrrx
-`.replace('rrprDrprra', 'rrprDrprrx')],
+rRprdrpRr.rRprdpRr.
+rrprDrprrxrrprDprrx
+`],
 ['jail', `
 ^
 ..AMMMB....
 ..rSSSrh...
 _________..
 rRrrRrrRr..
-rrrZrrrrr..
+rrrrZrrrr..
 ---------..
-rRr[rrrRr..
-rrr]rrrrr.a
+rRrr[rrRr..
+rrrr]rrrr.a
 `],
 // the saloon: through its back door ...
 { room: `

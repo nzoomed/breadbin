@@ -291,6 +291,14 @@ SG.town = {
                     if (end ? g[y0 - 1][c] !== end : '.AB'.indexOf(g[y0 - 1][c]) >= 0) fault(c, y0 - 1, 'a barn\'s roof that does not fit');
                 }
             }
+            // the false front's top on its own building, all of it
+            g.forEach(function (r, y) {
+                for (var x = r.indexOf('A'); x >= 0; x = r.indexOf('A', x + 1)) {
+                    var to = r.indexOf('B', x);
+                    for (var x2 = x; x2 <= to; x2++) if (part(x2) !== part(to)) { fault(x, y, 'a sign half on the next building'); break; }
+                    for (x2 = x; x2 <= to; x2++) for (var y2 = y + 1; g[y2][x2] !== '_'; y2++) if (!isFront(x2, y2) || y2 > y + 2) { fault(x2, y2, 'a sign off its roof'); break; }
+                }
+            });
             return g.map(function (r, y) {
                 return r.split('').map(function (c, x) {
                     var n = part(x), side = !isFront(x - 1, y) || part(x - 1) !== n ? ' left' : !isFront(x + 1, y) || part(x + 1) !== n ? ' right' : '';

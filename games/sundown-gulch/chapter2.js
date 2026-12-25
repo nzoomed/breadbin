@@ -61,14 +61,14 @@ rrprrDrrrrprr
 `,
 ['barber', 'undertaker', 7, `
 ^
-.AMMMB.AMMB...
-.rSSSrg.rRr..g
+.AMMMB..AMMMB.
+.rSSSrg.rrRrrg
 ______________
 rRrRrRrrRrrrRr
 bbbbbbbrrrrrrr
 --------------
-rRrdrRrrdrrrRr
-rrrDrrrrDrrrrr
+rRrdrRrrRrdrRr
+rrrDrrrrrrDrrr
 `],
 // boxes over the street, vultures over the boxes
 `
