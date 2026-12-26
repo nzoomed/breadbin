@@ -146,6 +146,15 @@ a sheriff rising 3-4, stalled a frame, then went 3 a frame (-1, -1, -1, 0, -3, -
 single frame still stands still now and then when both axes need steps at once: three frames a screen is the
 limit, and faster screen preparation (F13) is what would lift it.
 
+Fourth round (after 0.4.1), reported again on Lemon64: jumping up diagonally past a roof's corner, or dropping off a roof. Measured
+frame by frame (`tests\camera.ps1`), the view still stood still sideways for up to 4 frames and then caught up at 3 pixels a
+frame: joining the two axes' steps only when they happened to be near each other wasn't enough. Now `cam_y` steers: while the view moves
+sideways, it moves up or down at the same speed, a little faster or slower to get in step, and only ever goes over the edge
+of a character together with the sideways step, so one screen always does for both. (A player more than `MATCH_PX` off
+the middle, falling far, still gets the full speed.) In ten jumps and falls on Main Street the sheriff was pushed off his place on
+the screen by 144 pixels in all on PAL, 111 on NTSC; now 0 and 7. `diag_pull` is gone. COLCODE is now at `$BC1E`: a map has
+9,406 bytes for 14 tiles tall, 4,814 for 25; `PIC_END` is `$8B70`.
+
 ### B8. An enemy stuck just off the screen in the saloon - fixed in 0.4.1
 
 Reported on Lemon64 for 0.4.0 (Sundown Gulch, Main Street), and seen here too: going into the saloon, an

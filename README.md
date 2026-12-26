@@ -154,6 +154,7 @@ From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` 
 .\tests\sundown.ps1       # Sundown Gulch (games\sundown-gulch) built and played in VICE: the title picture and song, hearts and shots, gunmen that shoot, a jump in each of the first 4 levels, a chasm, the saloon's door, the room behind it and the key upstairs, each level's goal locked until the ambush is beaten, the Hideout's gang coming back 4 at a time, a lamp post (checkpoint)
 .\tests\levels.ps1        # Sundown Gulch's levels 5 to 16 (after make.ps1): the start, every door, a jump upstairs, the ambush, the locked way out (-Levels 5,6 -Port n: some of them; two runs at once halve the time)
 .\tests\through.ps1       # Sundown Gulch's disk (after make.ps1) from the title to THE END, every level loaded by the one before it (-From, -To, -Port: part of it)
+.\tests\camera.ps1        # the view on diagonal jumps and falls in Sundown Gulch (after make.ps1): it moves evenly, both ways at once
 .\tests\speed.ps1         # Sundown Gulch's ambushes (after make.ps1), the sheriff fighting in them: the frames the game misses; the music must not miss any
 .\tests\where.ps1         # the same fights: where each frame's time goes, part by part, and in the late frames (a table, and build\where-*.csv); about 25 minutes
 .\tests\measure.ps1       # autopilot at warp speed: missed frames, camera waits, logic time, dropped sprites (-Ntsc: on NTSC; -Level build\measure-long.bin: a long level; -Shoot: shooting on)
@@ -423,7 +424,7 @@ NTSC apart at start-up (`ntsc` in `src/main.s`) and plays the same game at the s
 * Rounding: on NTSC very small speeds (an enemy speed under 10) can be up to 5% off, and a flyer's bob
   is 5% quicker.
 * A level's packed map, tiles, characters and sprites share the memory after the map strips, to `$BC9D`:
-  9,534 bytes for a map 14 tiles tall, 4,942 for one 25 tall. A 1000-tile level must
+  9,406 bytes for a map 14 tiles tall, 4,814 for one 25 tall. A 1000-tile level must
   repeat its columns (at most 256 different ones) enough to fit. At most 255 coins a level are remembered as taken.
 * A sprite only partly above the status strip isn't shown (it pops in/out at the strip edge, like
   at the sides).

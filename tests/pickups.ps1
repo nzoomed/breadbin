@@ -160,11 +160,11 @@ try {
     # taken, the diamond still standing
     $far = 150 * 8
     $bonus = $null
-    for ($i = 0; $i -lt 500; $i++) {
+    for ($i = 0; $i -lt 600; $i++) {
         Step $vm 0
-        Set-W $vm 'px' ($(if ($i -lt 200) { $far } else { $x0 })); Set-W $vm 'py' 48; Set-W $vm 'pvy' 0
-        if ($i -eq 199) { $away = Get-W $vm 'sm_rs' }
-        if ($i -gt 200 -and -not $bonus) { $rs = Get-W $vm 'sm_rs'; if ($rs -le 40) { $bonus = @((Get-Tile $vm $c4 $r4), (Get-Tile $vm $c4 ($r4 - 2))) } }
+        Set-W $vm 'px' ($(if ($i -lt 300) { $far } else { $x0 })); Set-W $vm 'py' 48; Set-W $vm 'pvy' 0
+        if ($i -eq 299) { $away = Get-W $vm 'sm_rs' }
+        if ($i -gt 300 -and -not $bonus) { $rs = Get-W $vm 'sm_rs'; if ($rs -le 40) { $bonus = @((Get-Tile $vm $c4 $r4), (Get-Tile $vm $c4 ($r4 - 2))) } }
     }
     Check "the columns left the strips (they start at column $away)" ($away -gt $c4)
     Check "scrolled back: the life block used, the heart gone ($(Get-Tile $vm $c $r) / $(Get-Tile $vm $c ($r - 2)))" (

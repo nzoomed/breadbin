@@ -96,14 +96,14 @@ var LF = {
     LOAD_ADDR: 0x0801,
     END_LIMIT: 0x4000,
     LEVEL_ADDR_AT: 0x0810,          // the engine keeps where the level blocks go here (src/main.s, start)
-    PIC_END: 0x8c04,                // a game with a title picture must end below this (src/level_format.inc)
+    PIC_END: 0x8b70,                // a game with a title picture must end below this (src/level_format.inc)
     PIC_FILE_AT: 0xa000,            // where a title bitmap of its own is loaded and shown (src/picview.s)
     // At the start of a level the packed map, characters and sprites (and tiles) are copied after
     // the two map strips, which take 208 bytes for each row of tiles (the second from a new page),
-    // up to $BC9E (src/engine.inc, MAP_TOP; then COLCODE and the colour runs): the lower the map, the more room they have.
+    // up to $BC1E (src/engine.inc, MAP_TOP; then COLCODE and the colour runs): the lower the map, the more room they have.
     mapDataMax: function (h) {
         var strip = h * 208, at = 0x8000 + Math.ceil(strip / 256) * 256 + strip;
-        return 0xbc9e - at;
+        return 0xbc1e - at;
     },
 
     // enemy type flags and behaviours

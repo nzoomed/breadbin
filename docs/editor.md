@@ -127,7 +127,7 @@ tile with the *Pickup: the key* behaviour, anywhere in the level (Problems warns
   where columns are added or taken away (right or left) and rows (top or bottom), then **Resize**. New
   columns and rows repeat the edge next to them; the player start and the enemies move with the map,
   and enemies left outside it are taken away. Undo puts it back. A long map must fit: packed, and with
-  the level's tiles, characters and sprites, at most 9,534 bytes for a map 14 tiles tall and 4,942 for one 25 tall (the lower the map, the more room; the Memory bar shows both, the level after the engine and these), so it
+  the level's tiles, characters and sprites, at most 9,406 bytes for a map 14 tiles tall and 4,814 for one 25 tall (the lower the map, the more room; the Memory bar shows both, the level after the engine and these), so it
   should repeat its columns of tiles; the C64 unpacks only the part around the screen as it scrolls.
 * **Enemies that come back** (0-7 times) keep a fight going with few on the screen at once, so the game stays fast: a
   beaten one comes back at once, from the left and the right of the screen in turn, or from its place if there is no way in there and it is off the screen. The map shows `+3` by one that comes back 3 times.

@@ -86,6 +86,8 @@ tdy:            .res 1
 cdx:            .res 1      ; step taken by the last commit
 cdy:            .res 1
 cmy:            .res 1      ; the camera's last move up or down (store_cam: camera_follow)
+x_end:          .res 1      ; not 0 while the camera is asked to go past the map's left or right end (cam_y)
+y_held:         .res 1      ; in step: -1 or 1 if the next sideways step goes that way too, 2 if not; else 0 (predict)
 tx:             .res 1      ; frames until next coarse step (prediction)
 ty:             .res 1
 joy:            .res 1      ; active-low: 0 up 1 down 2 left 3 right 4 fire
@@ -915,9 +917,10 @@ colour_apply:
 ; camx/camy and cvx/cvy.
 .pushseg
 .segment "BSS"
-lim_v:  .res 1                  ; the speed, then the limit
 lim_ax: .res 1                  ; the axis (0 x, 1 y)
 .popseg
+lim_v  := tx                    ; the speed, then the limit (tx and ty are predict's, after this)
+y_edge := ty                    ; cam_y: pixels to the edge up or down, less 1
 
 cam_limit:
         ldx #1
@@ -982,6 +985,135 @@ cam_limit:
 @skip:  pla
         bcs @next               ; (always)
 
+; The speed up or down (cvy) from A, the one that takes the player back into the dead zone (t16: the
+; player's centre on the screen). While the view moves sideways too, it is steered so that it gets to the edge
+; of a character in the same frame as sideways: one new screen does for both. (There is no time to
+; prepare one for each: the axes stood still in turns, and the view shook.) So it moves up or down as fast as
+; sideways, a little faster or slower to get in step, and waits at an edge for the
+; sideways step. Only for a player far off (MATCH_PX) does it go as fast as it can.
+cam_y:  sta cvy
+        jsr y_soon              ; about to leave, or leaving, fast?
+        sta tmp2
+        ldx #0
+        stx y_held
+        ldx cvy
+        bne :+
+        sta cvy                 ; still: start early
+:       lda cvy
+        beq @far
+        lda cvx
+        beq @far
+        lda x_end               ; (at the map's end it doesn't)
+        bne @far
+        lda t16 + 1
+        bne @far
+        lda t16
+        cmp #DZ_TOP - MATCH_PX
+        bcc @far
+        cmp #DZ_BOTTOM + MATCH_PX + 1
+        bcs @far
+        lda cvy
+        asl a                   ; (carry: back)
+        lda camy
+        bcs :+
+        eor #7
+:       and #7
+        sta y_edge
+        ldx #1
+        lda cvy
+        bpl :+
+        ldx #$ff
+:       stx y_held
+        lda cvx                 ; the sideways speed, and pixels to that edge, less 1
+        bpl :+
+        eor #$ff
+        clc
+        adc #1
+:       sta lim_v
+        lda cvx
+        asl a
+        lda camx
+        bcs :+
+        eor #7
+:       and #7
+        cmp lim_v
+        bcs @wait
+        lda y_edge              ; sideways steps now: over the edge too, if it is near
+        cmp #CAM_MAX_Y
+        bcs @slow               ; (too far: 1 or none)
+        adc #1
+        cmp lim_v
+        bcs @got
+        lda lim_v
+        bcc @got
+@far:   jmp @ramp
+@wait:  sbc y_edge              ; not yet: ahead by so many (carry set)
+        beq @same
+        bcs @slow
+        cmp #<(-3)
+        bcs @fast
+        adc #8                  ; too far behind for the next step: ahead for the one after
+        ldx #2
+        stx y_held
+@slow:  sta tmp
+        lda lim_v
+        sec
+        sbc tmp
+        beq :+
+        bcs @clip
+:       lda cmy                 ; (at least 1, once it moves)
+        beq @got
+        lda #1
+        bne @clip
+@fast:  inc lim_v
+@same:  lda lim_v
+@clip:  cmp y_edge              ; and not over its edge alone
+        bcc @got
+        lda y_edge
+@got:   cmp #CAM_MAX_Y + 1
+        bcc :+
+        lda #CAM_MAX_Y
+:       ldx tmp2
+        bne @sign
+        sta tmp                 ; a player nearly back, and slow: no more than it takes
+        lda cvy
+        bpl :+
+        eor #$ff
+        adc #1                  ; (carry clear)
+:       cmp tmp
+        bcs :+
+        cmp y_edge
+        beq @two
+        bcs :+                  ; (over the edge with the sideways step)
+@two:   ldx #2
+        stx y_held
+        rts
+:       lda tmp
+@sign:  ldx cvy
+        bpl :+
+        eor #$ff
+        clc
+        adc #1
+:       sta cvy
+        rts
+@ramp:  lda cvy                 ; at most 1 faster or slower than the last move
+        sec
+        sbc cmy
+        beq @yok
+        bmi @yless
+        cmp #2
+        bcc @yok
+        ldx cmy
+        inx
+        stx cvy
+        rts
+@yless: cmp #$ff
+        beq @yok
+        ldx cmy
+        dex
+        stx cvy
+@yok:   rts
+
 ; The camera is not moving up or down: should it start, slowly? A = -1 (up) or
 ; 1 (down) for a player rising or falling faster than a pixel a frame within
 ; SOON_PX of the dead zone's edge, else 0. The step it needs is prepared in
@@ -1026,7 +1158,7 @@ y_soon:
 
 ; predict's choice of step (tdx/tdy, tx/ty its frames to each edge, $ff for
 ; none): the axis that gets there first, or both when the other gets there at
-; most DIAG_NEAR frames later (diag_pull takes it along).
+; most DIAG_NEAR frames later (cam_y keeps them in step).
 diag_pick:
         lda tdx
         beq @set
@@ -1046,65 +1178,20 @@ diag_pick:
         sta tdx,x
 @set:   jmp set_prep
 
-; move_camera, when a step is needed: if a diagonal step is prepared and one axis
-; needs its part, take the other axis along (newx/newy to the first pixel of its
-; next character, dx/dy) if it is moving that way and at most DIAG_PULL pixels
-; from it. Otherwise leaves things as they are.
-diag_pull:
-        lda prep_active
+; predict: A = -1 or 1, a camera held until the next sideways step: tdy/ty, if the map goes on there
+y_with: cmp #2
         beq @no
-        lda prep_dx
-        beq @no
-        lda prep_dy
-        beq @no
-        ldx #0                  ; X: the axis to take along (0 x, 1 y), Y the other
-        ldy #1
-        lda dx
-        beq :+
-        inx
-        dey
-:       lda dx,x
-        bne @no                 ; both needed (or none): as before
-        lda dx,y
-        cmp prep_dx,y
-        bne @no
-        lda cvx,x               ; moving that way
-        beq @no
-        eor prep_dx,x
-        bmi @no
-        txa
-        asl a
-        tay                     ; Y: its position (newx/newy)
-        lda newx,y
-        and #7
-        sta tmp
-        lda prep_dx,x
-        bmi @back
-        lda tmp                 ; forward: 8 - (pos & 7) pixels
-        cmp #8 - DIAG_PULL
-        bcc @no
-        lda newx,y
-        ora #7
-        adc #0                  ; (carry set: + 1)
-        sta newx,y
+        tax
+        bmi @up
+        ldx cy
+        cpx cy_max
         bcc @set
-        lda newx + 1,y
-        adc #0
-        sta newx + 1,y
-        bcs @set                ; (always)
-@back:  lda tmp                 ; back: (pos & 7) + 1 pixels
-        cmp #DIAG_PULL
-        bcs @no
-        lda newx,y
-        and #$f8
-        sbc #0                  ; (carry clear: - 1)
-        sta newx,y
-        bcs @set
-        lda newx + 1,y
-        sbc #0
-        sta newx + 1,y
-@set:   lda prep_dx,x
-        sta dx,x
+        rts
+@up:    ldx cy
+        beq @no
+@set:   sta tdy
+        lda tx
+        sta ty
 @no:    rts
 
 ; A sideways step: pass over the rows (col_next on) that are one colour across
@@ -1572,29 +1659,7 @@ camera_follow:
         bcc @yset
 @yfar_down:
         lda #CAM_MAX_Y
-@yset:  tax
-        bne :+
-        jsr y_soon              ; still: start early for a player about to leave
-:       sta cvy
-        ; up or down at most 1 pixel a frame faster or slower than the last
-        ; move (cmy): the view speeds up and slows down instead of jumping
-        ; from 0 to 3 and back (a stall counts as 0)
-        sec
-        sbc cmy
-        beq @yok
-        bmi @yless
-        cmp #2
-        bcc @yok
-        ldx cmy
-        inx
-        stx cvy
-        rts
-@yless: cmp #$ff
-        beq @yok
-        ldx cmy
-        dex
-        stx cvy
-@yok:   rts
+@yset:  jmp cam_y               ; (in COLCODE)
 
 ; newx/newy = camera position that centres the player, clamped to the map
 cam_target:
@@ -1917,7 +1982,12 @@ move_camera:
         sta newx
         lda camx_max+1
         sta newx+1
-@xok:
+@xok:   ldx #0
+        lda newx
+        cmp camx
+        bne :+
+        ldx cvx
+:       stx x_end
         ; --- newy = clamp(camy + cvy, 0, camy_max)
         lda cvy
         bpl @ypos
@@ -1980,7 +2050,7 @@ move_camera:
         bne @need
         jmp @apply_predict
 
-@need:  jsr diag_pull           ; (a diagonal: the other axis along, if near)
+@need:
         ; is the prepared step part of what we need?
         lda prep_active
         beq @retarget
@@ -2296,7 +2366,11 @@ predict:
         lda #$ff
         sta tdx
 
-@y:     lda cvy
+@y:     lda y_held              ; in step with the sideways one (cam_y)?
+        beq :+
+        jsr y_with
+        jmp @pick
+:       lda cvy
         beq @pick
         bmi @yneg
         sta tmp
@@ -2331,6 +2405,8 @@ predict:
 @pick:  lda tdx
         ora tdy
         beq @none               ; standing still: keep what is prepared
+        lda y_held              ; (in step: the one step for both)
+        bne @go
         lda prep_active         ; a finished step the camera will take: keep it
         beq @go
         lda prep_row

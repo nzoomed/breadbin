@@ -17,7 +17,7 @@ sprites and the tiles; the music; the title picture. When a level has been loade
 map, tiles, characters, behaviour and sprites together to just after its two map strips, and the music
 to `$5900`, before it writes above `$4000`, so none of them takes any of the room after the engine.
 The strips take 208 bytes for each row of tiles, so the room after them depends on the map's height:
-9,534 bytes for a map 14 tiles tall, 4,942 for one 25 tall (`LF.mapDataMax` in the editor,
+9,406 bytes for a map 14 tiles tall, 4,814 for one 25 tall (`LF.mapDataMax` in the editor,
 `strip_layout` in `src/level.inc`). When that is too little, the behaviour, the sprites and then the
 tiles may come before the map instead (the editor moves as many there as needed): the engine finds
 them in both places.
@@ -394,7 +394,7 @@ kept: when the title comes back after a game, it is level 1 running, as without 
 viewer calls no engine code and uses only the game variables at `$7E00` (the tune's init and play
 addresses at `$7E0A`, and `$7E0E`, which it sets to 1 when a song is playing), so a block keeps
 working with a newer engine. Without `"PV"` after the picture the engine shows nothing. A game file with a picture
-must end below `$8C04` once it is in place after the engine (the
+must end below `$8B70` once it is in place after the engine (the
 editor checks this).
 
 On a disk or a cartridge the bitmap (the first 8000 bytes) is a file of its own, `TITLE`: a .prg that
@@ -404,5 +404,5 @@ engine calls the viewer at `$C406` instead of `$C402`, with the address the whol
 at; the viewer turns the screen off, loads `TITLE` from the game's drive (`$BA`) with the KERNAL, or
 on a cartridge (`$BA` = `$FF`) copies directory entry 100, and then shows it as before. Without the
 file the game starts on its title screen without the picture. So a level block with a picture is
-8,000 bytes shorter, well within `$8C04`. A game file alone (the editor's Export game) still holds
+8,000 bytes shorter, well within `$8B70`. A game file alone (the editor's Export game) still holds
 the whole picture, or none if the level is too big for that.
