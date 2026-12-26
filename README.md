@@ -33,11 +33,11 @@ Download `sundown-gulch.d64` from [Releases](https://github.com/nzoomed/breadbin
 
 ## Getting started
 
-**The easy way:** download `breadbin-0.4.1.zip` (or the latest) from
+**The easy way:** download `breadbin-0.5.0.zip` (or the latest) from
 [Releases](https://github.com/nzoomed/breadbin/releases), unzip it and double-click `editor.bat`. The
 zip has the engine already built, so only VICE is needed (step 2 below, to play). Releases also have
 demo games to try in any emulator, among them Sundown Gulch (`games\sundown-gulch`), a western
-in 16 levels made with the engine (four in 0.4.1; a work in progress).
+in 16 levels made with the engine (a work in progress).
 
 **From the repository** (to change the engine too), you need Windows, and two free tools in `tools\`
 (they are not in git: about 200 MB):
@@ -402,7 +402,7 @@ there. The same level without enemies, and with 16 of the flyers on the right en
   2.7%, 8.3%, 6.8% and 5.2% on NTSC.
 * 0.4.1: less work for the sprite list, the player's collisions and the colours after a step (roadmap F18). The four
   ambushes miss 0.7%, 1.2%, 1% and 0.7% of their frames on PAL, 1.5%, 3.8%, 2.9% and 2.2% on NTSC.
-* After 0.4.1: Sundown Gulch's 16 ambushes miss 0.2% to 4.5% of their frames on PAL (the worst: Pine Ridge and Snowbound),
+* 0.5.0: Sundown Gulch's 16 ambushes miss 0.2% to 5% of their frames on PAL (the worst: Snowbound and Pine Ridge),
   1.2% to 8.5% on NTSC (the worst: The Furnace). The music misses none.
 
 **NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and

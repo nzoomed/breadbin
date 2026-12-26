@@ -33,7 +33,7 @@ clear them out, and free the people they've locked up. Each level ends with an a
 15. **The Furnace**: down to a sea of fire, and up to the key.
 16. **The Last Stand**: the boss's camp, with every gun he has left.
 
-**Work in progress.** All 16 levels can be played (0.4.1 has the first four), with music, sounds and a title picture. The sheriff has 3 hearts a
+**Work in progress.** All 16 levels can be played, with music, sounds and a title picture. The sheriff has 3 hearts a
 life and counts his shots: 20 to start each life, at most 99, 15 more from each box of cartridges.
 With every heart, or as many shots as he can carry, he leaves hearts and cartridges where they are;
 after a life lost, those taken since the last lamp post are there again.

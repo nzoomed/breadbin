@@ -6,7 +6,7 @@ less, **M** a few days, **L** a phase of its own (about four steps, like phases 
 
 Written 11 December 2026, after phase 10 (blocks and pickups). Every test passed at that point.
 
-## Next, after 0.4.1 (December 2026)
+## Next, after 0.5.0 (December 2026)
 
 In no fixed order yet; feedback from players may change it.
 
@@ -19,9 +19,12 @@ Released in 0.4.0: the flickering line in the Hideout's sky (B6), the shake on d
 Released in 0.4.1: the enemy stuck at the edge of the saloon (B8), more speed (F18), and the title picture's bitmap in a
 file of its own on a disk or cartridge.
 
+Released in 0.5.0: 12 more levels in Sundown Gulch (S1), continues, checkpoints that light up, ambushes that keep coming at once (F19),
+a steady view on diagonal jumps and falls (B7), and the fixes B9 and B10.
+
 ## Bugs
 
-### B9. The game goes wrong after a level is loaded from the disk - fixed after 0.4.1
+### B9. The game goes wrong after a level is loaded from the disk - fixed in 0.5.0
 
 A level's file is loaded where the game file's level was, and may reach past `$5900`, where the tune is: its first bytes were
 overwritten, and the music player could hang the game. In 0.4.1 only level 1's file reached that far
@@ -31,9 +34,9 @@ grew the files moved up, and after 0.4.1 level 2 did it too. Now the tune's memo
 the map has moved (`tune_keep`, `tune_back`, `src/music.inc`; 36 bytes). The tests started each level from a game file of its own,
 which brings the tune along; `tests\through.ps1` plays the disk itself from the title to THE END.
 
-### B10. Stuck on top of a room's ceiling - fixed after 0.4.1
+### B10. Stuck on top of a room's ceiling - fixed in 0.5.0
 
-Sundown Gulch, level 5's hotel, and both rooms of level 13 (neither level is in a release): a jump from upstairs caught the ceiling, a platform from wall
+Sundown Gulch, level 5's hotel, and both rooms of level 13 (neither level was in a release): a jump from upstairs caught the ceiling, a platform from wall
 to wall, and there was no way down. A platform is caught by a jump up to 7 pixels short (`collide_y`, `@probe`, `src/player.inc`: kept, as it feels
 forgiving), which the build's check of the maps didn't know. It is solid above those ceilings now, and `reach.js` lands
 as the engine does and also lists every place there is no way on from.
@@ -146,7 +149,7 @@ a sheriff rising 3-4, stalled a frame, then went 3 a frame (-1, -1, -1, 0, -3, -
 single frame still stands still now and then when both axes need steps at once: three frames a screen is the
 limit, and faster screen preparation (F13) is what would lift it.
 
-Fourth round (after 0.4.1), reported again on Lemon64: jumping up diagonally past a roof's corner, or dropping off a roof. Measured
+Fourth round (0.5.0), reported again on Lemon64: jumping up diagonally past a roof's corner, or dropping off a roof. Measured
 frame by frame (`tests\camera.ps1`), the view still stood still sideways for up to 4 frames and then caught up at 3 pixels a
 frame: joining the two axes' steps only when they happened to be near each other wasn't enough. Now `cam_y` steers: while the view moves
 sideways, it moves up or down at the same speed, a little faster or slower to get in step, and only ever goes over the edge
@@ -232,7 +235,7 @@ behaviour bit in the collision check).
 (up to 1000 tiles) badly need it. The taken list already remembers cells, so a used checkpoint can
 stay used.
 
-**After 0.4.1:** a checkpoint shows that it was reached: its tile's colour turns yellow (`cp_light`), kept in the taken list
+**In 0.5.0:** a checkpoint shows that it was reached: its tile's colour turns yellow (`cp_light`), kept in the taken list
 (`TK_LIT`), so it is still lit after scrolling away or losing a life. The format hasn't changed. The lit colour could be the
 level's choice, if someone asks for it.
 
@@ -604,10 +607,10 @@ The Hideout's ambush has 4 at a time and 8 in all, as many as before. It misses 
 * Fixed on the way: a waiting enemy whose place was on the screen could appear there out of nowhere (with more than 16 near).
 * A game's first level with its title picture may be 512 bytes longer: the viewer copies the picture in another order, and the packer
   lets the packed game lie over the end of the unpacked one where that is safe.
-* **After 0.4.1:** in play the replacements couldn't be told from the gang already there: they came within a second, from the same
+* **In 0.5.0:** in play the replacements couldn't be told from the gang already there: they came within a second, from the same
   side. Now one waits 65 to 80 frames or more after the last one that comes back was beaten (`ob_hold`), and they come from the left
   and the right in turn (`ob_side`) where there is room. With the lamps, 125 bytes of engine.
-* **After 0.4.1:** the other three ambushes too, 4 at a time: 7 to beat in Main Street, 8 in Red Rock Canyon and the Silver Mine (7, 9 and 8
+* **In 0.5.0:** the other three ambushes too, 4 at a time: 7 to beat in Main Street, 8 in Red Rock Canyon and the Silver Mine (7, 9 and 8
   stood there at once before). `tests\speed.ps1`, frames missed: PAL 0.7/1.2/1% to 0/0.7/0.5%, NTSC 1.5/3.8/2.7% to 1.2/2/1.2%.
   In the Silver Mine they mostly come from behind when the sheriff stands near the gate: rock is in the way on the right.
 * **After playing that:** too easy, so they keep coming at once: the wait (`ob_hold`) is gone, and they come in from the side of the
@@ -636,7 +639,7 @@ a turbo loader with coloured stripes in the border. What it would take:
 
 ### S1. A longer game (L, in steps)
 
-**Done after 0.4.1: 16 levels**, as many as the disk holds comfortably (83 of its 664 blocks are left; a level takes about 29). The 12
+**Done in 0.5.0: 16 levels**, as many as the disk holds comfortably (83 of its 664 blocks are left; a level takes about 29). The 12
 new ones are in chapters of 4: Over the Border, Winter, Night. Each new level uses one of the four sets of tiles redrawn in other colours and with some tiles of
 its own (`variants.js`), 2 of them are 20 tiles high, and each has a new map, ambush and way out. The build now also checks that enemies who come back have a way in wherever the
 sheriff stands, and that a still sky isn't broken.
@@ -649,7 +652,7 @@ Still to do: more to do in each level.
   climb as well as run (a level's height is free to choose since F11).
 * **New things to meet,** so that more levels don't feel the same: hazards (F1), moving platforms
   (F3), new enemies, more weapons (F15).
-* **Keeping it fair now that it is longer:** done after 0.4.1: **continues** (Settings, Game over; 5 in Sundown Gulch). After a game over in level 2 or
+* **Keeping it fair now that it is longer:** done in 0.5.0: **continues** (Settings, Game over; 5 in Sundown Gulch). After a game over in level 2 or
   later the status bar counts down from 9, and fire starts the same level again with new lives and no score (`cont_ask`, `cont_tick`, `src/game.inc`).
   Their code is where a level loses no room by it (17 bytes went to the main code); HICODE and LOWCODE are now all but full (4 and 26 bytes).
   Still open: a code to carry on another day, a rising difficulty, and a high-score table (F8) as a reason to play again.
