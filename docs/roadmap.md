@@ -580,6 +580,12 @@ before and after, on PAL and NTSC, and kept only if it is worth its memory.
   * `tests\colours.ps1` compares every colour on the screen with the map, frame by frame.
 * **What is left: steps both ways at once.** A row must be one colour to be passed over then, so 13-21 rows are still
   rewritten, and in a crowd that frame is late. In most of those rows only a few cells change.
+  Measured, not built: such a step rewrites 682 cells on average, of which 262 really change. A late one is late by about 60 lines, and
+  its colours take 140-160. Estimates from the recorded frames (Badlands, the Furnace and Snowbound on NTSC, Badlands, Pine Ridge and Snowbound on PAL):
+  * Rewriting a row only between its runs at the left and the right end: the Furnace 4.5 to about 1.2%, Badlands 4.5 to 2.9% (PAL 2.0 to 1.2%),
+    Pine Ridge and Snowbound no better: their colours change all along the rows. It needs two more tables (100 bytes, room at `$0398`) and
+    code out of the maps' room, where the Furnace has little left.
+  * Rewriting only the cells that change (a list): the Furnace 0.7-2.2%, the others hardly better than now, for about 2 KB.
 * **Faster screen preparation** (F13): generated copy code. The camera would wait less.
 * **One colour for each character** (F11, lead 2): no colour map to read, and 2.9-5.2 KB back. It costs a
   little speed, so it is mainly for room.
