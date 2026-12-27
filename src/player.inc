@@ -708,8 +708,10 @@ set_cell:
         ldy sc_row
         lda sm_rs               ; its colour run: from the strips' right end only
         clc                     ; (run_track; a narrow map's: past it, so none)
-        adc #RING_COLS - 1
+        adc #RING_COLS
         sta RUN_R,y
+        sta DIF_R,y             ; and what it shares with the rows below and above
+        sta DIF_R - 1,y
         lda maprow_lo,y
         sta gptr
         sta gptr2

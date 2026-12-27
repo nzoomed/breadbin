@@ -285,30 +285,23 @@ boot:   sei
         BOOT_COPY HLCODE
         BOOT_COPY EXCODE
         BOOT_COPY FARCODE
-        lda #<__SKYCODE_LOAD__  ; (and on to its place in game.inc)
-        ldx #>__SKYCODE_LOAD__
-        sta src
-        stx src + 1
-        lda #<SKY_STAGE
-        ldx #>SKY_STAGE
-        sta dst
-        stx dst + 1
-        ldx #0
-        lda #<__SKYCODE_SIZE__
-        jsr boot_copy
-        .assert __SKYCODE_SIZE__ < 256 && SKY_STAGE >= __BSS_RUN__, lderror, "SKYCODE is staged in one go, in BSS"
-        ldx #0                  ; COLCODE to COL_STAGE (and on to its place in game.inc):
-:       lda __COLCODE_LOAD__,x  ; its first 512 bytes and its last 256
+        ldx #0                  ; SKYCODE to SKY_STAGE and COLCODE to COL_STAGE (and on to their places in game.inc):
+:       lda __SKYCODE_LOAD__ - (256 - SKY_ROOM),x ; the page that ends with SKYCODE's room
+        sta SKY_STAGE - (256 - SKY_ROOM),x
+        lda __COLCODE_LOAD__,x  ; COLCODE's first 3 pages and its last 256 bytes
         sta COL_STAGE,x
         lda __COLCODE_LOAD__ + $100,x
         sta COL_STAGE + $100,x
+        lda __COLCODE_LOAD__ + $200,x
+        sta COL_STAGE + $200,x
         lda __COLCODE_LOAD__ + __COLCODE_SIZE__ - $100,x
         sta COL_STAGE + __COLCODE_SIZE__ - $100,x
         inx
         bne :-
-        .assert __COLCODE_RUN__ = COL_CODE && COL_CODE + __COLCODE_SIZE__ <= COLRUN, lderror, "COLCODE goes between the packed map and the colour runs"
-        .assert __COLCODE_SIZE__ > $200 && __COLCODE_SIZE__ <= $300, lderror, "COLCODE is copied as its first 512 bytes and its last 256"
-        .assert COL_STAGE >= SKY_STAGE + $100 && COL_STAGE + __COLCODE_SIZE__ <= __BSS_RUN__ + $500, lderror, "COLCODE is staged in BSS, after SKYCODE"
+        .assert __COLCODE_RUN__ = COL_CODE && COL_CODE + __COLCODE_SIZE__ <= __HUDCODE_RUN__, lderror, "COLCODE goes between the packed map and HUDCODE"
+        .assert __COLCODE_SIZE__ > $300 && __COLCODE_SIZE__ <= $400, lderror, "COLCODE is copied as its first 3 pages and its last 256 bytes"
+        .assert __SKYCODE_SIZE__ <= SKY_ROOM && SKY_STAGE - (256 - SKY_ROOM) >= __BSS_RUN__ && __SKYCODE_RUN__ + SKY_ROOM = GAME_VARS, lderror, "SKYCODE is staged in one go, in BSS"
+        .assert COL_STAGE >= SKY_STAGE + SKY_ROOM && COL_STAGE + __COLCODE_SIZE__ <= __FARCODE_RUN__, lderror, "COLCODE is staged in BSS, after SKYCODE"
         BOOT_COPY LOWCODE
         ; how far the block goes (or a little further): to the end of its title
         ; picture, else of its tune, else of its map
@@ -335,7 +328,7 @@ boot:   sei
         jsr boot_copy
         jmp game_start          ; game.inc
         .assert PIC_END + level_file - level_data <= $A000, lderror, "a title picture may reach too high before the block is moved"
-        .assert __HUDCODE_RUN__ = COLRUN + MAP_H && __HUDCODE_RUN__ + __HUDCODE_SIZE__ <= $C000, lderror, "HUDCODE goes after the packed map"
+        .assert __HUDCODE_RUN__ + __HUDCODE_SIZE__ <= $C000, lderror, "HUDCODE goes after the packed map"
 
 ; X: a header offset in the block; Y: pages that may follow there. Returns
 ; X = the pages from the block's start to there (Z clear), or Z set if the
@@ -1194,24 +1187,42 @@ y_with: cmp #2
         sta ty
 @no:    rts
 
-; A sideways step: pass over the rows (col_next on) that are one colour across
-; the columns it touches (col_a on), as their colour RAM stays the same
-; (RUN_R: stream.inc). Uses A and X.
+; A step: pass over the rows (col_next on) whose colour RAM stays the same in the columns it
+; touches (col_a on). Sideways that is a row of one colour, up or down a row with the colours
+; of the one that was there before, and for a step both ways both (RUN_R, DIF_R: stream.inc). Uses A and X.
 col_skip:
-        lda col_side            ; (0 but for a sideways step: commit, flip_buffers)
+        lda col_step            ; (0: all are rewritten: commit, flip_buffers)
         beq @done
 @row:   lda col_next
         cmp #SCR_ROWS
         bcs @done
-        clc
-        adc cy
+        adc cy                  ; (the carry is clear)
         tax                     ; the map row
+        lda cdy
+        beq @run
+        bmi :+
+        dex                     ; down: the row above was there
+:       inx                     ; (the lower of the two rows)
+        cpx sky_lim
+        bcc @sky
+        beq @done               ; one in the still sky, one below it
+        dex
         lda col_a
+        sec
+        sbc DIF_R,x
+        bmi @done
+        lda cdx
+        beq @skip
+@run:   lda col_a
         sec
         sbc RUN_R,x
         bmi @done               ; one colour from col_a or before to the right end?
-        inc col_next
+@skip:  inc col_next
         bne @row
+@sky:   lda sm_rs               ; it shows any of the strips' columns: all must be the same
+        sec
+        sbc DIF_R - 1,x
+        bpl @skip
 @done:  rts
 
 .popseg
@@ -2222,18 +2233,18 @@ commit:
         ldx front               ; this screen's sky is drawn for that row
         sta sky_cy,x
         jsr flip_buffers
+        ldx cdx                 ; the columns the step touches: from col_a on (col_skip):
+        cpx #$80                ; cx, or cx - 1 if it didn't move left
+        lda cx
+        sbc #0
+        sta col_a
+        inc col_step
         lda cdy
         bmi @up
         beq @side
         lda #40
         bne :+
-@side:  ldx cdx                 ; sideways: the 41 columns the step touches,
-        cpx #$80                ; from col_a on (col_skip): cx - 1 if it moved
-        lda cx                  ; right (cdx 1), else cx
-        sbc #0
-        sta col_a
-        stx col_side
-        lda sky_lim             ; a still sky keeps its colours
+@side:  lda sky_lim             ; a still sky keeps its colours
         sec
         sbc cy
         bcc @all
@@ -2267,7 +2278,7 @@ flip_buffers:
         lda #0
         sta prep_active
         sta col_next            ; colour RAM: from the top row (colour_pre)
-        sta col_side            ; (commit says if it is a sideways step)
+        sta col_step            ; (commit says if it is a step)
         rts
 
 ; Clamp newx/newy (signed) to camx_min..camx_max / 0..camy_max

@@ -4,8 +4,8 @@
 # Times are raster lines (PAL: 312 a frame, NTSC: 263), with what the VIC takes from the processor in them;
 # an interrupt's time is its own, not the part's it came in. A frame is missed when the parts up to the new sprite
 # list ("must") aren't done by the next flip. Run build.ps1 and games\sundown-gulch\make.ps1 first.
-#   .\tests\where.ps1 [-Frames 400] [-Levels 1,2,3,4] [-Std PAL,NTSC]
-param([int]$Port = 6526, [int]$Frames = 400, [int[]]$Levels = @(1, 2, 3, 4), [string[]]$Std = @('PAL', 'NTSC'))
+#   .\tests\where.ps1 [-Frames 400] [-Levels 1,2,15] [-Std PAL,NTSC]
+param([int]$Port = 6526, [int]$Frames = 400, [string]$Levels = '1,2,3,4', [string]$Std = 'PAL,NTSC')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $out = Join-Path $root 'build\sundown-gulch'
@@ -55,7 +55,12 @@ function Measure-Fight([string]$m, [int[]]$a) {
             Put $vm $lbl['invul'] ([byte[]](255)); Put $vm $lbl['ammo'] ([byte[]](0x50))
             # (colour: this frame's; the rest is as the frame before left it)
             $act = 0; foreach ($q in (Get-Mem $vm $lbl['e_act'] 16 -Hold)) { if ($q) { $act++ } }
-            $null = $infos.Add(@{ colour = (Get-Mem $vm $lbl['had_colour'] 1 -Hold)[0]; sprites = (Get-Mem $vm $lbl['v_count'] 1 -Hold)[0]; enemies = $act })
+            # the scroll step whose colours this frame writes: the characters the view moved by
+            $cx = [BitConverter]::ToUInt16((Get-Mem $vm $lbl['camx'] 2 -Hold), 0) -shr 3; $cy = [BitConverter]::ToUInt16((Get-Mem $vm $lbl['camy'] 2 -Hold), 0) -shr 3
+            $step = if ($k -and $cy -lt $wasy) { 'up' } elseif ($k -and $cy -gt $wasy) { 'down' } elseif ($k -and $cx -ne $wasx) { 'side' } else { '-' }
+            if ($k -and $step -in 'up', 'down' -and $cx -ne $wasx) { $step += ' and side' }
+            $wasx = $cx; $wasy = $cy
+            $null = $infos.Add(@{ step = $step; colour = (Get-Mem $vm $lbl['had_colour'] 1 -Hold)[0]; sprites = (Get-Mem $vm $lbl['v_count'] 1 -Hold)[0]; enemies = $act })
         }
     } finally { Stop-ViceMon $vm }
     $logic = $lbl['game_logic']; $flip = $lbl['flip_irq']; $far = $lbl['far_frame']
@@ -78,7 +83,7 @@ function Measure-Fight([string]$m, [int[]]$a) {
         else {
             if ($pc0 -eq $far) {                                      # a new frame: the last one's times
                 if ($flips -and $n -ge 1 -and $n + 1 -lt $infos.Count -and $rows.Count -lt $Frames) {
-                    $null = $rows.Add(@{ sum = $sum; flips = $flips; info = @{ colour = $infos[$n].colour; sprites = $infos[$n + 1].sprites; enemies = $infos[$n + 1].enemies; ready = $ready } })
+                    $null = $rows.Add(@{ sum = $sum; flips = $flips; info = @{ step = $infos[$n].step; colour = $infos[$n].colour; sprites = $infos[$n + 1].sprites; enemies = $infos[$n + 1].enemies; ready = $ready } })
                 }
                 $sum = @{}; $flips = 0; $t0 = $t
             }
@@ -89,10 +94,17 @@ function Measure-Fight([string]$m, [int[]]$a) {
     return , @($rows | Select-Object -Skip 1)
 }
 
-foreach ($m in $Std) {
+# where each ambush is (as speed.ps1): levels 1 to 4 by hand, the rest where the first of the gang on the ground stands
+$place = @{ 1 = @(152, 11); 2 = @(187, 10); 3 = @(138, 10); 4 = @(157, 10) }
+$p = (Get-Content -Raw (Join-Path $root 'games\sundown-gulch\sundown-gulch.c64proj') | ConvertFrom-Json).project
+for ($i = 5; $i -le $p.levels.Count; $i++) {
+    $o = $p.levels[$i - 1].objects | Where-Object { $_.again } | Sort-Object { -$_.y }, x | Select-Object -First 1
+    $place[$i] = @($o.x, $o.y)
+}
+foreach ($m in $Std.Split(',')) {
     $cpl = if ($m -eq 'NTSC') { 65 } else { 63 }
-    foreach ($a in @(@(1, 152, 11), @(2, 187, 10), @(3, 138, 10), @(4, 157, 10))) {
-        if ($a[0] -notin $Levels) { continue }
+    foreach ($l in $Levels.Split(',')) {
+        $a = @([int]$l) + $place[[int]$l]
         $rows = Measure-Fight $m $a
         $flips = ($rows | ForEach-Object { $_.flips } | Measure-Object -Sum).Sum
         $late = @($rows | Where-Object { $_.flips -gt 1 })
@@ -107,10 +119,11 @@ foreach ($m in $Std) {
         "  what must be done takes $([math]::Round(($y | Measure-Object -Average).Average)) lines on average, 1 frame in 10 more than $([math]::Round($y[[int]($y.Count * 0.9)])), the longest $([math]::Round($y[-1])) (a frame: $(if ($m -eq "NTSC") { 263 } else { 312 }))"
         $g = { param($set, $k) if ($set) { [math]::Round(($set | ForEach-Object { [double]$_.info[$k] } | Measure-Object -Average).Average, 1) } }
         "  enemies moving: $(& $g $rows 'enemies') (late: $(& $g $late 'enemies')); sprites: $(& $g $rows 'sprites') (late: $(& $g $late 'sprites')); after a scroll step: $(@($rows | Where-Object { $_.info.colour }).Count) of $($rows.Count) (late: $(@($late | Where-Object { $_.info.colour }).Count) of $($late.Count))"
+        "  frames right after a step (late): $(('side', 'up', 'down', 'up and side', 'down and side' | ForEach-Object { $s = $_; "$s $(@($rows | Where-Object { $_.info.step -eq $s }).Count) ($(@($late | Where-Object { $_.info.step -eq $s }).Count))" }) -join ', '); others late: $(@($late | Where-Object { $_.info.step -eq '-' }).Count)"
         $csv = Join-Path $root "build\where-$m-$($a[0]).csv"
         $i = 0
-        @("frame;flips;ready;enemies;sprites;colour;$($names -join ';')") + @($rows | ForEach-Object { $r = $_; $i++
-            "$i;$($r.flips);$([math]::Round($r.info.ready / $cpl, 1));$($r.info.enemies);$($r.info.sprites);$($r.info.colour);" + (($names | ForEach-Object { [math]::Round([double]$r.sum[$_] / $cpl, 1) }) -join ';') }) | Set-Content $csv
+        @("frame;flips;ready;enemies;sprites;colour;step;$($names -join ';')") + @($rows | ForEach-Object { $r = $_; $i++
+            "$i;$($r.flips);$([math]::Round($r.info.ready / $cpl, 1));$($r.info.enemies);$($r.info.sprites);$($r.info.colour);$($r.info.step);" + (($names | ForEach-Object { [math]::Round([double]$r.sum[$_] / $cpl, 1) }) -join ';') }) | Set-Content $csv
         ''
     }
 }

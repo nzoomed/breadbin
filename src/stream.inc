@@ -36,8 +36,6 @@ sm_c:       .res 2              ; the column being filled
 sm_phase:   .res 1              ; 1: sm_c is unpacked, to be copied
 sm_dir:     .res 1              ;   then sm_rs moves: 0 one on, $FF one back
 sm_fill:    .res 1              ; 1 while stream_reset fills the strips (run_track)
-rt_v:       .res 1              ; run_track: the column that goes (or one that is not there)
-rt_d:       .res 1              ;   which way: 1 on, $FF back
 sm_t:       .res 2              ; stream_target: the wanted sm_rs
 sm_k:       .res 1              ; stream_frame: steps left this frame
 sm_cvec:    .res 2              ; the copy codes' entries for this map's height
@@ -446,71 +444,80 @@ stream_copy:
 
 .pushseg
 .segment "COLCODE"                      ; (main.s, c64.cfg)
-; Colour runs (col_skip, main.s): for each map row, RUN_R is the column (its low
-; byte) from which the row is one colour on to the strips' right end. It stays
-; in the strips, so columns compare as signed bytes. Kept up to date as each
-; column comes in, before stream_copy puts column sm_c in place (and in
-; set_cell, player.inc). About 12 raster lines for a map 14 tiles tall.
+; Colour runs (col_skip, main.s), for each map row two columns (their low bytes), both kept to
+; the strips' right end:
+;   RUN_R  from here on the row is one colour
+;   DIF_R  from here on it has the same colours as the row below it
+; They stay near the strips, so columns compare as signed bytes. Kept up to date as each
+; column comes in, before stream_copy puts column sm_c in place (and in set_cell, player.inc).
+; Either may be a column or so late, never early.
+.macro RUN_KEEP tab                     ; row X; Z set: column sm_c goes on with the run
+        .local same, end, next
+        beq same
+        bit tmp2                ; it doesn't: on, a run can start at the next column
+        bmi end
+        lda q1 + 1
+        sta tab,x
+        bvc end                 ; (always)
+same:   bit tmp2                ; it does: back, a run from the next column starts here
+        bpl end
+        lda q1 + 1
+        cmp tab,x
+        bne end
+        dec tab,x
+end:    lda tmp                 ; a run from the column that goes: from the next
+        cmp tab,x
+        bne next
+        adc tmp2                ; (the carry is set: + 1, or - 1)
+        sta tab,x
+next:
+.endmacro
 run_track:
         lda sm_c
-        sta q1 + 1              ; c
         ldx sm_fill
         beq @strm
         cmp sm_rs
-        bne @fill
-        ldx #0                  ; the first column: runs of one
+        bne @fwd
+        adc #0                  ; the first column: no runs yet (the carry is set: c + 1)
+        ldx #0
 @init:  sta RUN_R,x
+        sta DIF_R,x
         inx
         cpx map_ch
         bne @init
         rts
-@fill:  clc                     ; c + 1: a column no run starts at
-        adc #1
-        ldx #0
-        beq @fwd
 @strm:  ldx sm_dir
         bne @bwd
-        lda sm_rs               ; on: the left end, column sm_rs, goes
-@fwd:   sta rt_v
-        lda #1
+@fwd:   sec                     ; on: the left end, column c - 64, goes
+        sbc #RING_COLS
+        ldx #0
+        ldy #$ff
         bne @go
-@bwd:   clc                     ; back: the right end, column c + 64, goes
-        adc #RING_COLS
-        sta rt_v
-        lda #$ff
-@go:    sta rt_d
-        eor #$ff                ; the column next to c: c - rt_d
-        sec
-        adc q1 + 1
+@bwd:   clc                     ; back: the right end goes; a run past it starts at c + 65
+        adc #RING_COLS + 1
+        ldx #$fe
+        ldy #1
+@go:    sta tmp
+        stx tmp2
+        ldx sm_c
+        inx
+        stx q1 + 1              ; c + 1
+        tya                     ; the place of the column next to c
+        clc
+        adc sm_c
         and #RING_COLS - 1
-        sta q1
+        tay
         lda colmap_hi
         sta q0 + 1
         ldx #0
         stx q0
-@row:   ldy q1
-        lda (q0),y
+rt_row: lda (q0),y
         cmp SM_OBUF,x
-        bne @new
-        lda rt_d                ; the same: back, a run from c + 1 starts at c
-        bpl @end
-        lda q1 + 1
-        clc
-        adc #1
-        cmp RUN_R,x
-        bne @end
-        beq @set                ; (always)
-@new:   lda rt_d                ; another colour: on, a run starts at c
-        bmi @end
-@set:   lda q1 + 1
-        sta RUN_R,x
-@end:   lda rt_v                ; a run from the column that goes: from the next
-        cmp RUN_R,x
-        bne :+
-        clc
-        adc rt_d
-        sta RUN_R,x
-:       lda q0
+        RUN_KEEP RUN_R
+        lda SM_OBUF + 1,x       ; (the last row's is never asked for)
+        cmp SM_OBUF,x
+        RUN_KEEP DIF_R
+        lda q0
         clc
         adc #MAP_W
         sta q0
@@ -518,7 +525,7 @@ run_track:
         inc q0 + 1
 :       inx
         cpx map_ch
-        bne @row
+        bne rt_row
         rts
 
 .popseg

@@ -94,16 +94,15 @@ game_start:
         jsr PIC_VIEWER + 5
 :
 .endif
-        ldx #<__SKYCODE_SIZE__  ; (the picture is gone: sky.inc's code to its place)
-:       lda SKY_STAGE - 1,x
-        sta __SKYCODE_RUN__ - 1,x
-        dex
-        bne :-
-                                ; (X = 0) and the colour runs' code (main.s, boot)
-:       lda COL_STAGE,x
+        ldx #0                  ; (the picture is gone: sky.inc's code to its place; below it
+:       lda SKY_STAGE - (256 - SKY_ROOM),x ; nothing is made yet)
+        sta GAME_VARS - 256,x
+        lda COL_STAGE,x         ; and the colour runs' code (main.s, boot)
         sta __COLCODE_RUN__,x
         lda COL_STAGE + $100,x
         sta __COLCODE_RUN__ + $100,x
+        lda COL_STAGE + $200,x
+        sta __COLCODE_RUN__ + $200,x
         lda COL_STAGE + __COLCODE_SIZE__ - $100,x
         sta __COLCODE_RUN__ + __COLCODE_SIZE__ - $100,x
         inx

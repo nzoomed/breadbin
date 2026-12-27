@@ -567,11 +567,19 @@ before and after, on PAL and NTSC, and kept only if it is worth its memory.
     Camera waits: PAL 124 to 71, NTSC 181 to 180. The engine is 41 bytes smaller, and 64 bytes at `$CF00` are free.
   * Found on the way: since 19 December the debug build didn't fit its memory area, and `check_colour.ps1` went on testing
     an old build and passed. Debug builds have room again, and a test whose build fails now fails.
-* **What is left: steps up and down.** Every row's colours change: about 215 lines for a step up (the rows are copied from the map) and 150
-  for one down, on top of the logic, so on NTSC that frame is late. Passing over the rows that stay one colour
-  would save 15-35 lines on average, not enough to be in time. Four colour cells in five of the rows rewritten sideways don't
-  really change (4-5 do), so a list of the changes, kept as the camera moves, would take a few lines instead of
-  about 100; but it must be made again after each step up or down, and it needs about 2 KB.
+* **Done (after 0.5.0): steps up and down.** With the camera of 0.5.0, steps up and down were what made frames late (`tests\where.ps1`, which now
+  also says after which kind of step, for any level): on NTSC all 59 of them in the Furnace and Badlands, against 7 of 28 sideways. Every row's colours were
+  rewritten, 150-215 lines. But a tile is two rows high, mostly in the same colours, so half the rows don't change (33-70% in the 16
+  levels). An earlier estimate here counted only the rows of one colour. Now each row also keeps the column from which it has the same colours as the row
+  below it, on to the strips' right end (`DIF_R`, beside `RUN_R`), and a step passes over the rows that stay the same (`col_skip`): up and down, sideways, or both. In
+  the fights that finds nearly all of them: 7-12 rows of 23 are rewritten instead of all, 16-17 in the Hideout and Snowbound.
+  * `tests\speed.ps1`, frames missed on average in the 16 ambushes: PAL 2.1 to 1.5%, NTSC 3.5 to 2.2% (the Furnace 8.5 to 4.5%, Badlands
+    7.2 to 4.5%, Moonlit Canyon 3.4 to 0%). The same fight varies by up to about 1% from one build to the next. The camera waits as often as before.
+  * The two tables are at `$0334` (the KERNAL's tape buffer, free while a level plays). The new code costs a map 22 bytes (9,384 for 14 tiles tall,
+    4,792 for 25: COLCODE is at `$BC08`), and `PIC_END` is `$8B30`. A level has 2 bytes more after the engine.
+  * `tests\colours.ps1` compares every colour on the screen with the map, frame by frame.
+* **What is left: steps both ways at once.** A row must be one colour to be passed over then, so 13-21 rows are still
+  rewritten, and in a crowd that frame is late. In most of those rows only a few cells change.
 * **Faster screen preparation** (F13): generated copy code. The camera would wait less.
 * **One colour for each character** (F11, lead 2): no colour map to read, and 2.9-5.2 KB back. It costs a
   little speed, so it is mainly for room.

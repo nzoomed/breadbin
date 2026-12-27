@@ -35,6 +35,7 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; Memory map ---------------------------------------------------------------
 ; $0801-$3FFF  engine, then the level block (level_data: the game file holds the
 ;              HICODE image there, then the block, moved down over it at the start)
+; $0334-$0397  each map row's colour runs (RUN_R, DIF_R: stream.inc); $0398-$03FF free (while a level plays: a loader may use it)
 ; $0400-$07FF  LOWCODE: enemies' shots (shots.inc; c64.cfg, main.s boot)
 ; $4000-$43FF  screen A        (VIC bank 1)
 ; $4400-$47FF  screen B
@@ -46,9 +47,8 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $8000-        character map strip (RING_STRIDE x the level's rows: 2,912 bytes for 14 tiles, 5,200 for 25)
 ;   colmap_hi    colour map strip, the same size, from the next page (part under BASIC ROM, banked out)
 ;   mapdata      the level's packed map, characters and sprites, copied here at the start, to $BC9D
-;                (strip_layout, main.s: 9,406 bytes for a map 14 tiles tall, 4,814 for 25)
-; $BC1E-$BF1D  COLCODE: the colour runs, the frame's timing and the camera's steps (c64.cfg, main.s boot, game.inc)
-; $BF1E-$BF4F  each map row's colour run (RUN_R: stream.inc)
+;                (strip_layout, main.s: 9,384 bytes for a map 14 tiles tall, 4,792 for 25)
+; $BC08-$BF4F  COLCODE: the colour runs, the frame's timing and the camera's steps (c64.cfg, main.s boot, game.inc)
 ; $BF50-$BFFF  HUDCODE: the status bar's setup (c64.cfg, main.s boot)
 ; $6700-$7D30  generated colour shift routine (camera moving left)
 ; $7D40-$7DFF  SKYCODE: the background's colours (sky.inc; c64.cfg, main.s boot, game.inc)
@@ -75,19 +75,21 @@ GV_ASIDE        = GAME_VARS + 15 ; music.inc: part of the map set aside at TUNE_
 TUNE_ASIDE      = $E000          ; (2 bytes: how many, then them) where the colour shifts go later: free until then
 COLSHIFT_LEFT   = $6700
 COLSHIFT_ASC    = $E000
-SKY_STAGE       = $CB00 ; (SKYCODE until the title picture is gone: c64.cfg)
+SKY_STAGE       = $CB00 ; SKY_ROOM bytes (SKYCODE until the title picture is gone: c64.cfg)
 COLROW_TABS     = $C000 ; entry points of the generated rows (gen_colour_shifts)
 colrow_asc_lo   = COLROW_TABS
 colrow_asc_hi   = COLROW_TABS + $20
 colrow_left_lo  = COLROW_TABS + $40
 colrow_left_hi  = COLROW_TABS + $60
 DBG_HIST        = $5840 ; debug builds: logic-time histogram, 2 x 40 buckets x 2 bytes
-COLRUN          = $BF1E ; RUN_R: each map row's colour run (stream.inc, run_track)
+COLRUN          = $0334 ; each map row's colour runs (stream.inc, run_track): only while a level plays (the KERNAL's tape buffer)
 RUN_R           = COLRUN
-COL_CODE        = $BC1E ; COLCODE (c64.cfg), before it
-COL_STAGE       = $CC00 ; (COLCODE until the title picture is gone: c64.cfg)
+DIF_R           = COLRUN + MAP_H
+.assert DIF_R + MAP_H <= $0400, error, "the colour runs run into LOWCODE"
+COL_CODE        = $BC08 ; COLCODE (c64.cfg), before it
+SKY_ROOM        = $C0
+COL_STAGE       = $CBC0 ; (COLCODE until the title picture is gone: c64.cfg)
 MAP_TOP         = COL_CODE ; the packed map (at mapdata, map_max bytes: strip_layout) ends here
-.assert COLRUN + MAP_H = $BF50, error, "the colour runs go between the packed map and HUDCODE"
 MAP_DATA_MOST   = MAP_TOP - CHARMAP - RING_STRIDE * 4 * MAP_MIN_H    ; (its room for the lowest map, or a little more)
 TAKEN_LO        = $C100 ; coins taken: column (low, high byte), row of the top-left cell
 TAKEN_HI        = $C200
