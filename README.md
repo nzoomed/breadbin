@@ -33,7 +33,7 @@ Download `sundown-gulch.d64` from [Releases](https://github.com/nzoomed/breadbin
 
 ## Getting started
 
-**The easy way:** download `breadbin-0.5.0.zip` (or the latest) from
+**The easy way:** download `breadbin-0.6.0.zip` (or the latest) from
 [Releases](https://github.com/nzoomed/breadbin/releases), unzip it and double-click `editor.bat`. The
 zip has the engine already built, so only VICE is needed (step 2 below, to play). Releases also have
 demo games to try in any emulator, among them Sundown Gulch (`games\sundown-gulch`), a western
@@ -123,7 +123,7 @@ test (`tests\run.bat shoot`, `tests\run.bat measure -Ntsc`).
 14. **Rapid fire** - done (for Sundown Gulch, step 6). The power-up can give rapid fire: fire held
    shoots again every 8 frames (a blocks flag, level format version 9; the editor: **The power-up gives
    rapid fire** under Blocks and pickups). Released as 0.2.0, with Sundown Gulch as a demo game
-15. **Hazards** - done (after 0.5.0). A cell behaviour, **Hurts**: touching it is like touching an enemy. In Sundown Gulch
+15. **Hazards** - done (0.6.0). A cell behaviour, **Hurts**: touching it is like touching an enemy. In Sundown Gulch
    the cacti and campfires hurt, and there are spikes in the mines
 
 ## Build and run
@@ -408,7 +408,7 @@ there. The same level without enemies, and with 16 of the flyers on the right en
   ambushes miss 0.7%, 1.2%, 1% and 0.7% of their frames on PAL, 1.5%, 3.8%, 2.9% and 2.2% on NTSC.
 * 0.5.0: Sundown Gulch's 16 ambushes miss 0.2% to 5% of their frames on PAL (the worst: Snowbound and Pine Ridge),
   1.2% to 8.5% on NTSC (the worst: The Furnace). The music misses none.
-* After 0.5.0: a step up or down rewrites only the rows whose colours change (roadmap F18). 0% to 5.2% on PAL (Snowbound), 0% to 4.5%
+* 0.6.0: a step up or down rewrites only the rows whose colours change (roadmap F18). 0% to 5.2% on PAL (Snowbound), 0% to 4.5%
   on NTSC (The Furnace and Badlands).
 
 **NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and

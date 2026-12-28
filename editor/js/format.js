@@ -113,7 +113,7 @@ var LF = {
     // character behaviour bits
     ATTR_SOLID: 1, ATTR_ONEWAY: 2, ATTR_COIN: 4, ATTR_GOAL: 8,
     ATTR_BLOCK: 16,     // (version 8) bumped from below: the used tile, and what ATTR_GIVES says
-    ATTR_HURT: 0x10,    // (after 0.5.0) ATTR_BLOCK without ATTR_SOLID: hurts, as an enemy does
+    ATTR_HURT: 0x10,    // (0.6.0) ATTR_BLOCK without ATTR_SOLID: hurts, as an enemy does
     GOAL_CHECK: 0x20, GOAL_LOCKED: 0x40, GOAL_NEAR: 320,   // (version 9) with ATTR_GOAL: a checkpoint; a goal locked until the enemies within GOAL_NEAR px are beaten
     GOAL_KEY: 0x80,     // (version 10) with ATTR_GOAL, also with GOAL_LOCKED: it needs the key
     GIVE_KEY: 0xc0,     // (version 10) with ATTR_COIN: the key

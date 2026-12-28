@@ -232,7 +232,7 @@ GOAL_NEAR       = 320   ; (20 tiles: a screen)
 ATTR_BLOCK      = 16    ; (version 8) with ATTR_SOLID: bumped from below, it turns into
                         ;   the used-block tile and gives what ATTR_GIVES says
 ATTR_GIVES      = $E0   ; a block: what it gives; a coin (ATTR_COIN): what it is (item = attr >> 5)
-ATTR_HURT       = $10   ; (after 0.5.0) ATTR_BLOCK alone, not solid: hurts, as an enemy does (cactus, spikes, fire)
+ATTR_HURT       = $10   ; (0.6.0) ATTR_BLOCK alone, not solid: hurts, as an enemy does (cactus, spikes, fire)
 GIVE_KEY        = $C0   ; (version 10) a coin with these bits: the key (doors.inc)
 GIVE_COIN       = $00   ;   a coin (a block: counted at once)
 GIVE_LIFE       = $20   ;   an extra life (a block: the item appears on top of it)

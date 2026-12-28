@@ -127,7 +127,7 @@ Bit pairs: 00 background, 01 multicolour 1, 10 multicolour 2, 11 the cell's colo
 **Character behaviour**: 256 bytes, one per character, of these bits:
 1 = solid, 2 = platform (solid from above only), 4 = coin, 8 = goal (touching it finishes the level),
 16 = block (version 8: bumped from below; see Blocks and pickups), and bits 5-7 ($E0) what a block or
-pickup gives (bit 7: version 9). 16 without 1 (after 0.5.0; no version of its own: older engines ignore it) **hurts**: the player's
+pickup gives (bit 7: version 9). 16 without 1 (0.6.0; no version of its own: older engines ignore it) **hurts**: the player's
 middle column in it, 4 pixels below the top of the hitbox or 5 above its end, is like an enemy's touch (`hz_check`, `src/hearts.inc`).
 With the goal bit (version 9) those bits say what kind of goal it is (`src/goals.inc`): none, a goal;
 $20, a **checkpoint**: touched, its tile becomes where the player starts again after losing a life

@@ -6,7 +6,7 @@ less, **M** a few days, **L** a phase of its own (about four steps, like phases 
 
 Written 11 December 2026, after phase 10 (blocks and pickups). Every test passed at that point.
 
-## Next, after 0.5.0 (December 2026)
+## Next, after 0.6.0 (December 2026)
 
 In no fixed order yet; feedback from players may change it.
 
@@ -18,6 +18,8 @@ Released in 0.4.0: the flickering line in the Hideout's sky (B6), the shake on d
 
 Released in 0.4.1: the enemy stuck at the edge of the saloon (B8), more speed (F18), and the title picture's bitmap in a
 file of its own on a disk or cartridge.
+
+Released in 0.6.0: hazards (F1), and fewer missed frames when the view moves up or down (F18).
 
 Released in 0.5.0: 12 more levels in Sundown Gulch (S1), continues, checkpoints that light up, ambushes that keep coming at once (F19),
 a steady view on diagonal jumps and falls (B7), and the fixes B9 and B10.
@@ -224,7 +226,7 @@ Ordered by how much they add to the games people can make, against their cost.
 
 ### F1. Hazards: spikes, lava, water (M)
 
-**Done (after 0.5.0).** `ATTR_HURT`: the block bit without the solid one, so the format stays as it is. Looked at with the coins, at two points on the player's
+**Done (0.6.0).** `ATTR_HURT`: the block bit without the solid one, so the format stays as it is. Looked at with the coins, at two points on the player's
 centre line (`coin_at`, then `hz_check`), so it costs next to no time, 10 bytes of each level's room after the engine, and the last 18 of EXCODE. In Sundown Gulch
 the cacti and campfires, which were only scenery, and spikes in the mines; `reach.js` proves each level can be finished without touching any. Not done: water
 to swim in, hazards that move or go on and off, and enemies that mind them.
@@ -572,7 +574,7 @@ before and after, on PAL and NTSC, and kept only if it is worth its memory.
     Camera waits: PAL 124 to 71, NTSC 181 to 180. The engine is 41 bytes smaller, and 64 bytes at `$CF00` are free.
   * Found on the way: since 19 December the debug build didn't fit its memory area, and `check_colour.ps1` went on testing
     an old build and passed. Debug builds have room again, and a test whose build fails now fails.
-* **Done (after 0.5.0): steps up and down.** With the camera of 0.5.0, steps up and down were what made frames late (`tests\where.ps1`, which now
+* **Done (0.6.0): steps up and down.** With the camera of 0.5.0, steps up and down were what made frames late (`tests\where.ps1`, which now
   also says after which kind of step, for any level): on NTSC all 59 of them in the Furnace and Badlands, against 7 of 28 sideways. Every row's colours were
   rewritten, 150-215 lines. But a tile is two rows high, mostly in the same colours, so half the rows don't change (33-70% in the 16
   levels). An earlier estimate here counted only the rows of one colour. Now each row also keeps the column from which it has the same colours as the row
