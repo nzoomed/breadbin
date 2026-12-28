@@ -248,8 +248,15 @@ level's choice, if someone asks for it.
 
 ### F3. Moving platforms (L)
 
-Platforms that move along a path (left-right, up-down), drawn as sprites, that the player stands on
-and is carried by. They cost sprites and frame time, so measure them with the crowd level.
+**On trial: an ore cart in the Silver Mine** (`src/rides.inc`, `tests/rides.ps1`). A fifth enemy behaviour, *ride*, goes to and fro over a set distance and
+carries the player. Riding, with the view moving, loses no frame on PAL or NTSC. One sprite each. The code is in FARCODE, whose room
+grew by moving variables to `$0398`; it costs each level 31 bytes after the engine (level 7 has 21 left). A level can have enemy types of its own in the
+project (`types`, `LevelIO.ownTypes`): the cart takes the vulture's place in the mines, which have none.
+
+Not done: up and down (a lift, a hoist), wider ones (2 sprites: a raft, a hanging plank), and placing them in the editor (it shows
+them; distance and a level's own types come from `make.js`).
+To suit a western: ore carts and timber lifts in the mines, planks on ropes over the canyons, log rafts, a crate on a hoist in the towns.
+With them, animated scenery (the engine has it, 8 animations a level): waterfalls, a windmill, dripping water.
 
 ### F4. Springs and one-time breakable bricks (M)
 

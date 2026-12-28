@@ -10,6 +10,7 @@
 ;   1 hop    hops every E_HOP_FRAMES, moving sideways while in the air
 ;   2 fly    flies back and forth around its start, bobbing up and down
 ;   3 chase  walks towards the player when close, stops at walls and ledges
+;   4 ride   carries the player to and fro (rides.inc)
 ;
 ; Each enemy is updated every 2nd frame (even ones on even frames), moving
 ; twice as far; touching the player is checked every frame.
@@ -21,7 +22,7 @@
 .pushseg
 .segment "BSS"
 e_type:  .res MAXE
-e_state: .res MAXE      ; 0 gone, 1 alive, 2 squashed (e_timer counts down)
+e_state: .res MAXE      ; 0 gone, 1 alive, 2 squashed (e_timer counts down), 3 something to ride on (rides.inc)
 e_act:   .res MAXE      ; near the screen this frame (updated + drawn)
 e_xl:    .res MAXE
 e_xh:    .res MAXE
@@ -32,13 +33,13 @@ e_yf:    .res MAXE
 e_vx:    .res MAXE
 e_vy:    .res MAXE
 e_dir:   .res MAXE      ; 0 right, 1 left
-e_ground: .res MAXE
-e_timer: .res MAXE
-e_phase: .res MAXE
 .popseg
 
 .pushseg
 .segment "BSS3"
+e_ground: .res MAXE
+e_timer: .res MAXE
+e_phase: .res MAXE
 e_hxl:   .res MAXE      ; start position (flyers turn / bob around it)
 e_hxh:   .res MAXE
 e_hyl:   .res MAXE
@@ -849,7 +850,13 @@ enemy_think:
         cmp #2
         bne :+
         jmp beh_fly
-:       jmp beh_chase
+:       lsr a                   ; 3: carry set
+        bcc :+
+        jmp beh_chase
+:       lda #ST_RIDE            ; 4: moved every frame, with the player on it (rides.inc)
+        sta e_state,x
+        sta rd_on
+        rts
 
 beh_walk:
         jsr e_walk_step
@@ -882,20 +889,12 @@ beh_hop:
         sta e_vy,x
         lda #0
         sta e_ground,x
-@air:   jsr e_walk_step
-        bcc @fall
-        lda enew
-        beq @fall
-        jsr e_cell_ok
+@air:   jsr e_step
 @fall:  jmp e_fall
 
 beh_fly:
-        jsr e_walk_step
+        jsr e_step
         bcc @bob                ; hit a wall: already turned
-        lda enew
-        beq :+
-        jsr e_cell_ok
-:
         ; turn when too far from the start
         lda e_xl,x
         sec
@@ -1025,6 +1024,17 @@ e_walk_step:
         rts
 @ok:    sec
         rts
+
+; The same for what heeds no ledges: the cell is remembered at once. Keeps the carry.
+.pushseg
+.segment "LOWCODE"
+e_step: jsr e_walk_step
+        bcc @r
+        lda enew
+        beq @r
+        jsr e_cell_ok
+@r:     rts
+.popseg
 
 ; Front cell (column in front, row of the top) -> ekcol/ekrow, and enew = 1
 ; if it differs from the last cell that passed the checks. Z set if the same.
@@ -1517,9 +1527,18 @@ draw_enemies:
 @show:  lda e_state,x
         beq @next
         cmp #2
+        bcc @alive
+        bne @ride
         lda #PTR_SQUASH
-        bcs @ptr
-        txa                     ; alive: on the list of those that touch the
+        bne @ptr                ; (always)
+@ride:  lda e_xl,x              ; something to ride on: 2 frames, by where it is (its
+        and #4                  ; wheels turn as it rolls); nothing touches or hits it
+        cmp #4
+        lda e_type,x
+        rol a
+        adc #PTR_ENEMY          ; (carry clear)
+        bne @ptr                ; (always)
+@alive: txa                     ; alive: on the list of those that touch the
         ldx vis_n               ; player or a shot (vis_e)
         sta vis_e,x
         inc vis_n

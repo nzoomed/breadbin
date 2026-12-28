@@ -241,6 +241,7 @@ player_update:
 :       lda #0
         sta on_ground
         jsr collide_y
+        jsr rides               ; what he can ride on (rides.inc)
 
         ; --- coyote time counts down once off the ground
         lda on_ground
@@ -598,14 +599,14 @@ collide_y:
         lda #ATTR_SOLID | ATTR_ONEWAY
         sta cmask
         jsr scan_row
-        bcc @air
-        lda #1
+        bcc air
+stand:  lda #1                  ; (also rides.inc)
         sta on_ground
         lda #0
         sta pyf
         sta pvy
         sta pvy+1
-@air:   rts
+air:    rts
 
 ; ---------------------------------------------------------------------------
 ; Collect a coin at two points on the player's centre line (upper and lower

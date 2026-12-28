@@ -35,7 +35,7 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; Memory map ---------------------------------------------------------------
 ; $0801-$3FFF  engine, then the level block (level_data: the game file holds the
 ;              HICODE image there, then the block, moved down over it at the start)
-; $0334-$0397  each map row's colour runs (RUN_R, DIF_R: stream.inc); $0398-$03FF free (while a level plays: a loader may use it)
+; $0334-$0397  each map row's colour runs (RUN_R, DIF_R: stream.inc); $0398-$03FF BSS4: the enemy types, the physics, the map's size (level.inc)
 ; $0400-$07FF  LOWCODE: enemies' shots (shots.inc; c64.cfg, main.s boot)
 ; $4000-$43FF  screen A        (VIC bank 1)
 ; $4400-$47FF  screen B
@@ -58,10 +58,9 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $C400-$C6FF  stream.inc: a column being filled, the code that copies it
 ; $C700-$C83F  BSS2: the streamer's variables, the level's enemy list (enemies.inc)
 ; $C840-$C9FF  EXCODE: what a life lost brings back (stream.inc), the player's outline (c64.cfg, main.s boot)
-; $CA00-$CEFF  BSS: level tables (character behaviour, physics, enemy types),
+; $CA00-$CE53  BSS: level tables (character behaviour, physics, enemy types),
 ;              multiplexer lists + enemy tables
-; $CF00-$CF3F  free (64 bytes)
-; $CF40-$CFFF  FARCODE: the far ridge (far.inc; c64.cfg, main.s boot)
+; $CE54-$CFFF  FARCODE: the far ridge (far.inc), what the player rides on (rides.inc; c64.cfg, main.s boot)
 ; $E000-$F6BA  generated colour shift routine (right / down), under KERNAL ROM
 ; $F6BB-$FFF9  HICODE: the code that only sets a level up (c64.cfg, main.s boot)
 ; $7E10-$7FFE  BSS3: shots, enemy hits and some enemy tables (cleared at each level)
@@ -75,7 +74,7 @@ GV_ASIDE        = GAME_VARS + 15 ; music.inc: part of the map set aside at TUNE_
 TUNE_ASIDE      = $E000          ; (2 bytes: how many, then them) where the colour shifts go later: free until then
 COLSHIFT_LEFT   = $6700
 COLSHIFT_ASC    = $E000
-SKY_STAGE       = $CB00 ; SKY_ROOM bytes (SKYCODE until the title picture is gone: c64.cfg)
+SKY_STAGE       = $CA44 ; SKY_ROOM bytes (SKYCODE until the title picture is gone: c64.cfg)
 COLROW_TABS     = $C000 ; entry points of the generated rows (gen_colour_shifts)
 colrow_asc_lo   = COLROW_TABS
 colrow_asc_hi   = COLROW_TABS + $20
@@ -88,7 +87,7 @@ DIF_R           = COLRUN + MAP_H
 .assert DIF_R + MAP_H <= $0400, error, "the colour runs run into LOWCODE"
 COL_CODE        = $BC08 ; COLCODE (c64.cfg), before it
 SKY_ROOM        = $C0
-COL_STAGE       = $CBC0 ; (COLCODE until the title picture is gone: c64.cfg)
+COL_STAGE       = $CB04 ; (COLCODE until the title picture is gone: c64.cfg)
 MAP_TOP         = COL_CODE ; the packed map (at mapdata, map_max bytes: strip_layout) ends here
 MAP_DATA_MOST   = MAP_TOP - CHARMAP - RING_STRIDE * 4 * MAP_MIN_H    ; (its room for the lowest map, or a little more)
 TAKEN_LO        = $C100 ; coins taken: column (low, high byte), row of the top-left cell

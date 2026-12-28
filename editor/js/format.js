@@ -96,7 +96,7 @@ var LF = {
     LOAD_ADDR: 0x0801,
     END_LIMIT: 0x4000,
     LEVEL_ADDR_AT: 0x0810,          // the engine keeps where the level blocks go here (src/main.s, start)
-    PIC_END: 0x8b20,                // a game with a title picture must end below this (src/level_format.inc)
+    PIC_END: 0x8a20,                // a game with a title picture must end below this (src/level_format.inc)
     PIC_FILE_AT: 0xa000,            // where a title bitmap of its own is loaded and shown (src/picview.s)
     // At the start of a level the packed map, characters and sprites (and tiles) are copied after
     // the two map strips, which take 208 bytes for each row of tiles (the second from a new page),
@@ -108,7 +108,8 @@ var LF = {
 
     // enemy type flags and behaviours
     ET_GRAV: 1, ET_LEDGE: 2, ET_STOMP: 4, ET_SHOOT: 8,     // (ET_SHOOT: version 9, with shooting on)
-    BEHAVIOURS: ['walk', 'hop', 'fly', 'chase'],
+    BEHAVIOURS: ['walk', 'hop', 'fly', 'chase', 'ride'],     // (ride, 0.7.0: carries the player, src/rides.inc)
+    EB_RIDE: 4,
 
     // character behaviour bits
     ATTR_SOLID: 1, ATTR_ONEWAY: 2, ATTR_COIN: 4, ATTR_GOAL: 8,

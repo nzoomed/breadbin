@@ -88,8 +88,9 @@ var MapEditor = (function () {
         if (tile >= p.tiles.length) tile = 0;
         tiles = Render.tileCanvases(p);
         sprites.player = Render.spriteCanvas(p.sprites.player[0], p.colours.player, p.colours, false, SpriteOps.outline(p, { kind: 'player', i: 0 }));
-        sprites.enemies = p.enemyTypes.map(function (et, i) {
-            return Render.spriteCanvas(p.sprites.enemies[i][0], et.colour, p.colours);
+        var own = LevelIO.ownTypes(p);
+        sprites.enemies = own.enemyTypes.map(function (et, i) {
+            return Render.spriteCanvas(own.sprites.enemies[i][0], et.colour, p.colours);
         });
         Render.drawMap(base, p, tiles);
         over.width = base.width; over.height = base.height;
@@ -377,7 +378,7 @@ var MapEditor = (function () {
         var s = 'Column ' + hover.x + ', row ' + hover.y + ': tile ' + t + ' (' + MapOps.tileWords(p, t) + ')';
         var i = MapOps.enemyAt(p, hover.x, hover.y);
         if (i >= 0) {
-            s += ', enemy ' + (i + 1) + ' (' + LF.BEHAVIOURS[p.enemyTypes[p.objects[i].type].behaviour] + ')';
+            s += ', enemy ' + (i + 1) + ' (' + LF.BEHAVIOURS[LevelIO.ownTypes(p).enemyTypes[p.objects[i].type].behaviour] + ')';
             if (p.objects[i].again) s += ', comes back ' + (p.objects[i].again === 1 ? 'once' : p.objects[i].again + ' times');
         }
         if (p.start.x === hover.x && p.start.y === hover.y) s += ', player start';

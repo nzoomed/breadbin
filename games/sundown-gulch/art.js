@@ -185,6 +185,28 @@ SG.enemies = [
          '.KKKKKKKKKK.'])
     ] }
 ];
+// What the sheriff rides on (src/rides.inc): it goes to and fro, from where the map has it to the wall on the right. It takes the place of an enemy
+// (as) in a level without those: its `rides` names the symbol. Speed 16: a pixel a frame
+var CART_TOP = [BLANK, BLANK, BLANK,
+    '....KRRK....',
+    '..KKRSRRKK..',
+    '.KRRKRRKRSK.',
+    'KKKKKKKKKKKK',
+    'KRRRRRRRRRRK',
+    'KKKKKKKKKKKK',
+    '.KRKRRRRKRK.',
+    '.KRKRRRRKRK.',
+    '.KRKRRRRKRK.',
+    '.KRKRRRRKRK.',
+    '..KRRRRRRK..',
+    '..KKKKKKKK..',
+    '.KKKKKKKKKK.'];
+SG.rides = {
+    'ore cart': { name: 'Ore cart', as: 'v', speed: 16, colour: 12, frames: [
+        CART_TOP.concat(['.KKRKKKKRKK.', '.KRRRKKRRRK.', '.KRSRKKRSRK.', '.KRRRKKRRRK.', '..KRK..KRK..']),
+        CART_TOP.concat(['.KRKRKKRKRK.', '.KKRKKKKRKK.', '.KRSRKKRSRK.', '.KKRKKKKRKK.', '..KRK..KRK..'])
+    ] }
+};
 // a beaten enemy: a puff of dust
 SG.squash = [BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK,
     '...K..K.....',

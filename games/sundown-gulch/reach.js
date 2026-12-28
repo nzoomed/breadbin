@@ -14,6 +14,12 @@ SG.unreachable = function (v) {
         r.forEach(function (t) { for (var k = 0; k < 4; k++) a[k >> 1].push(v.charAttr[v.tiles[t].chars[k]]); });
         return a;
     });
+    // what he rides on takes him everywhere on its way: as good as a platform there
+    var types = LevelIO.ownTypes(v).enemyTypes;
+    v.objects.forEach(function (o) {
+        if (types[o.type].behaviour !== LF.EB_RIDE) return;
+        for (var a = o.x * 2; a < (o.x + o.travel * 2 + 1) * 2; a++) attr[o.y][0][a] |= LF.ATTR_ONEWAY;
+    });
     function at(cx, cy) {
         if (cx < 0 || cx >= W * 2) return LF.ATTR_SOLID;
         if (cy < 0 || cy >= H * 2) return 0;

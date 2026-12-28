@@ -13,7 +13,8 @@
 // (p.map, p.objects, p.doors, p.rooms, p.start), and so does its tile set (p.chars, p.charAttr,
 // p.tiles, p.anims, p.blocks, p.coin, and those 4 colours in p.colours), so
 // the editors need not know about levels or sets. p.levels lists every level
-// ({name, map, objects, doors, rooms, start, song, tileSet}); the entry of the level being
+// ({name, map, objects, doors, rooms, start, song, tileSet, and types: enemy types of its own,
+// LevelIO.ownTypes}); the entry of the level being
 // edited (p.level) holds only its name, song and tile set meanwhile.
 // p.tileSets lists the sets ({name, chars, ...}); the one in use (p.tileSet,
 // the current level's) holds only its name meanwhile. In a saved project file
@@ -159,7 +160,7 @@ var Levels = (function () {
     }
     function duplicate(p) {
         return insert(p, { name: p.levels[p.level].name + ' copy', map: copy(p.map), objects: copy(p.objects), doors: copy(p.doors), rooms: copy(p.rooms), start: copy(p.start),
-                           song: p.levels[p.level].song || 0, tileSet: p.tileSet });
+                           song: p.levels[p.level].song || 0, tileSet: p.tileSet, types: p.levels[p.level].types && copy(p.levels[p.level].types) });
     }
     function insert(p, L) {
         if (p.levels.length >= LF.MAX_LEVELS) throw new Error('A game can have at most ' + LF.MAX_LEVELS + ' levels.');

@@ -118,7 +118,7 @@ PIC_SIZE        = 9501
 ; after the picture: its viewer (src/picview.s), copied here and run when the game loads
 PIC_VIEWER      = $C400
 PIC_VIEWER_MAX  = $300      ; ($C400-$C6FF: the streamer's, filled only at setup)
-PIC_END         = $8B20 ; the block of a game file with a picture must end below this (picview.s, main.s)
+PIC_END         = $8A20 ; the block of a game file with a picture must end below this (picview.s, main.s)
 PIC_FILE_AT     = $A000 ; where a bitmap of its own is loaded (LFF_PICFILE), and shown (picview.s)
 
 ; the map (version 5): the distinct columns of tiles, each kept once, and for
@@ -217,6 +217,8 @@ EB_WALK         = 0     ; walks, turns at walls (and ledges with ET_LEDGE)
 EB_HOP          = 1     ; hops forward every so often
 EB_FLY          = 2     ; flies back and forth around its start, bobbing
 EB_CHASE        = 3     ; walks towards the player when close
+EB_RIDE         = 4     ; (0.7.0) no enemy: goes to and fro and carries the player (rides.inc); its
+                        ;   object's bits 5-7: how far to the right, x 2 tiles
 
 ; character behaviour bits (what a character does when the player touches it)
 ATTR_SOLID      = 1

@@ -8,7 +8,7 @@
 // at the bottom is a shaft: falling in costs a life. Nothing hangs in the air: decks stand on
 // trestles, strongboxes hang on chains from the roof. Symbols: the Mine tile set's
 // (mine.js); also
-//   @  the player's start      g  gunman   x  bandit   s  rattlesnake
+//   M  the ore cart he rides (art.js)   @  the player's start      g  gunman   x  bandit   s  rattlesnake
 // Decks are 3 rows above what the sheriff stands on; boxes 2 rows above his head.
 var SG = window.SG || (window.SG = {});
 SG.levels = SG.levels || [];
@@ -22,6 +22,7 @@ SG.levels.push({
     doors: [{ x: 110, y: 10, tx: 156, ty: 10 }],
     // the ambush: 4 at a time, 16 in all. One beaten, the next comes in from the side at once
     again: [{ x: 137, y: 10, times: 7 }, { x: 142, y: 10, times: 2 }, { x: 146, y: 10, times: 3 }],
+    rides: { M: 'ore cart' },
     backdrop: SG.mine.backdrop,
     map: SG.mine.place(SG.joinSegments(14, '.', [
 // the way in
@@ -92,22 +93,22 @@ SG.levels.push({
 ##################
 ##################
 `,
-// trestles over a wide shaft
+// a shaft too wide to jump: an ore cart (M) goes to and fro over it, on a trestle's beam
 `
 ####################
 ########S###########
 ####################
-####..l.....l...####
-##................##
+#####..l...l..######
+##...............###
 ....................
 ....................
-.........m..........
-...T_T..T_T..T_T....
-...|=|..|=|..|=|....
-.s.|.|..|.|..|.|....
-##.|=|..|=|..|=|..##
-##.|.|..|.|..|.|..##
-##.|=|..|=|..|=|..##
+....$$...m...$$.....
+....................
+....................
+....................
+###M............####
+###=============####
+###.|..|..|..|..####
 `,
 // the lantern hall: gunmen on the scaffolds
 `

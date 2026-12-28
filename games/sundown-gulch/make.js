@@ -261,13 +261,18 @@ SG.make = function () {
     var ENEMY = {}, holes = [];
     SG.enemies.forEach(function (e, i) { ENEMY[e.symbol] = i; });
     var STANDS = /^(cactus|spikes|bones|ribs|scrub|fire|campfire|fence|rail|trough .*|wheel|boulder|dead tree|pine|spire|stones|tools|ore|wheelbarrow|crate|barrel|cart .*|rails|tunnel|lamp post|coach wheel .*|coach under)$/;
+    // something to ride on, in place of one of the enemies that the level doesn't have
+    function rideType(r) {
+        return { behaviour: LF.EB_RIDE, gravity: false, ledge: false, stomp: false, speed: r.speed, colour: r.colour, score: 0, hits: 0, shoots: false,
+                 frames: r.frames.map(function (f, i) { return sprite(f, r.name + ' frame ' + (i + 1)); }) };
+    }
     function level(L) {
         if (!(L.tileSet in setIndex)) throw new Error(L.name + ': no tile set called "' + L.tileSet + '"');
         var set = sets[setIndex[L.tileSet]];
         var text = L.map.replace(/^\n+|\s+$/g, '').split('\n').map(function (r) { return r.replace(/\s+$/, ''); });
         var w = Math.max.apply(null, text.map(function (r) { return r.length; })), h = text.length;
         if (h < 12 || h > 25) throw new Error(L.name + ': the map is ' + h + ' rows high (12-25)');
-        var rows = [], objects = [], start = null;
+        var rows = [], objects = [], start = null, types;
         text.forEach(function (r, y) {
             var row = [];
             for (var x = 0; x < w; x++) {
@@ -275,6 +280,14 @@ SG.make = function () {
                 if (c === '@') {
                     if (start) throw new Error(L.name + ': two player starts (@)');
                     start = { x: x, y: y }; c = null;
+                } else if (L.rides && c in L.rides) {               // (what he rides on: art.js, SG.rides)
+                    var ride = SG.rides[L.rides[c]];
+                    var far = 0;                                            // (from there to the wall, or as far as it is told)
+                    while ((r[x + far + 1] || '#') === '.') far++;
+                    if (far % 2 || far < 2 || far > 14) throw new Error(L.name + ': the ' + L.rides[c] + ' at column ' + x + ' goes ' + far + ' tiles to the right (an even number, 2-14)');
+                    objects.push({ type: ENEMY[ride.as], x: x, y: y, travel: far / 2 });
+                    (types = types || {})[ENEMY[ride.as]] = rideType(ride);
+                    c = null;
                 } else if (c in ENEMY) {
                     objects.push({ type: ENEMY[c], x: x, y: y }); c = null;
                 }
@@ -330,7 +343,7 @@ SG.make = function () {
         notes.push(L.name + ' (' + L.tileSet + '): ' + w + ' x ' + h + ' tiles, ' + objects.length + ' enemies' +
             (L.again ? ', ' + L.again.reduce(function (n, a) { return n + a.times; }, objects.length) + ' with those that come back' : ''));
         return { name: L.name, map: { width: w, height: h, rows: rows }, objects: objects, doors: L.doors || [], rooms: L.rooms || [], start: start, song: L.song || 0,
-                 tileSet: setIndex[L.tileSet] };
+                 tileSet: setIndex[L.tileSet], types: types };
     }
 
     // ---- the project -------------------------------------------------------------------

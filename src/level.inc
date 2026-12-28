@@ -10,6 +10,7 @@
 .pushseg
 .segment "BSS"
 char_attr:  .res 256            ; ATTR_* bits for each character
+.segment "BSS4"
 et_beh:     .res MAX_ETYPES     ; enemy types (see level_format.inc)
 et_flags:   .res MAX_ETYPES
 et_speed:   .res MAX_ETYPES
@@ -48,6 +49,7 @@ e_hop_vel:  .res 1
 e_hop_t:    .res 1              ; moves between hops
 e_squash_t: .res 1              ; moves a squashed enemy stays
 e_bob_step: .res 1              ; flyer bob phase a move (32 steps of 8)
+.segment "BSS"
 .popseg
 
 ph_accel    = phys + PH_ACCEL

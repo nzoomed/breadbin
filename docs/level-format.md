@@ -184,11 +184,17 @@ its times again.
 
 | Table | Values |
 |---|---|
-| behaviour | 0 walk, 1 hop, 2 fly, 3 chase |
+| behaviour | 0 walk, 1 hop, 2 fly, 3 chase, 4 ride (0.7.0: no enemy, carries the player) |
 | flags | 1 falls (gravity), 2 turns at ledges, 4 can be stomped, 8 shoots at the player (version 9, with shooting on) |
-| speed | 1/32 pixel per frame |
+| speed | 1/32 pixel per frame (ride: 1/16) |
 | colour | the sprite's own colour |
 | score | for a stomp, BCD (`$50` = 50 points) |
+
+An object of a type with behaviour **ride** (`src/rides.inc`) goes to and fro between its tile and one further right: bits 5-7 of its
+type byte say how far, x 2 tiles (1-7). It asks nothing of the map, so give it a free way. The player can stand on
+it and is carried along; it doesn't hurt, shots pass through it, and a locked goal doesn't count it. Its two
+frames change as it moves, not with time. A level can have a few; each keeps one of the 16 places for enemies near the
+screen from when it is first met until a life is lost.
 
 **Player sprite frames**: 4 x 64 bytes, multicolour, facing right: idle, run A, run B, jump.
 Left-facing copies are made by the engine.
@@ -395,7 +401,7 @@ kept: when the title comes back after a game, it is level 1 running, as without 
 viewer calls no engine code and uses only the game variables at `$7E00` (the tune's init and play
 addresses at `$7E0A`, and `$7E0E`, which it sets to 1 when a song is playing), so a block keeps
 working with a newer engine. Without `"PV"` after the picture the engine shows nothing. A game file with a picture
-must end below `$8B20` once it is in place after the engine (the
+must end below `$8A20` once it is in place after the engine (the
 editor checks this).
 
 On a disk or a cartridge the bitmap (the first 8000 bytes) is a file of its own, `TITLE`: a .prg that
@@ -405,5 +411,5 @@ engine calls the viewer at `$C406` instead of `$C402`, with the address the whol
 at; the viewer turns the screen off, loads `TITLE` from the game's drive (`$BA`) with the KERNAL, or
 on a cartridge (`$BA` = `$FF`) copies directory entry 100, and then shows it as before. Without the
 file the game starts on its title screen without the picture. So a level block with a picture is
-8,000 bytes shorter, well within `$8B20`. A game file alone (the editor's Export game) still holds
+8,000 bytes shorter, well within `$8A20`. A game file alone (the editor's Export game) still holds
 the whole picture, or none if the level is too big for that.

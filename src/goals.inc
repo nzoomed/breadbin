@@ -301,7 +301,13 @@ cp_light:
 ; Enemy X - 1 of the list is to be beaten, as often as it still comes back: 99 at most
 .pushseg
 .segment "CODE"
-gl_add: lda ob_t - 1,x
+gl_add: lda ob_t - 1,x          ; (what the player rides on doesn't count)
+        and #OB_TYPE
+        tay
+        lda et_beh,y
+        cmp #EB_RIDE
+        beq gl_no
+        lda ob_t - 1,x
         and #$1c
         lsr a
         lsr a
@@ -311,7 +317,7 @@ gl_add: lda ob_t - 1,x
         bcc :+
         lda #99
 :       sta gl_n
-        rts
+gl_no:  rts
 .popseg
 
 ; t16 = (A + 256 x cidxh) x 8

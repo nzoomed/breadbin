@@ -203,7 +203,7 @@ Don't draw in the tiles of those hills and mountains there: their characters hav
   **Start from** sets them all from a preset: Test level, Floaty, Snappy or Heavy.
 * The **jump picture** draws a full jump and a quick tap over a grid of tiles, worked out exactly the
   way the engine moves the player, so you can see which gaps and ledges can be reached.
-* **Enemy types** (up to 4): behaviour (walk, hop, fly, chase), falls, turns at ledges, can be stomped,
+* **Enemy types** (up to 4): behaviour (walk, hop, fly, chase; ride is being tried out: see the level format), falls, turns at ledges, can be stomped,
   speed, own colour, points for a stomp. **Add** copies the last type; **Remove** also removes its
   enemies from the map (after asking). With shooting on, each also gets **Shots to beat it** (0-9;
   0: shots can't hurt it and stop at it), and the points are given for a shot as for a stomp.

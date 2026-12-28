@@ -405,12 +405,13 @@ setup:
 
         ldx #0                  ; clear BSS (level tables, multiplexer, enemies)
 @bss:
-.repeat 5, i
+.repeat 4, i
         sta __BSS_RUN__ + i * $100,x
 .endrepeat
+        sta __BSS_RUN__ + __BSS_SIZE__ - $100,x ; (the last 256: FARCODE follows)
         inx
         bne @bss
-        .assert __BSS_SIZE__ <= $500, error, "BSS is larger than its $500 bytes"
+        .assert __BSS_SIZE__ > $400 && __BSS_SIZE__ <= $500, lderror, "BSS is cleared as 4 pages and its last 256 bytes"
         ldx #0                  ; and BSS3 ($7E10-$7FFE: shots, enemy hits)
 @bss3:  sta $7e10,x
         sta $7eff,x
@@ -2497,6 +2498,7 @@ init_charset:
 .include "stream.inc"
 .include "player.inc"
 .include "enemies.inc"
+.include "rides.inc"
 .include "shots.inc"
 .include "mux.inc"
 .include "sky.inc"

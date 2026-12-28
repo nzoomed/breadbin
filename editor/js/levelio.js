@@ -16,7 +16,8 @@
 //                                             colours are colour RAM values: 8 + colour
 //                                             for a multicolour cell, 0-7 for hires
 //   map: {width, height, rows: [[tile, ...], ...]}
-//   objects: [{type, x, y, again}, ...] (again: how often it comes back once beaten, left out for never)
+//   objects: [{type, x, y, again}, ...] (again: how often it comes back once beaten, left out for never;
+//       travel, for behaviour ride: how far it goes to the right, x 2 tiles)
 //   enemyTypes: [{behaviour, gravity, ledge, stomp, speed, colour, score}, ...]
 //   sprites: {player: [hex x 4], enemies: [[hex, hex], ...], squash: hex}
 //   physics: {accel, friction, maxRun, gravity, jumpVel, jumpCut, maxFall,
@@ -384,6 +385,7 @@ var LevelIO = (function () {
         });
         p.objects.forEach(function (ob, i) {
             if (!inRange(ob.type, 0, nTypes - 1)) err('Enemy ' + (i + 1) + ' is of a type that does not exist.');
+            if (!inRange(ob.travel || 0, 0, LF.MAX_AGAIN)) err('Enemy ' + (i + 1) + ' can go 0-' + LF.MAX_AGAIN + ' x 2 tiles to the right.');
             if (!inRange(ob.again || 0, 0, LF.MAX_AGAIN)) err('Enemy ' + (i + 1) + ' can come back 0-' + LF.MAX_AGAIN + ' times.');
             if (!inRange(ob.x, 0, m.width - 1) || !inRange(ob.y, 0, m.height - 1)) err('Enemy ' + (i + 1) + ' is outside the map.');
         });
@@ -527,6 +529,18 @@ var LevelIO = (function () {
         return best;
     }
 
+    // A level may have enemy types of its own in place of the game's (such as an ore cart instead of the
+    // vulture): p.levels[i].types = {type number: {behaviour, ..., frames: [hex, hex]}}. The project with
+    // those of its level in place (itself, if there are none; read only)
+    function ownTypes(p) {
+        var L = p.levels && p.levels[p.level || 0], own = L && L.types;
+        if (!own) return p;
+        var q = Object.assign({}, p);
+        q.enemyTypes = p.enemyTypes.map(function (e, i) { return own[i] || e; });
+        q.sprites = Object.assign({}, p.sprites, { enemies: p.sprites.enemies.map(function (f, i) { return own[i] ? own[i].frames : f; }) });
+        return q;
+    }
+
     // ---- project -> level block --------------------------------------------
     // Section order matches levels/test/level.s, so the test level round-trips
     // byte for byte. Exports the level being edited, as level p.level + 1 of
@@ -534,6 +548,7 @@ var LevelIO = (function () {
     // without the title screen; opts.start {x, y}: start the player there instead.
     function exportLevel(p, opts) {
         opts = opts || {};
+        p = ownTypes(p);
         var res = check(p);
         if (res.errors.length) {
             var e = new Error('The level has problems:\n' + res.errors.join('\n'));
@@ -595,7 +610,7 @@ var LevelIO = (function () {
         for (k = 0; k < 4; k++) p.tiles.forEach(function (t) { tiles.push(t.colours[k]); });
 
         o = out.length;
-        p.objects.forEach(function (ob) { out.push(ob.type + ((ob.again || 0) << 5), ob.x & 255, ob.x >> 8, ob.y); });
+        p.objects.forEach(function (ob) { out.push(ob.type + ((ob.travel || ob.again || 0) << 5), ob.x & 255, ob.x >> 8, ob.y); });
         out.push(0xff);
         ofs(LF.OFS_OBJECTS, o);
 
@@ -747,7 +762,7 @@ var LevelIO = (function () {
     function levelFileName(n) { return 'LEVEL ' + (n < 10 ? '0' : '') + n; }
 
     return {
-        importLevel: importLevel, exportLevel: exportLevel, check: check, packMap: packMap, unpackMap: unpackMap,
+        importLevel: importLevel, exportLevel: exportLevel, ownTypes: ownTypes, check: check, packMap: packMap, unpackMap: unpackMap,
         buildGame: buildGame, levelAt: levelAt, spaceFor: spaceFor, levelLength: levelLength, fit: fit, levelFile: levelFile, levelFileName: levelFileName, titleFile: titleFile,
         hex: hex, unhex: unhex, packPicture: packPicture, unpackPicture: unpackPicture
     };
