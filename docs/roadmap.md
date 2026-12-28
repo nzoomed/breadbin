@@ -248,7 +248,7 @@ level's choice, if someone asks for it.
 
 ### F3. Moving platforms (L)
 
-**On trial: an ore cart in the Silver Mine** (`src/rides.inc`, `tests/rides.ps1`). A fifth enemy behaviour, *ride*, goes to and fro over a set distance and
+**Done: an ore cart in the Silver Mine** (`src/rides.inc`, `tests/rides.ps1`). A fifth enemy behaviour, *ride*, goes to and fro over a set distance and
 carries the player. Riding, with the view moving, loses no frame on PAL or NTSC. One sprite each. The code is in FARCODE, whose room
 grew by moving variables to `$0398`; it costs each level 31 bytes after the engine (level 7 has 21 left). A level can have enemy types of its own in the
 project (`types`, `LevelIO.ownTypes`): the cart takes the vulture's place in the mines, which have none.
