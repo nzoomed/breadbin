@@ -96,7 +96,7 @@ var LF = {
     LOAD_ADDR: 0x0801,
     END_LIMIT: 0x4000,
     LEVEL_ADDR_AT: 0x0810,          // the engine keeps where the level blocks go here (src/main.s, start)
-    PIC_END: 0x8b30,                // a game with a title picture must end below this (src/level_format.inc)
+    PIC_END: 0x8b20,                // a game with a title picture must end below this (src/level_format.inc)
     PIC_FILE_AT: 0xa000,            // where a title bitmap of its own is loaded and shown (src/picview.s)
     // At the start of a level the packed map, characters and sprites (and tiles) are copied after
     // the two map strips, which take 208 bytes for each row of tiles (the second from a new page),
@@ -113,6 +113,7 @@ var LF = {
     // character behaviour bits
     ATTR_SOLID: 1, ATTR_ONEWAY: 2, ATTR_COIN: 4, ATTR_GOAL: 8,
     ATTR_BLOCK: 16,     // (version 8) bumped from below: the used tile, and what ATTR_GIVES says
+    ATTR_HURT: 0x10,    // (after 0.5.0) ATTR_BLOCK without ATTR_SOLID: hurts, as an enemy does
     GOAL_CHECK: 0x20, GOAL_LOCKED: 0x40, GOAL_NEAR: 320,   // (version 9) with ATTR_GOAL: a checkpoint; a goal locked until the enemies within GOAL_NEAR px are beaten
     GOAL_KEY: 0x80,     // (version 10) with ATTR_GOAL, also with GOAL_LOCKED: it needs the key
     GIVE_KEY: 0xc0,     // (version 10) with ATTR_COIN: the key

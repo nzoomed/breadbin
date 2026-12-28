@@ -211,7 +211,7 @@ var TILES = [
     { name: 'jail door top', colour: WHITE, attr: 'locked+key', rows: JAIL_TOP },
     { name: 'jail door', colour: WHITE, attr: 'locked+key', rows: JAIL },
     // scenery
-    { name: 'cactus', colour: GREEN, rows: P.CACTUS },
+    { name: 'cactus', colour: GREEN, attr: 'hurts', rows: P.CACTUS },
     { name: 'rail', colour: YELLOW, rows: RAIL },
     { name: 'trough left', colour: BLUE, rows: TROUGH },
     { name: 'trough right', colour: BLUE, rows: flip(TROUGH) },

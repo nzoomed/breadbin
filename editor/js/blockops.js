@@ -18,6 +18,7 @@ var BlockOps = (function () {
         [0, 'Empty', 'empty'],
         [LF.ATTR_SOLID, 'Solid', 'solid'],
         [LF.ATTR_ONEWAY, 'Platform (solid from above)', 'platform'],
+        [LF.ATTR_HURT, 'Hurts (spikes, fire: a heart or a life)', 'hurts'],
         [LF.ATTR_COIN, 'Coin', 'coin'],
         [LF.ATTR_COIN | LF.GIVE_LIFE, 'Pickup: extra life', 'extra life'],
         [LF.ATTR_COIN | LF.GIVE_POWER, 'Pickup: power-up', 'power-up'],

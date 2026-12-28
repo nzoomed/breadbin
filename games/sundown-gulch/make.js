@@ -28,7 +28,7 @@ SG.make = function () {
     var PIX = { '.': 0, 'b': 1, 'k': 2, 'Y': 3 };
     var GIVES = { coin: LF.GIVE_COIN, life: LF.GIVE_LIFE, power: LF.GIVE_POWER, bonus: LF.GIVE_BONUS,
                   heart: LF.GIVE_HEART, ammo: LF.GIVE_AMMO };
-    // a behaviour in words: '', solid, oneway, coin, goal, locked (a goal that opens once the enemies
+    // a behaviour in words: '', solid, oneway, hurts, coin, goal, locked (a goal that opens once the enemies
     // near it are beaten), checkpoint, block:<gives>, pickup:<gives>; key (a pickup), goal+key and locked+key (goals that need it)
     function attrOf(w) {
         if (!w) return 0;
@@ -37,7 +37,7 @@ SG.make = function () {
             if (!(m[2] in GIVES)) throw new Error('Unknown item "' + m[2] + '"');
             return m[1] === 'block' ? LF.ATTR_SOLID | LF.ATTR_BLOCK | GIVES[m[2]] : LF.ATTR_COIN | GIVES[m[2]];
         }
-        var a = { solid: LF.ATTR_SOLID, oneway: LF.ATTR_ONEWAY, coin: LF.ATTR_COIN, goal: LF.ATTR_GOAL,
+        var a = { solid: LF.ATTR_SOLID, oneway: LF.ATTR_ONEWAY, hurts: LF.ATTR_HURT, coin: LF.ATTR_COIN, goal: LF.ATTR_GOAL,
               locked: LF.ATTR_GOAL | LF.GOAL_LOCKED, checkpoint: LF.ATTR_GOAL | LF.GOAL_CHECK, key: LF.ATTR_COIN | LF.GIVE_KEY,
               'goal+key': LF.ATTR_GOAL | LF.GOAL_KEY, 'locked+key': LF.ATTR_GOAL | LF.GOAL_LOCKED | LF.GOAL_KEY }[w];
         if (a === undefined) throw new Error('Unknown behaviour "' + w + '"');
@@ -260,7 +260,7 @@ SG.make = function () {
     // ---- levels ---------------------------------------------------------------------
     var ENEMY = {}, holes = [];
     SG.enemies.forEach(function (e, i) { ENEMY[e.symbol] = i; });
-    var STANDS = /^(cactus|bones|ribs|scrub|fire|campfire|fence|rail|trough .*|wheel|boulder|dead tree|pine|spire|stones|tools|ore|wheelbarrow|crate|barrel|cart .*|rails|tunnel|lamp post|coach wheel .*|coach under)$/;
+    var STANDS = /^(cactus|spikes|bones|ribs|scrub|fire|campfire|fence|rail|trough .*|wheel|boulder|dead tree|pine|spire|stones|tools|ore|wheelbarrow|crate|barrel|cart .*|rails|tunnel|lamp post|coach wheel .*|coach under)$/;
     function level(L) {
         if (!(L.tileSet in setIndex)) throw new Error(L.name + ': no tile set called "' + L.tileSet + '"');
         var set = sets[setIndex[L.tileSet]];

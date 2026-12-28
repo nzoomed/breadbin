@@ -2,7 +2,7 @@
 ; hearts.inc - hearts and ammunition (format 9)
 ;
 ; A level with a hearts section (LF_OFS_HEALTH) gives the player hl_hearts
-; hearts in each life: a hit by an enemy takes one (the player bounces up and
+; hearts in each life: a hit by an enemy or a cell with ATTR_HURT takes one (the player bounces up and
 ; blinks for a moment, as after losing a life), the last one takes a life.
 ; Falling out of the map still takes a life at once. A heart pickup gives one
 ; back, up to hl_hearts.
@@ -23,6 +23,7 @@ hl_amax:    .res 1              ; HL_AMMO_MAX (0: unlimited)
 hl_apick:   .res 1              ; HL_AMMO_PICK
 hearts:     .res 1              ; hearts left (0 without the section)
 ammo:       .res 1              ; shots left (BCD)
+hz_hit:     .res 1              ; the player touches a cell that hurts (coin_at, player.inc)
 .pushseg
 .segment "BSS3"                  ; (0 at the start of a level)
 cp_ammo:    .res 1              ;   at the last checkpoint (enemies_keep)
@@ -108,6 +109,19 @@ ammo_take:
 
 .pushseg
 .segment "EXCODE"
+; After the cells the player touches (player_update): one with ATTR_HURT is like an enemy's touch
+hz_check:
+        lda hz_hit
+        beq @no
+        lda #0
+        sta hz_hit
+.ifndef AUTOPILOT                       ; (test runs walk through)
+        lda invul
+        bne @no
+        jmp player_hit
+.endif
+@no:    rts
+
 ; The player touches a coin or pickup, cattr its behaviour (collect_coin): carry
 ; set if it is a heart and none is missing, or ammunition and there is the most already
 no_need:

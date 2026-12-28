@@ -127,7 +127,8 @@ Bit pairs: 00 background, 01 multicolour 1, 10 multicolour 2, 11 the cell's colo
 **Character behaviour**: 256 bytes, one per character, of these bits:
 1 = solid, 2 = platform (solid from above only), 4 = coin, 8 = goal (touching it finishes the level),
 16 = block (version 8: bumped from below; see Blocks and pickups), and bits 5-7 ($E0) what a block or
-pickup gives (bit 7: version 9).
+pickup gives (bit 7: version 9). 16 without 1 (after 0.5.0; no version of its own: older engines ignore it) **hurts**: the player's
+middle column in it, 4 pixels below the top of the hitbox or 5 above its end, is like an enemy's touch (`hz_check`, `src/hearts.inc`).
 With the goal bit (version 9) those bits say what kind of goal it is (`src/goals.inc`): none, a goal;
 $20, a **checkpoint**: touched, its tile becomes where the player starts again after losing a life
 (standing on the tile's bottom), if it is further right than the start now, with the pickup sound; its four cells' colour turns yellow (7, or 15 in multicolour) until the
@@ -394,7 +395,7 @@ kept: when the title comes back after a game, it is level 1 running, as without 
 viewer calls no engine code and uses only the game variables at `$7E00` (the tune's init and play
 addresses at `$7E0A`, and `$7E0E`, which it sets to 1 when a song is playing), so a block keeps
 working with a newer engine. Without `"PV"` after the picture the engine shows nothing. A game file with a picture
-must end below `$8B30` once it is in place after the engine (the
+must end below `$8B20` once it is in place after the engine (the
 editor checks this).
 
 On a disk or a cartridge the bitmap (the first 8000 bytes) is a file of its own, `TITLE`: a .prg that
@@ -404,5 +405,5 @@ engine calls the viewer at `$C406` instead of `$C402`, with the address the whol
 at; the viewer turns the screen off, loads `TITLE` from the game's drive (`$BA`) with the KERNAL, or
 on a cartridge (`$BA` = `$FF`) copies directory entry 100, and then shows it as before. Without the
 file the game starts on its title screen without the picture. So a level block with a picture is
-8,000 bytes shorter, well within `$8B30`. A game file alone (the editor's Export game) still holds
+8,000 bytes shorter, well within `$8B20`. A game file alone (the editor's Export game) still holds
 the whole picture, or none if the level is too big for that.

@@ -142,7 +142,7 @@ var TILES = [
     // a hoist for a strongbox: planks on posts, the rope
     { name: 'plank rope', colour: YELLOW, attr: SHELF, rows: ['YYYYYYYY', 'bbbbbbbk', 'kkkkkkkk'].concat(rep('...bk...', 13)) },
     { name: 'rope', colour: BLACK, rows: rep('...bk...', 16) },
-    { name: 'campfire', colour: YELLOW, delay: 6, frames: FIRE },
+    { name: 'campfire', colour: YELLOW, attr: ['', '', 'hurts', 'hurts'], delay: 6, frames: FIRE },
     { name: 'barrel', colour: RED, attr: 'solid', rows: BARREL },
     { name: 'fence', colour: BLACK, rows: RAIL },
     { name: 'pine top', colour: GREEN, rows: PINE_TOP },

@@ -108,6 +108,18 @@ try {
     Hit $vm
     Check "after it, the next takes another ($(Get-B $vm 'hearts'))" ((Get-B $vm 'hearts') -eq 1)
 
+    # --- a cell that hurts (ATTR_HURT): as an enemy
+    Steps $vm 140
+    Set-B $vm 'hearts' 0 3
+    Take $vm 0x10
+    Check "a cell that hurts takes a heart (hearts $(Get-B $vm 'hearts'), blinking $(Get-B $vm 'invul'))" ((Get-B $vm 'hearts') -eq 2 -and (Get-B $vm 'invul') -gt 90)
+    Steps $vm 60
+    Check "while the player blinks it does nothing ($(Get-B $vm 'hearts'))" ((Get-B $vm 'hearts') -eq 2)
+    Steps $vm 60
+    Check "staying on it, the next one goes ($(Get-B $vm 'hearts'))" ((Get-B $vm 'hearts') -eq 1)
+    Set-B $vm 'char_attr' 27 0; Set-B $vm 'char_attr' 28 0; Set-B $vm 'char_attr' 29 0; Set-B $vm 'char_attr' 30 0
+    Check "no life lost ($(Get-B $vm 'lives'))" ((Get-B $vm 'lives') -eq $lives)
+
     # --- shots: each takes one
     Steps $vm 140
     $n = 0

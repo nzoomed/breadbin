@@ -83,7 +83,12 @@ until the enemies near it are beaten** finishes it only once every enemy startin
 it is squashed, shot or fallen out (Problems warns if there are none); until then, touching it shows how many are left. A **Checkpoint** tile, once
 touched or jumped over, is where the player starts again after losing a life. The status bar says CHECKPOINT, and its fourth colour (the cell colour) turns yellow, so draw it in
 another one, with a good deal of it: the player should see it change. Checkpoint tiles on top of each other are one, and all light up: make it taller than the player. A goal can also need the **key**: a
-tile with the *Pickup: the key* behaviour, anywhere in the level (Problems warns if there is none). The game:
+tile with the *Pickup: the key* behaviour, anywhere in the level (Problems warns if there is none).
+
+A **Hurts** cell takes a heart (or a life, in a game without hearts); the player bounces up and blinks, and nothing hurts while they do.
+It isn't solid, so put ground under it. It counts where the player's middle touches it, near the top and the bottom of the body, so brushing past
+its edge is forgiven. Give only the cells that look dangerous the behaviour (a fire's lower half). It doesn't hurt enemies. Leave a run-up
+before it and room to land after it, and don't hide one below a ledge. The game:
 
 * shows its **title picture** first, if it has one (Settings), with the title screen's song; fire goes on.
 * starts on a **title screen**: level 1 runs without the player while the status bar shows the game's
@@ -118,7 +123,7 @@ tile with the *Pickup: the key* behaviour, anywhere in the level (Problems warns
   16 doors. A coin taken inside leaves what is most common beside the coins and pickups there (the wall). Keep checkpoints out of the
   rooms: only one further right than the last counts.
 * With the tile tools, right-click picks up the tile under the mouse.
-* Pick a tile from the **Tiles** panel; the letters show what it does: S solid, P platform, C coin or pickup, B block, G goal, L locked goal (by enemies or the key), K checkpoint.
+* Pick a tile from the **Tiles** panel; the letters show what it does: S solid, P platform, H hurts, C coin or pickup, B block, G goal, L locked goal (by enemies or the key), K checkpoint.
 * **Undo / Redo** (Ctrl+Z, Ctrl+Y) cover every change, 200 steps back.
 * **Screen size** shows a dashed frame of what fits on the C64 screen (38 x 22 characters) around
   the mouse.
@@ -146,7 +151,7 @@ Open the **Tiles** tab (or double-click a tile in the map view). Choose a tile o
 * **Cells:** a tile is four 8x8 cells. Each has its own colour (one of the first 8), a mode and a
   behaviour. **Multicolour** cells have wide pixels and can use all four colours; **hires** cells
   have thin pixels in background and the cell colour only. Behaviour is per cell because the game
-  checks collisions per cell: empty, solid, platform (solid from above only), coin, a pickup (a coin
+  checks collisions per cell: empty, solid, platform (solid from above only), **hurts** (a cactus, spikes, fire: touching it is like touching an enemy), coin, a pickup (a coin
   that gives an extra life, the power-up or 1000 points), a block (solid; bumped from below it gives a
   coin or one of those items), goal (touching it finishes the level), locked goal or checkpoint.
 * **A second background colour** (under Colours: *Upper background* and the row where it ends): the top

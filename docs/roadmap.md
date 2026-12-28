@@ -224,7 +224,12 @@ Ordered by how much they add to the games people can make, against their cost.
 
 ### F1. Hazards: spikes, lava, water (M)
 
-A cell behaviour "hurts", so the player loses a life on touching it, as with an enemy. Nearly every
+**Done (after 0.5.0).** `ATTR_HURT`: the block bit without the solid one, so the format stays as it is. Looked at with the coins, at two points on the player's
+centre line (`coin_at`, then `hz_check`), so it costs next to no time, 10 bytes of each level's room after the engine, and the last 18 of EXCODE. In Sundown Gulch
+the cacti and campfires, which were only scenery, and spikes in the mines; `reach.js` proves each level can be finished without touching any. Not done: water
+to swim in, hazards that move or go on and off, and enemies that mind them.
+
+The plan was: a cell behaviour "hurts", so the player loses a life on touching it, as with an enemy. Nearly every
 platform game needs one, and today a pit is the only hazard. Cheap in the engine (one more
 behaviour bit in the collision check).
 
@@ -664,7 +669,7 @@ Still to do: more to do in each level.
 * **Other places,** instead of some that look alike. Ideas, none decided: a moving train, a fort, a river with rapids, a ranch.
 * **More in each level:** more buildings to enter (F16), things to find off the main way, and levels that
   climb as well as run (a level's height is free to choose since F11).
-* **New things to meet,** so that more levels don't feel the same: hazards (F1), moving platforms
+* **New things to meet,** so that more levels don't feel the same: hazards (F1, done), moving platforms
   (F3), new enemies, more weapons (F15).
 * **Keeping it fair now that it is longer:** done in 0.5.0: **continues** (Settings, Game over; 5 in Sundown Gulch). After a game over in level 2 or
   later the status bar counts down from 9, and fire starts the same level again with new lives and no score (`cont_ask`, `cont_tick`, `src/game.inc`).

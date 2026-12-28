@@ -257,6 +257,7 @@ player_update:
         jsr respawn
         rts
 @alive: jsr check_coins
+        jsr hz_check            ; something that hurts (hearts.inc)?
 
         ; --- animation frame -> sprite pointer
         lda on_ground
@@ -644,7 +645,10 @@ coin_at:
         beq :+
         jsr goal_touch
 :       lda cattr
-        and #ATTR_COIN
+        cmp #ATTR_HURT
+        bne :+
+        sta hz_hit              ; (hz_check, when both points have been looked at)
+:       and #ATTR_COIN
         beq :+
         jmp collect_coin
 :       rts

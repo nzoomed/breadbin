@@ -221,13 +221,13 @@ var TILES = [
     { name: 'spire top', colour: RED, rows: SPIRE_TOP },
     { name: 'spire', colour: RED, rows: SPIRE },
     { name: 'stones', colour: RED, rows: STONES },
-    { name: 'cactus', colour: GREEN, rows: P.CACTUS },
+    { name: 'cactus', colour: GREEN, attr: 'hurts', rows: P.CACTUS },
     { name: 'bones', colour: WHITE, rows: rep('........', 8).concat(['kY....Yk', '.YY..YY.', '..YYYY..', '.YkYYkY.', '..YYYY..', '..YYYY..', '...kk...', '........']) },
     { name: 'ribs', colour: WHITE, rows: rep('........', 8).concat(['.YY.YY..', 'Y..Y..Y.', 'Y..Y..YY', 'Y..Y..Y.', 'YYYYYYYY', 'Y..Y..Y.', '.Y..Y..Y', '........']) },
     { name: 'scrub', colour: GREEN, delay: 22, frames: [rep('........', 9).concat(['.Y..k..Y', '..Y.Y.Y.', 'k.YYYkY.', '.YkYYYYk', '.YYYkYY.', '..YkYY..', '...kk...']),
         rep('........', 9).concat(['..Y..k.Y', '..YY.Y.Y', '.k.YYYkY', '..YkYYYk', '.YYYkYY.', '..YkYY..', '...kk...'])] },
     // a campfire the gang left burning
-    { name: 'fire', colour: YELLOW, delay: 7, frames: [
+    { name: 'fire', colour: YELLOW, attr: ['', '', 'hurts', 'hurts'], delay: 7, frames: [
         rep('........', 5).concat(['...b....', '...b....', '..bb.b..', '..bYbb..', '.bbYYb..', '.bYYYbb.', '.bYYYYb.', '.bbYYbb.', 'k.bYYb.k', '.kkbbkk.', 'kkbkkbkk']),
         rep('........', 4).concat(['....b...', '........', '...bb...', '...bbb..', '..bbYb..', '..bYYbb.', '.bbYYYb.', '.bYYYYb.', '.bYYYbb.', 'k.bYYb.k', '.kkbbkk.', 'kkbkkbkk']),
         rep('........', 6).concat(['....b...', '.b.bb...', '.bbbYb..', '..bYYb..', '.bbYYbb.', '.bYYYYb.', '.bbYYYb.', 'k.bYYb.k', '.kkbbkk.', 'kkbkkbkk'])] },

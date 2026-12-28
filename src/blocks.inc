@@ -125,8 +125,8 @@ block_bump:
         ldy crow
         jsr get_attr
         sta bk_a
-        and #ATTR_BLOCK
-        cmp #ATTR_BLOCK         ; (carry set: it is one)
+        and #ATTR_BLOCK | ATTR_SOLID    ; (ATTR_HURT is not solid)
+        cmp #ATTR_BLOCK | ATTR_SOLID    ; (carry set: it is one)
         rts
 
 @hit:   lda bk_a                ; what it gives: 0 a coin, 1-5 an item

@@ -2,7 +2,7 @@
 // coin and pickup, every strongbox and what it gives, every gunman and bandit
 // (they must be beaten, and can't be stomped), and the goal. It walks and jumps
 // from the start as src/player.inc moves the player (the game's own physics;
-// enemies left out), trying jumps from every place it can stand, and lists what
+// enemies left out, and nothing that hurts touched), trying jumps from every place it can stand, and lists what
 // it never gets to; also every place from which there is no way on to the goal
 // (such as the top of a room's ceiling). make.js stops if the list isn't empty.
 var SG = window.SG || (window.SG = {});
@@ -28,6 +28,10 @@ SG.unreachable = function (v) {
         return false;
     }
     var LAND = LF.ATTR_SOLID | LF.ATTR_ONEWAY;
+    function hurts(x, y) {                                       // a cell that hurts at one of the two points coin_at looks at?
+        var c = Math.floor((x + PW / 2) / 8);
+        return at(c, Math.floor((y + 4) / 8)) === LF.ATTR_HURT || at(c, Math.floor((y + PH - 5) / 8)) === LF.ATTR_HURT;
+    }
     var touched = {}, bumped = {}, seen = {}, queue = [];
     var from = null, back = {}, ends = {};                       // the place moved from; the places each can be got to from; those that get to the goal
     function goalAt(tx, ty) {
@@ -41,7 +45,7 @@ SG.unreachable = function (v) {
     }
     function stand(x, y) {
         x = Math.max(0, Math.min(W * 16 - PW, Math.round(x / 4) * 4));
-        if (!inRow(x, y + PH, LAND) || inSide(x, y)) return;
+        if (!inRow(x, y + PH, LAND) || inSide(x, y) || hurts(x, y)) return;
         var k = x + ',' + y;
         if (from) (back[k] = back[k] || {})[from] = true;
         if (!seen[k]) { seen[k] = true; queue.push([x, y]); }
@@ -63,7 +67,7 @@ SG.unreachable = function (v) {
             if (vy < 0) {
                 if (inRow(x, ny, LF.ATTR_SOLID)) {               // the head hits something
                     for (var c = Math.floor(x / 8); c <= Math.floor((x + PW - 1) / 8); c++)
-                        if (at(c, Math.floor(ny / 8)) & LF.ATTR_BLOCK) bumped[(c >> 1) + ',' + Math.floor(ny / 16)] = true;
+                        if ((at(c, Math.floor(ny / 8)) & (LF.ATTR_BLOCK | LF.ATTR_SOLID)) === (LF.ATTR_BLOCK | LF.ATTR_SOLID)) bumped[(c >> 1) + ',' + Math.floor(ny / 16)] = true;
                     ny = y; vy = 0;
                 }
             } else {
@@ -75,7 +79,7 @@ SG.unreachable = function (v) {
                 if (inRow(x, ny + PH, LAND)) { touch(x, Math.floor(ny)); stand(x, Math.floor(ny)); return; }
             }
             y = ny;
-            if (y > H * 16) return;
+            if (y > H * 16 || hurts(x, y)) return;
             touch(x, y);
         }
     }
@@ -118,7 +122,7 @@ SG.unreachable = function (v) {
             if (a & LF.ATTR_GOAL) {
                 if (gives !== LF.GOAL_CHECK) { goals++; if (touched[k]) goal = true; }
                 else if (!touched[k]) out.push('the checkpoint' + where(tx, ty));
-            } else if (a & LF.ATTR_BLOCK) {
+            } else if ((a & LF.ATTR_BLOCK) && (a & LF.ATTR_SOLID)) {
                 if (!bumped[k]) out.push('the box' + where(tx, ty) + ' (bumped from below)');
                 else if (gives && !touched[tx + ',' + (ty - 1)]) out.push('what the box' + where(tx, ty) + ' gives');
             } else if ((a & LF.ATTR_COIN) && !touched[k]) out.push((gives ? 'the pickup' : 'the coin') + where(tx, ty));

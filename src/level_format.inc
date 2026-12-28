@@ -118,7 +118,7 @@ PIC_SIZE        = 9501
 ; after the picture: its viewer (src/picview.s), copied here and run when the game loads
 PIC_VIEWER      = $C400
 PIC_VIEWER_MAX  = $300      ; ($C400-$C6FF: the streamer's, filled only at setup)
-PIC_END         = $8B30 ; the block of a game file with a picture must end below this (picview.s, main.s)
+PIC_END         = $8B20 ; the block of a game file with a picture must end below this (picview.s, main.s)
 PIC_FILE_AT     = $A000 ; where a bitmap of its own is loaded (LFF_PICFILE), and shown (picview.s)
 
 ; the map (version 5): the distinct columns of tiles, each kept once, and for
@@ -232,6 +232,7 @@ GOAL_NEAR       = 320   ; (20 tiles: a screen)
 ATTR_BLOCK      = 16    ; (version 8) with ATTR_SOLID: bumped from below, it turns into
                         ;   the used-block tile and gives what ATTR_GIVES says
 ATTR_GIVES      = $E0   ; a block: what it gives; a coin (ATTR_COIN): what it is (item = attr >> 5)
+ATTR_HURT       = $10   ; (after 0.5.0) ATTR_BLOCK alone, not solid: hurts, as an enemy does (cactus, spikes, fire)
 GIVE_KEY        = $C0   ; (version 10) a coin with these bits: the key (doors.inc)
 GIVE_COIN       = $00   ;   a coin (a block: counted at once)
 GIVE_LIFE       = $20   ;   an extra life (a block: the item appears on top of it)

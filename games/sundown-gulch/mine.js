@@ -78,6 +78,9 @@ var BARREL = ['.kkkkkk.', 'kbbbbbbk', 'kkkkkkkk', 'kYYYYYYk', 'kkkkkkkk', 'kbYbb
 var ORE = rep('........', 9).concat(['...kk...', '..kbYk..', '.kbbbbk.', '.kYbkbbk', 'kbbbYbbk', 'kbkbbbYk', 'kkkkkkkk']);
 var BARROW = rep('........', 8).concat(['b.......', '.b......', '..kkkkkk', '..kbbbbk', '...kbbk.', '...kkkk.', '..k.kYYk', '.k...kk.']);
 
+// spikes on the ground: they hurt
+var SPIKES = rep('........', 3).concat(['..Y...Y.', '..Y...Y.', '..Y...Y.', '..Yk..Yk', '.YYk.YYk', '.YYk.YYk', '.YYk.YYk', '.YYk.YYk', 'YYYkYYYk', 'YYYkYYYk', 'YYYkYYYk', 'bbbkbbbk', 'kkkkkkkk']);
+
 var TILES = [
     { name: 'cave', colour: RED, rows: P.EMPTY }
 ].concat(ROCK.tiles, [
@@ -102,6 +105,7 @@ var TILES = [
         LANTERN.concat(['kkbYYbkk', 'kbYbYYbk', 'kbYYbYbk', 'kkbYYbkk', 'kkbbbbkk'], ['kbkkkkbk', 'bkkbbkkb', 'kkkkkkkk', '.k.kk.k.', 'k.k..k.k', '.k....k.'])] },
     // dynamite
     { name: 'crate', colour: RED, attr: 'solid', rows: CRATE },
+    { name: 'spikes', colour: WHITE, attr: ['', '', 'hurts', 'hurts'], rows: SPIKES },
     { name: 'tools', colour: WHITE, rows: TOOLS },
     { name: 'barrel', colour: YELLOW, rows: BARREL },
     { name: 'ore', colour: WHITE, rows: ORE },
@@ -127,7 +131,7 @@ TILES.push({ name: 'cave dark', colour: RED, rows: rep('kkkkkkkk', 16) });
 
 var symbols = SG.symbolsFor({
     '.': 'cave', 'S': 'silver', '_': 'deck', 'T': 'deck on post', '|': 'post', '=': 'brace', '-': 'lintel', 'Y': 'lintel on post',
-    '/': 'chain', 'r': 'rails', 'C': 'cart left', 'D': 'cart right', 'l': 'lantern', 'X': 'crate', 'o': 'stones', 'P': 'tools', 'B': 'barrel', 'O': 'ore', 'W': 'wheelbarrow', 't': 'tunnel top', 'y': 'tunnel', 'K': 'gate key', 'G': 'gate top', 'H': 'gate'
+    '/': 'chain', 'r': 'rails', 'C': 'cart left', 'D': 'cart right', 'l': 'lantern', 'X': 'crate', 'o': 'stones', 'P': 'tools', 'B': 'barrel', 'O': 'ore', 'W': 'wheelbarrow', 'V': 'spikes', 't': 'tunnel top', 'y': 'tunnel', 'K': 'gate key', 'G': 'gate top', 'H': 'gate'
 });
 Object.keys(ROCK.symbols).forEach(function (k) { symbols[k] = ROCK.symbols[k]; });
 

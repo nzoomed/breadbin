@@ -40,7 +40,7 @@ after a life lost, those taken since the last lamp post are there again.
 After a game over from level 2 on, press fire while the status bar counts down to start that level again, with new
 lives but no score: 5 times a game.
 A heart lying about gives one back. Gunmen shoot back when they face the sheriff at his height:
-jump over their bullets.
+jump over their bullets. Cacti, campfires and the spikes in the mines cost a heart too: jump over those as well.
 
 Each level ends at the place under the yellow arrow sign: the jail's door, the stagecoach, the mine's
 gate, the cabin's door. The doors you can go through have the sign too (the saloon's, a side tunnel's, an open cabin's): press up in front of it to go in, and
@@ -81,7 +81,7 @@ it: change the sources instead, or keep your edited copy under another name.
 | File | What it holds |
 |---|---|
 | `art.js` | the sprites (drawn as text) and their colours, enemy types, shooting, hearts and shots, sounds, the title's song: shared by every level |
-| `common.js` | tile pictures every tile set uses (coins, strongboxes, pickups: a canteen, a star, a money bag, a heart, cartridges; cacti, the letters of signs) and helpers |
+| `common.js` | tile pictures every tile set uses (coins, strongboxes, pickups: a canteen, a star, a money bag, a heart, cartridges; cacti, which hurt, the letters of signs) and helpers |
 | `town.js`, `canyon.js`, `mine.js`, `hideout.js` | the four sets of tiles (drawn as text), their colours, and the symbols for the maps |
 | `variants.js` | the tile sets of levels 5 to 16: those four in other colours, with tiles of their own |
 | `level1.js` ... `level4.js` | each level's map, drawn as text, with its enemies and the player's start, its tile set and its song |

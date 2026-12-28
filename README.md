@@ -123,6 +123,8 @@ test (`tests\run.bat shoot`, `tests\run.bat measure -Ntsc`).
 14. **Rapid fire** - done (for Sundown Gulch, step 6). The power-up can give rapid fire: fire held
    shoots again every 8 frames (a blocks flag, level format version 9; the editor: **The power-up gives
    rapid fire** under Blocks and pickups). Released as 0.2.0, with Sundown Gulch as a demo game
+15. **Hazards** - done (after 0.5.0). A cell behaviour, **Hurts**: touching it is like touching an enemy. In Sundown Gulch
+   the cacti and campfires hurt, and there are spikes in the mines
 
 ## Build and run
 
@@ -155,6 +157,7 @@ From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` 
 .\tests\levels.ps1        # Sundown Gulch's levels 5 to 16 (after make.ps1): the start, every door, a jump upstairs, the ambush, the locked way out (-Levels 5,6 -Port n: some of them; two runs at once halve the time)
 .\tests\through.ps1       # Sundown Gulch's disk (after make.ps1) from the title to THE END, every level loaded by the one before it (-From, -To, -Port: part of it)
 .\tests\colours.ps1       # every colour on the screen against the map, frame by frame, in Sundown Gulch's ambushes (after make.ps1)
+.\tests\hazards.ps1       # every cactus, campfire and spike in Sundown Gulch (after make.ps1): run into, a heart lost, and jumped over, none
 .\tests\camera.ps1        # the view on diagonal jumps and falls in Sundown Gulch (after make.ps1): it moves evenly, both ways at once
 .\tests\speed.ps1         # Sundown Gulch's ambushes (after make.ps1), the sheriff fighting in them: the frames the game misses; the music must not miss any
 .\tests\where.ps1         # the same fights: where each frame's time goes, part by part, and in the late frames (a table, and build\where-*.csv); about 25 minutes
@@ -237,7 +240,7 @@ never needs the engine rebuilt. The format is described in [docs/level-format.md
 
 **Player**
 * 12x20 hitbox with 1/256-pixel positions. Moves X then Y, and resolves each against the character map.
-* Characters have attributes: solid, one-way platform (land on it from above, jump up through it), coin.
+* Characters have attributes: solid, one-way platform (land on it from above, jump up through it), hurts (spikes, fire), coin.
 * Game-feel features: acceleration and friction, variable jump height (let go early for a short hop),
   coyote time (jump just after walking off a ledge), jump buffering (press just before landing).
 * Camera follows with a dead zone. A respawn jumps the camera straight to the start, which costs one frame.
@@ -405,7 +408,7 @@ there. The same level without enemies, and with 16 of the flyers on the right en
   ambushes miss 0.7%, 1.2%, 1% and 0.7% of their frames on PAL, 1.5%, 3.8%, 2.9% and 2.2% on NTSC.
 * 0.5.0: Sundown Gulch's 16 ambushes miss 0.2% to 5% of their frames on PAL (the worst: Snowbound and Pine Ridge),
   1.2% to 8.5% on NTSC (the worst: The Furnace). The music misses none.
-* After 0.5.0: a step up or down rewrites only the rows whose colours change (roadmap F18). 0% to 4.8% on PAL (Snowbound), 0% to 4.5%
+* After 0.5.0: a step up or down rewrites only the rows whose colours change (roadmap F18). 0% to 5.2% on PAL (Snowbound), 0% to 4.5%
   on NTSC (The Furnace and Badlands).
 
 **NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and
