@@ -63,6 +63,25 @@ function flow(name, colour, body) {
         { name: name, colour: colour, rows: body || rep('YYYYYYYY', 16) }
     ];
 }
+// a waterfall, 2 tiles wide: streaks running down, 4 rows a step, blue between white edges, the foam where it
+// meets the water, and a bridge over it. All of them share the fall's characters (share, make.js):
+// the foam takes 2 more and 36 bytes, the bridge 2
+function fall(colour, foam, bridge) {
+    var F = ['YYYYYY.Y', 'YYY.YY.Y', 'YYY.YY.Y', 'YYY.YY.Y', 'YYY.YYYY', '.YY.YYYY', '.YY.YYYY', '.YYYYYYY',
+             '.YYYYYY.', '.YYYYYY.', 'YYYYYYY.', 'YYYYYYY.', 'Y.YYYYY.', 'Y.YYYYYY', 'Y.YYYY.Y', 'Y.YYYY.Y'];
+    function down(n) { return F.map(function (r, y) { return F[(y - n + 16) % 16]; }); }
+    var out = [];
+    ['left', 'right'].forEach(function (side, i) {
+        var c = i ? [colour, foam] : [foam, colour], other = i ? ['fall left', [0, 1, 2, 3]] : null;
+        out.push({ name: 'fall ' + side, colour: c.concat(c), delay: 4, frames: [0, 4, 8, 12].map(down), share: other });
+        out.push({ name: 'fall foam ' + side, colour: c.concat([foam, foam]), delay: 8, share: i ? ['fall foam left', [0, 1, 2, 3]] : ['fall left', [0, 1]], frames: [
+            rep('........', 8).concat(['Y.YYY.YY', '.YYY.YYY', 'YY.YYY.Y', '.YYYYYYY', 'YYY.YYYY', 'YYYYYYYY', '.Y.YYY.Y', 'Y...Y...']),
+            rep('........', 8).concat(['YYY.YYY.', 'Y.YYYY.Y', '.YYY.YYY', 'YYYYYYY.', 'YYYYY.YY', 'YYYYYYYY', 'YY.Y.YYY', '..Y...Y.'])] });
+        out.push({ name: 'fall bridge ' + side, colour: [bridge, bridge].concat(c), attr: ['oneway', 'oneway', '', ''], share: ['fall left', [2, 3]],
+            rows: ['YkYYYkYY', 'bkbbbkbb', 'kkkkkkkk', 'kkkkkkkk', 'kbkkbbkk', 'bbbkbbbb', 'kkbbbkkb', 'k.kkk.k.'].concat(rep('........', 8)) });
+    });
+    return out;
+}
 var OPEN_KEY = [{ name: 'open key', colour: C.YELLOW, attr: 'key', rows: P.KEY }];
 // a mine's barred mouth in the rock, 1 x 2 tiles: a way out of a canyon
 var MOUTH = [
@@ -83,7 +102,9 @@ SG.variant('Canyon', 'Badlands', {
     colours: { background: 3, sky: 14 },
     recolour: [[/^dusk/, all(C.CYAN)], [/^dusk 3/, redraw('b', '.')], [/^streak/, function (t) { t.colour = C.CYAN; t.rows = rep('YYYYYYYY', 16); }],
                [/^canteen/, all(C.WHITE)], [/^deep/, all(C.BLUE)]],
-    extra: flow('river', C.BLUE).concat(OPEN_KEY, MOUTH), symbols: { L: 'river top', N: 'river', k: 'open key', G: 'mouth top', J: 'mouth' }
+    extra: flow('river', C.BLUE).concat(fall(C.BLUE, C.WHITE, C.YELLOW), OPEN_KEY, MOUTH),
+    symbols: { L: 'river top', N: 'river', '(': 'fall left', ')': 'fall right', '{': 'fall foam left', '}': 'fall foam right', '<': 'fall bridge left', '>': 'fall bridge right',
+        k: 'open key', G: 'mouth top', J: 'mouth' }
 });
 // a copper mine: green ore in brown caves
 SG.variant('Mine', 'Copper Mine', {

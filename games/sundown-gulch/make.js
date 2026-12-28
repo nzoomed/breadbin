@@ -11,6 +11,8 @@
 //                       Y  the tile's own colour (colour RAM)
 //                     The characters are made from them: the same 8 x 8 picture
 //                     with the same behaviour is one character.
+//                     An animated tile has frames (each 16 rows) and a delay instead of rows;
+//                     share: ['name', [quarters]] takes those quarters from an animated tile before it.
 //   SG.player, SG.enemies, SG.squash   sprites drawn as 21 rows of 12 pixels:
 //                       .  transparent   K  sprite colour 1   R  own colour
 //                       S  sprite colour 2
@@ -98,15 +100,18 @@ SG.make = function () {
                 if (!(cols[k] >= 0 && cols[k] <= 7)) throw new Error(what + ': colour ' + cols[k] + ' (a multicolour tile has colours 0-7)');
                 // (far: `rows` is what shows of it behind something else, which can't move)
                 var far = t.far ? t.far[k] : 0;
-                tile.chars.push(far || addChar(quarter(rows, k, what), attrOf(a[k] || ''), !!t.frames));
+                // (share: which quarters are the same characters as an animated tile's, drawn before it)
+                var shared = t.share && t.share[1].indexOf(k) >= 0;
+                tile.chars.push(far || (shared ? tiles[tileIndex[t.share[0]]].chars[k] : addChar(quarter(rows, k, what), attrOf(a[k] || ''), !!t.frames)));
                 tile.colours.push(far ? cols[k] : 8 + cols[k]);
             }
-            if (t.frames) {
+            var own = [0, 1, 2, 3].filter(function (k) { return !t.share || t.share[1].indexOf(k) < 0; });
+            if (t.frames && own.length) {
                 anims.push({
-                    firstChar: tile.chars[0], numChars: 4, delay: t.delay || 6,
+                    firstChar: tile.chars[own[0]], numChars: own.length, delay: t.delay || 6,
                     frames: t.frames.map(function (f, i) {
                         var b = [];
-                        for (var k = 0; k < 4; k++) b = b.concat(quarter(f, k, what + ', frame ' + (i + 1)));
+                        own.forEach(function (k) { b = b.concat(quarter(f, k, what + ', frame ' + (i + 1))); });
                         return hex(b);
                     })
                 });
@@ -129,7 +134,7 @@ SG.make = function () {
         function four(v) { return Array.isArray(v) ? v : [v, v, v, v]; }
         function inFront(front, behind) {
             var f = byName[front], b = byName[behind], key = front + '/' + (f.outline ? 'outline' : behind);
-            if (f.frames || !f.rows.some(function (r) { return r.indexOf('.') >= 0; }) || !b.rows.some(function (r) { return /[^.]/.test(r); })) return tileIndex[front];
+            if (f.frames || f.share || !f.rows.some(function (r) { return r.indexOf('.') >= 0; }) || !b.rows.some(function (r) { return /[^.]/.test(r); })) return tileIndex[front];
             if (key in made) return made[key];
             // (a tile with an outline, such as a cliff's edge: brown there, whatever is behind, which saves characters)
             if (f.outline) b = { rows: f.rows.map(function () { return 'kkkkkkkk'; }), colour: f.colour };

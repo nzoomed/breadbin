@@ -256,7 +256,11 @@ project (`types`, `LevelIO.ownTypes`): the cart takes the vulture's place in the
 Not done: up and down (a lift, a hoist), wider ones (2 sprites: a raft, a hanging plank), and placing them in the editor (it shows
 them; distance and a level's own types come from `make.js`).
 To suit a western: ore carts and timber lifts in the mines, planks on ropes over the canyons, log rafts, a crate on a hoist in the towns.
-With them, animated scenery (the engine has it, 8 animations a level): waterfalls, a windmill, dripping water.
+With them, animated scenery (the engine has it, 8 animations a level): a windmill, dripping water.
+
+**Waterfalls, on trial:** two pour from the cliffs into the Badlands' river, under the long bridge (`fall` in `variants.js`). Only
+drawing, no engine code: 168 bytes of the level's 850 (13 left there) and 7 characters, however many falls it has. A tile can share an
+animated tile's characters (`share`, `make.js`), so the foam and the bridge over the water cost little.
 
 ### F4. Springs and one-time breakable bricks (M)
 
