@@ -253,7 +253,7 @@ directly by its frames:
 |---|---|---|
 | 0 | 1 | first character of the run |
 | 1 | 1 | number of characters in the run, 1-8 |
-| 2 | 1 | number of frames, 2-255 |
+| 2 | 1 | number of frames, 2-255 (1: a falling drop, below) |
 | 3 | 1 | game frames per animation frame, 1-255 (50 = one second) |
 | 4 | frames x characters x 8 | the characters of frame 0, then of frame 1, ... |
 
@@ -262,6 +262,12 @@ much of the screen uses it. The engine copies a due frame into the character set
 border, on frames without colour RAM work, so a frame can show up to a frame or so late.
 Frame 0 should match the characters in the character set, which are shown until the first change.
 The test level spins its coins: characters 11-14, 4 frames, a new one every 6 game frames.
+
+With 1 frame and 2 characters it is **a falling drop** (water from a roof), and the frame's 16 bytes are: 6 rows of the drop, how many
+characters it falls through (2-31), the game frames until the next one (1-255), 6 rows of its splash, then those two bytes again. It
+goes down the characters *after* the first one, one step each time the delay is up, in their lower 6 rows; in the last it splashes
+for 7 frames. The rows are put over what the characters show (exclusive or) and taken away again, so give a column of the map that many
+characters of its own, in a row, with the rock behind it drawn in them. Columns with the same characters drip together.
 
 **Sound effects** (version 3): a count byte (0-9), then one effect of 12 bytes for each game event,
 in this order: jump, coin, stomp, losing a life, level complete, game over, shooting (version 7), a block bumped and

@@ -269,6 +269,12 @@ With them, animated scenery (the engine has it, 8 animations a level): a windmil
 drawing, no engine code: 168 bytes of the level's 951 (114 left in the Badlands, 86 in the canyon) and 7 characters, however many falls it has. A tile can share an
 animated tile's characters (`share`, `make.js`), so the foam and the bridge over the water cost little.
 
+**Dripping water, on trial:** four drips in the Ice Caverns, a screen or more apart (`drips` in `chapter3.js`, `drip` in `variants.js`, `an_drop` in
+`anim.inc`, `tests/drips.ps1`). A long pause between quick falls would have taken several thousand bytes as ordinary frames; as a new kind of
+animation it is 20 bytes of the level and 10 characters. Its code is at `$02A7` (TOPCODE, 83 of 89 bytes used), but copying and calling it takes 33 bytes from every
+level (918 after the engine; the Moonlit Canyon has 53 left), and `PIC_END` is `$89A0`. The Silver Mine and the Copper Mine have no
+characters free for it.
+
 ### F4. Springs and one-time breakable bricks (M)
 
 A spring cell throws the player up high; a brick bumped from below while powered up breaks (the

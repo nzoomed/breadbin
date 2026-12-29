@@ -158,6 +158,7 @@ From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` 
 .\tests\through.ps1       # Sundown Gulch's disk (after make.ps1) from the title to THE END, every level loaded by the one before it (-From, -To, -Port: part of it)
 .\tests\colours.ps1       # every colour on the screen against the map, frame by frame, in Sundown Gulch's ambushes (after make.ps1)
 .\tests\rides.ps1         # the ore cart in the Silver Mine (after make.ps1): on, over, a jump on it, off, and into the shaft without it
+.\tests\drips.ps1         # the water dripping in the Ice Caverns: each drop down to its splash, and the rock behind left as it was
 .\tests\lift.ps1          # the timber lift in the Copper Mine: up, down, jumps on it, off onto the cliff, and under it
 .\tests\chase.ps1         # a bandit doesn't wait right where the sheriff lands (level 7)
 .\tests\hazards.ps1       # every cactus, campfire and spike in Sundown Gulch (after make.ps1): run into, a heart lost, and jumped over, none

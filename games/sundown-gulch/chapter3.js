@@ -378,6 +378,7 @@ v2
 SG.levels.push({
     name: 'The Ice Caverns', tileSet: 'Ice Caverns', song: 3,
     rooms: [at[7]], doors: [{ x: at[5] + 14, y: 10, tx: at[7] + 2, ty: 10 }],
+    drips: [8, 40, 152, 176],   // (one at a time on the screen, each with the same rock behind it)
     ambush: { from: at[6], to: at[7], times: [6, 1, 6, 1] },
     backdrop: SG.mine.backdrop, map: SG.mine.place(SG.joinSegments(14, '.', map, []))
 });

@@ -35,6 +35,7 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; Memory map ---------------------------------------------------------------
 ; $0801-$3FFF  engine, then the level block (level_data: the game file holds the
 ;              HICODE image there, then the block, moved down over it at the start)
+; $02A7-$02FF  TOPCODE: a falling drop (anim.inc; c64.cfg, main.s boot)
 ; $0334-$0397  each map row's colour runs (RUN_R, DIF_R: stream.inc); $0398-$03FF BSS4: the enemy types, the physics, the map's size (level.inc)
 ; $0400-$07FF  LOWCODE: enemies' shots (shots.inc; c64.cfg, main.s boot)
 ; $4000-$43FF  screen A        (VIC bank 1)

@@ -136,7 +136,16 @@ anims_copy:
         beq @next
         lda #0
         sta an_due,x
-        inc an_frame,x          ; next frame (wrapping to frame 0)
+        ldy an_frames,x
+        dey
+        bne @many
+        lda an_base_lo,x
+        sta src
+        lda an_base_hi,x
+        sta src + 1
+        jsr an_drop             ; one frame: a falling drop
+        jmp @next
+@many:  inc an_frame,x          ; next frame (wrapping to frame 0)
         lda an_frame,x
         cmp an_frames,x
         bcc @adv
@@ -170,3 +179,54 @@ anims_copy:
 @next:  dex
         bpl @each
 @done:  rts
+
+; A falling drop: an animation with one frame, whose 2 characters (AN_NUM_CHARS) are what it needs, not what it
+; shows: AD_DROP 6 rows of the drop, then AD_LEN and AD_WAIT; AD_SPLASH 6 rows of its splash, then the same two again.
+; The drop goes down the characters after AN_FIRST_CHAR, one each AN_DELAY; in the last (AD_LEN) it splashes; then
+; nothing for AD_WAIT game frames. The rows are put over what the characters show (eor), and taken away again.
+; an_frame: how far down it is, 0 none. Keeps X.
+.segment "TOPCODE"
+an_drop:                        ; (src: its bytes)
+        jsr @put                ; the last place: away
+        ldy #AD_LEN
+        lda an_frame,x
+        cmp (src),y
+        bcc :+
+        iny                     ; (AD_WAIT)
+        lda (src),y
+        sta an_timer,x
+        lda #$ff
+        sta an_frame,x
+:       inc an_frame,x
+@put:   lda an_frame,x
+        beq @r
+        ldy #AD_LEN
+        cmp (src),y
+        bne :+
+        pha                     ; the last: the splash (the carry is set)
+        lda src
+        adc #AD_SPLASH - 1
+        sta src
+        bcc @s
+        inc src + 1
+@s:     lda #AD_SHOWN           ; (which stays a little)
+        sta an_timer,x
+        pla
+:       asl a
+        asl a
+        asl a
+        adc an_dst_lo,x
+        ora #2                  ; (the character's lower 6 rows)
+        sta dst
+        lda an_dst_hi,x
+        adc #0
+        sta dst + 1
+        ldy #AD_LEN - 1
+:       lda (src),y
+        eor (dst),y
+        sta (dst),y
+        dey
+        bpl :-
+@r:     rts
+
+.segment "CODE"

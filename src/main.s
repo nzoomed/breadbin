@@ -31,6 +31,7 @@
 .import __FARCODE_LOAD__, __FARCODE_RUN__, __FARCODE_SIZE__
 .import __SKYCODE_LOAD__, __SKYCODE_RUN__, __SKYCODE_SIZE__
 .import __COLCODE_LOAD__, __COLCODE_RUN__, __COLCODE_SIZE__
+.import __TOPCODE_LOAD__, __TOPCODE_RUN__, __TOPCODE_SIZE__
 .import __EXCODE_LOAD__, __EXCODE_RUN__, __EXCODE_SIZE__
 .import __LOWCODE_LOAD__, __LOWCODE_RUN__, __LOWCODE_SIZE__
 
@@ -285,6 +286,11 @@ boot:   sei
         BOOT_COPY HLCODE
         BOOT_COPY EXCODE
         BOOT_COPY FARCODE
+        ldx #<__TOPCODE_SIZE__
+:       lda __TOPCODE_LOAD__ - 1,x
+        sta __TOPCODE_RUN__ - 1,x
+        dex
+        bne :-
         ldx #0                  ; SKYCODE to SKY_STAGE and COLCODE to COL_STAGE (and on to their places in game.inc):
 :       lda __SKYCODE_LOAD__ - (256 - SKY_ROOM),x ; the page that ends with SKYCODE's room
         sta SKY_STAGE - (256 - SKY_ROOM),x

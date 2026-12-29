@@ -33,6 +33,7 @@ SG.variant = function (base, name, o) {
         if (k in out.symbols) throw new Error(name + ': the symbol "' + k + '" is used twice');
         out.symbols[k] = o.symbols[k];
     }
+    if (o.drip) out.drip = o.drip;
     SG.tileSets.push(out);
 };
 
@@ -139,7 +140,9 @@ SG.variant('Canyon', 'Frozen Pass', {
 SG.variant('Mine', 'Ice Caverns', {
     colours: { background: 12, mc1: 14 },
     recolour: [[/^(top|bottom|ground)/, map(C.RED, C.CYAN)], [/^top/, map(C.YELLOW, C.WHITE)], [LAMP, map(C.BLUE, C.RED)], [/^stones/, all(C.CYAN)]],
-    extra: flow('water', C.CYAN), symbols: { L: 'water top', N: 'water' }
+    extra: flow('water', C.CYAN), symbols: { L: 'water top', N: 'water' },
+    // water from the roof: a drop, 6 rows of 4 pixels, its splash, how many frames a step (8 lines) takes, and the pause
+    drip: { colour: C.WHITE, delay: 2, wait: 130, drop: ['...Y', '...Y', '..YY', '..YY', '..YY', '..bb'], splash: ['....', 'Y..Y', '....', 'Y.Y.', '.Y.Y', 'YYYY'] }
 });
 SG.variant('Hideout', 'Snowbound', {
     colours: { background: 14, sky: 0, band: 6, mc1: 15 },

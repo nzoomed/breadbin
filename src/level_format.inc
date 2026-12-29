@@ -118,7 +118,7 @@ PIC_SIZE        = 9501
 ; after the picture: its viewer (src/picview.s), copied here and run when the game loads
 PIC_VIEWER      = $C400
 PIC_VIEWER_MAX  = $300      ; ($C400-$C6FF: the streamer's, filled only at setup)
-PIC_END         = $8A00 ; the block of a game file with a picture must end below this (picview.s, main.s)
+PIC_END         = $89A0 ; the block of a game file with a picture must end below this (picview.s, main.s)
 PIC_FILE_AT     = $A000 ; where a bitmap of its own is loaded (LFF_PICFILE), and shown (picview.s)
 
 ; the map (version 5): the distinct columns of tiles, each kept once, and for
@@ -200,7 +200,12 @@ SHT_MAX_SPEED   = 128   ; 8 pixels a frame: shots look for enemies every other f
 ; (the characters of frame 0, then of frame 1, ...)
 AN_FIRST_CHAR   = 0     ; first character of the run
 AN_NUM_CHARS    = 1     ; characters in the run, 1-AN_MAX_CHARS
-AN_NUM_FRAMES   = 2     ; frames, 2-255
+AN_NUM_FRAMES   = 2     ; frames, 2-255; 1 (0.7.0): a falling drop, with AN_NUM_CHARS 2 (anim.inc):
+AD_DROP         = 0     ;   6 rows of the drop
+AD_LEN          = 6     ;   how many characters it falls through, after AN_FIRST_CHAR (2-31)
+AD_WAIT         = 7     ;   game frames until the next one
+AD_SPLASH       = 8     ;   6 rows of its splash, then AD_LEN and AD_WAIT again
+AD_SHOWN        = 7     ;   (game frames the splash shows)
 AN_DELAY        = 3     ; game frames per animation frame, 1-255
 AN_ENTRY        = 4
 MAX_ANIMS       = 8

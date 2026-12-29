@@ -18,10 +18,19 @@ var TileOps = (function () {
     var BLANK = '0000000000000000';
     var CELL_NAMES = ['top left', 'top right', 'bottom left', 'bottom right'];
 
+    // The characters an animation changes: [the first, how many]. One frame is a falling drop (src/anim.inc): it goes
+    // down the characters after firstChar, as many as its 7th byte says.
+    function isDrop(a) { return a.frames.length === 1; }
+    function animChars(a) { return isDrop(a) ? [a.firstChar + 1, parseInt(a.frames[0].substr(12, 2), 16)] : [a.firstChar, a.numChars]; }
+    function inDrop(p, ch) {
+        return p.anims.some(function (a) { var r = animChars(a); return isDrop(a) && ch >= r[0] && ch < r[0] + r[1]; });
+    }
+
+    // (a tile's frames; a drop has none to draw)
     function animOf(p, ch) {
         for (var i = 0; i < p.anims.length; i++) {
             var a = p.anims[i];
-            if (ch >= a.firstChar && ch < a.firstChar + a.numChars) return i;
+            if (!isDrop(a) && ch >= a.firstChar && ch < a.firstChar + a.numChars) return i;
         }
         return -1;
     }
@@ -124,7 +133,7 @@ var TileOps = (function () {
         var keep = [], map = new Array(n), seen = {};
         for (var c = 0; c < n; c++) {
             // (an animation's stay together, and a far ridge's keep their numbers)
-            if (animOf(p, c) >= 0 || (p.colours.far & 1 && c <= LF.FAR_CHARS)) { map[c] = keep.length; keep.push(c); continue; }
+            if (animOf(p, c) >= 0 || inDrop(p, c) || (p.colours.far & 1 && c <= LF.FAR_CHARS)) { map[c] = keep.length; keep.push(c); continue; }
             if (!users[c]) { map[c] = -1; continue; }
             var key = p.chars[c] + ':' + p.charAttr[c];
             if (seen.hasOwnProperty(key)) { map[c] = map[seen[key]]; continue; }
@@ -138,14 +147,14 @@ var TileOps = (function () {
         p.chars = keep.map(function (old) { return p.chars[old]; });
         p.charAttr = attr;
         p.tiles.forEach(function (t) { t.chars = t.chars.map(function (c) { return map[c]; }); });
-        p.anims.forEach(function (a) { a.firstChar = map[a.firstChar]; });
+        p.anims.forEach(function (a) { a.firstChar = isDrop(a) ? map[a.firstChar + 1] - 1 : map[a.firstChar]; });
         p.coin.char = map[p.coin.char] >= 0 ? map[p.coin.char] : 0;
         return n - keep.length;
     }
 
     function blankChar(p) {
         for (var c = 0; c < p.chars.length; c++)
-            if (p.chars[c] === BLANK && !p.charAttr[c] && animOf(p, c) < 0) return c;
+            if (p.chars[c] === BLANK && !p.charAttr[c] && animOf(p, c) < 0 && !inDrop(p, c)) return c;
         if (p.chars.length >= 256) throw new Error('All 256 characters are in use.');
         p.chars.push(BLANK);
         p.charAttr[p.chars.length - 1] = 0;
@@ -258,7 +267,7 @@ var TileOps = (function () {
     }
 
     return {
-        CELL_NAMES: CELL_NAMES, animOf: animOf, tileAnim: tileAnim, frameCount: frameCount,
+        CELL_NAMES: CELL_NAMES, animOf: animOf, animChars: animChars, tileAnim: tileAnim, frameCount: frameCount,
         charUsers: charUsers, isMulti: isMulti, cellBytes: cellBytes, ownChar: ownChar,
         getPen: getPen, setPixel: setPixel, setCellColour: setCellColour, setCellAttr: setCellAttr,
         tidy: tidy, addTile: addTile, duplicateTile: duplicateTile, tileUses: tileUses, deleteTile: deleteTile,

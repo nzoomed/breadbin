@@ -169,6 +169,33 @@ SG.make = function () {
         // Once every map is made (their rows, changed here to the new numbers): only the tiles they use
         // stay, with the items their blocks and pickups give, and only the characters of those
         // (character 0, left by a taken coin, stays first).
+        // a drop that falls down column x of a map, over the backdrop, from row y0 to the ground: the right half of those
+        // tiles gets characters of its own (the same ones for every column, so what is behind must be the same)
+        var drip = null;
+        function dripDown(rows, x, y0, what) {
+            var y1 = y0, of = [];
+            while (!rowsSolid(rows, x, y1)) { of.push(rows[y1][x]); y1++; }
+            if (!drip) {
+                var d = def.drip, first = chars.length, made = of.map(function (t) {
+                    var old = tiles[t], own = [1, 3].map(function (k) {
+                        if (charAttr[old.chars[k]]) throw new Error(what + ' goes through something');
+                        return addChar(chars[old.chars[k]].match(/../g).map(function (b) { return parseInt(b, 16); }), 0, true);
+                    });
+                    tiles.push({ chars: [old.chars[0], own[0], old.chars[2], own[1]], colours: [old.colours[0], 8 + d.colour, old.colours[2], 8 + d.colour] });
+                    return tiles.length - 1;
+                });
+                function six(r) { return r.map(function (s) { return PIX[s[0]] << 6 | PIX[s[1]] << 4 | PIX[s[2]] << 2 | PIX[s[3]]; }); }
+                var tail = [of.length * 2, d.wait];
+                anims.push({ firstChar: first - 1, numChars: 2, delay: d.delay, frames: [hex(six(d.drop).concat(tail, six(d.splash), tail))] });
+                drip = { of: of.join(), tiles: made };
+            }
+            if (of.join() !== drip.of) throw new Error(what + ': not the same behind it as at the first drip');
+            drip.tiles.forEach(function (t, i) { rows[y0 + i][x] = t; });
+        }
+        function rowsSolid(rows, x, y) {
+            if (y >= rows.length) throw new Error(def.name + ': a drip at column ' + x + ' without ground');
+            return tiles[rows[y][x]].chars.some(function (c) { return charAttr[c] & (LF.ATTR_SOLID | LF.ATTR_ONEWAY); });
+        }
         function compact(maps) {
             var S = this.stored, use = { 0: true }, gives = {}, newTile = {}, newChar = { 0: 0 }, keptTiles = [], keptChars = [S.chars[0]], keptAttr = [S.charAttr[0]], keptAnims = [];
             function take(t) {
@@ -185,9 +212,10 @@ SG.make = function () {
             if (def.ridge) for (var n = 1; n <= LF.FAR_CHARS; n++) char(n);
             // (an animation's characters must stay in a row: these first)
             S.anims.forEach(function (a) {
-                if (!S.tiles.some(function (t, i) { return use[i] && t.chars.some(function (c) { return c >= a.firstChar && c < a.firstChar + a.numChars; }); })) return;
-                for (var c = a.firstChar; c < a.firstChar + a.numChars; c++) char(c);
-                a.firstChar = newChar[a.firstChar];
+                var r = TileOps.animChars(a), before = r[0] - a.firstChar;      // (1 for a falling drop)
+                if (!S.tiles.some(function (t, i) { return use[i] && t.chars.some(function (c) { return c >= r[0] && c < r[0] + r[1]; }); })) return;
+                for (var c = r[0]; c < r[0] + r[1]; c++) char(c);
+                a.firstChar = newChar[r[0]] - before;
                 keptAnims.push(a);
             });
             S.tiles.forEach(function (t, i) {
@@ -214,7 +242,7 @@ SG.make = function () {
                 coin: { char: 0, colour: 8 },
                 colours: JSON.parse(JSON.stringify(def.colours))
             },
-            tileNamed: tileNamed, symbols: def.symbols
+            dripDown: dripDown, tileNamed: tileNamed, symbols: def.symbols
         };
     }
     var sets = SG.tileSets.map(makeSet), setIndex = {};
@@ -320,6 +348,7 @@ SG.make = function () {
                 rows[y - 1][x] = b ? set.inFront('lamp post top', b) : set.tileNamed('lamp post top');
             }
         });
+        (L.drips || []).forEach(function (x) { set.dripDown(rows, x, 6, L.name + ': the drip at column ' + x); });
         if (!start) throw new Error(L.name + ': no player start (@)');
         // ambush: { from, to, times }: the enemies of those columns, from the left, come back so often
         if (L.ambush) {

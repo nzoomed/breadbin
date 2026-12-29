@@ -471,7 +471,10 @@ var LevelIO = (function () {
             var n = 'Animation ' + (i + 1);
             if (!inRange(a.numChars, 1, LF.AN_MAX_CHARS)) err(n + ' must cover 1 to ' + LF.AN_MAX_CHARS + ' characters.');
             if (!inRange(a.firstChar, 0, 255) || a.firstChar + a.numChars > nChars) err(n + ' uses characters that do not exist.');
-            if (!inRange(a.frames.length, 2, 255)) err(n + ' needs 2 to 255 frames.');
+            if (a.frames.length === 1 && a.numChars === 2 && a.frames[0].length === 32) {      // a falling drop (src/anim.inc)
+                var fall = parseInt(a.frames[0].substr(12, 2), 16);
+                if (!inRange(fall, 2, 31) || a.firstChar + fall >= nChars) err(n + ', a falling drop, uses characters that do not exist.');
+            } else if (!inRange(a.frames.length, 2, 255)) err(n + ' needs 2 to 255 frames.');
             if (!inRange(a.delay, 1, 255)) err(n + ': the delay must be 1-255 frames.');
             a.frames.forEach(function (f, k) { if (f.length !== a.numChars * 16) err(n + ', frame ' + (k + 1) + ', has the wrong size.'); });
         });
