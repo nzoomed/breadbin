@@ -6,7 +6,7 @@ less, **M** a few days, **L** a phase of its own (about four steps, like phases 
 
 Written 11 December 2026, after phase 10 (blocks and pickups). Every test passed at that point.
 
-## Next, after 0.6.0 (December 2026)
+## Next, after 0.7.0 (December 2026)
 
 In no fixed order yet; feedback from players may change it.
 
@@ -18,6 +18,8 @@ Released in 0.4.0: the flickering line in the Hideout's sky (B6), the shake on d
 
 Released in 0.4.1: the enemy stuck at the edge of the saloon (B8), more speed (F18), and the title picture's bitmap in a
 file of its own on a disk or cartridge.
+
+Released in 0.7.0: rides, waterfalls and dripping water (F3), and bandits that no longer wait where the player lands.
 
 Released in 0.6.0: hazards (F1), and fewer missed frames when the view moves up or down (F18).
 
@@ -248,12 +250,12 @@ level's choice, if someone asks for it.
 
 ### F3. Moving platforms (L)
 
-**Done: an ore cart in the Silver Mine** (`src/rides.inc`, `tests/rides.ps1`). A fifth enemy behaviour, *ride*, goes to and fro over a set distance and
+**Done (0.7.0): an ore cart in the Silver Mine** (`src/rides.inc`, `tests/rides.ps1`). A fifth enemy behaviour, *ride*, goes to and fro over a set distance and
 carries the player. Riding, with the view moving, loses no frame on PAL or NTSC. One sprite each. The code is in FARCODE, whose room
 grew by moving variables to `$0398`; it costs each level 31 bytes after the engine (level 7 has 21 left). A level can have enemy types of its own in the
 project (`types`, `LevelIO.ownTypes`): the cart takes the vulture's place in the mines, which have none.
 
-**Done: a timber lift in the Copper Mine** (`tests/lift.ps1`). The same code moves a ride up and down if its type falls: the tables for y
+**Done (0.7.0): a timber lift in the Copper Mine** (`tests/lift.ps1`). The same code moves a ride up and down if its type falls: the tables for y
 are as far after those for x in both places it looks (`RD_UP`). It hangs on a chain and goes a tile higher than the cliff beside it, so there is
 time to step off. FARCODE (`$CE4C`), LOWCODE and the zero page are now full to within 2 bytes; `PIC_END` is `$8A00`. A level gained a byte.
 
@@ -263,13 +265,13 @@ share the walkers' step (`e_stride`), which gave every level 100 bytes more afte
 Not done: wider ones (2 sprites: a raft, a hanging plank), and placing them in the editor (it shows
 them; distance and a level's own types come from `make.js`).
 To suit a western: planks on ropes over the canyons, log rafts, a crate on a hoist in the towns.
-With them, animated scenery (the engine has it, 8 animations a level): a windmill, dripping water.
+With them, animated scenery (the engine has it, 8 animations a level): a windmill.
 
-**Waterfalls, on trial:** two pour from the cliffs into the Badlands' river, under the long bridge, and two in the Moonlit Canyon (`fall` in `variants.js`). Only
+**Waterfalls (0.7.0):** two pour from the cliffs into the Badlands' river, under the long bridge, and two in the Moonlit Canyon (`fall` in `variants.js`). Only
 drawing, no engine code: 168 bytes of the level's 951 (114 left in the Badlands, 86 in the canyon) and 7 characters, however many falls it has. A tile can share an
 animated tile's characters (`share`, `make.js`), so the foam and the bridge over the water cost little.
 
-**Dripping water, on trial:** four drips in the Ice Caverns, a screen or more apart (`drips` in `chapter3.js`, `drip` in `variants.js`, `an_drop` in
+**Dripping water (0.7.0):** four drips in the Ice Caverns, a screen or more apart (`drips` in `chapter3.js`, `drip` in `variants.js`, `an_drop` in
 `anim.inc`, `tests/drips.ps1`). A long pause between quick falls would have taken several thousand bytes as ordinary frames; as a new kind of
 animation it is 20 bytes of the level and 10 characters. Its code is at `$02A7` (TOPCODE, 83 of 89 bytes used), but copying and calling it takes 33 bytes from every
 level (918 after the engine; the Moonlit Canyon has 53 left), and `PIC_END` is `$89A0`. The Silver Mine and the Copper Mine have no

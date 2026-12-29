@@ -41,6 +41,7 @@ After a game over from level 2 on, press fire while the status bar counts down t
 lives but no score: 5 times a game.
 A heart lying about gives one back. Gunmen shoot back when they face the sheriff at his height:
 jump over their bullets. Cacti, campfires and the spikes in the mines cost a heart too: jump over those as well.
+The ore cart in the Silver Mine and the lift in the Copper Mine carry him: just stand on them.
 
 Each level ends at the place under the yellow arrow sign: the jail's door, the stagecoach, the mine's
 gate, the cabin's door. The doors you can go through have the sign too (the saloon's, a side tunnel's, an open cabin's): press up in front of it to go in, and

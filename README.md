@@ -33,7 +33,7 @@ Download `sundown-gulch.d64` from [Releases](https://github.com/nzoomed/breadbin
 
 ## Getting started
 
-**The easy way:** download `breadbin-0.6.0.zip` (or the latest) from
+**The easy way:** download `breadbin-0.7.0.zip` (or the latest) from
 [Releases](https://github.com/nzoomed/breadbin/releases), unzip it and double-click `editor.bat`. The
 zip has the engine already built, so only VICE is needed (step 2 below, to play). Releases also have
 demo games to try in any emulator, among them Sundown Gulch (`games\sundown-gulch`), a western
@@ -125,6 +125,9 @@ test (`tests\run.bat shoot`, `tests\run.bat measure -Ntsc`).
    rapid fire** under Blocks and pickups). Released as 0.2.0, with Sundown Gulch as a demo game
 15. **Hazards** - done (0.6.0). A cell behaviour, **Hurts**: touching it is like touching an enemy. In Sundown Gulch
    the cacti and campfires hurt, and there are spikes in the mines
+16. **Rides, waterfalls and drips** - done (0.7.0). Something to ride on, to and fro or up and down (`src/rides.inc`), and a drop that
+   falls, splashes and waits (`src/anim.inc`). In Sundown Gulch an ore cart, a timber lift, four waterfalls and dripping water. The
+   editor keeps and shows rides and drips, but can't make them yet
 
 ## Build and run
 
@@ -414,6 +417,7 @@ there. The same level without enemies, and with 16 of the flyers on the right en
   1.2% to 8.5% on NTSC (the worst: The Furnace). The music misses none.
 * 0.6.0: a step up or down rewrites only the rows whose colours change (roadmap F18). 0% to 5.2% on PAL (Snowbound), 0% to 4.5%
   on NTSC (The Furnace and Badlands).
+* 0.7.0: 0% to 5% on PAL (Snowbound), 0% to 4.8% on NTSC (Badlands).
 
 **NTSC** (America, Japan) has 263 lines of 65 cycles: 13% fewer cycles a frame, 60 frames a second, and
 less time in the bottom border before the beam reaches the top of the screen. The engine tells PAL and
