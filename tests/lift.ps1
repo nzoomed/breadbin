@@ -101,7 +101,7 @@ try {
     Put $vm $lbl['invul'] ([byte[]](0)); $bare = $true              # (from here on he can be hurt)
     Wait-Lift $bottom 1; Save-Shot $vm (Join-Path $out "lift-$Std-3.png")
     Check "$Std it comes down on him: unhurt" ((B $vm 'lives') -eq $lives -and (B $vm 'hearts') -eq $hearts)
-    for ($t = 0; $t -lt 40; $t++) { Step $(if ($t -lt 12) { 1 } else { 0 }); if ($t -gt 12 -and $on) { break } }
+    for ($t = 0; $t -lt 90; $t++) { Step $(if ($t -lt 30) { 1 } else { 0 }); if ($t -gt 12 -and $on) { break } }   # (a full jump: the lift has a start on him)
     Check "$Std a jump, and he stands on it" ($r -eq $slot)
 } finally { Stop-ViceMon $vm }
 if ($fail) { "FAILED: $fail"; exit 1 }

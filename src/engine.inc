@@ -152,6 +152,7 @@ E_MAX_FALL      = 96
 E_HOP_VEL       = -112
 E_HOP_FRAMES    = 50    ; hopper: frames between hops
 E_FLY_RANGE     = 64    ; flyer: turns this far from where it started
+E_CHASE_UP      = 28    ; chaser: walks to and fro while the player is so far above (e_y - py: 20 a tile higher, 36 two)
 E_CHASE_RANGE   = 128   ; chaser: follows the player when this close
 SQUASH_FRAMES   = 24
 STOMP_DEPTH     = 8     ; feet this far into an enemy's top still count as a stomp

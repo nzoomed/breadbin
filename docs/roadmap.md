@@ -253,9 +253,12 @@ carries the player. Riding, with the view moving, loses no frame on PAL or NTSC.
 grew by moving variables to `$0398`; it costs each level 31 bytes after the engine (level 7 has 21 left). A level can have enemy types of its own in the
 project (`types`, `LevelIO.ownTypes`): the cart takes the vulture's place in the mines, which have none.
 
-**On trial: a timber lift in the Copper Mine** (`tests/lift.ps1`). The same code moves a ride up and down if its type falls: the tables for y
+**Done: a timber lift in the Copper Mine** (`tests/lift.ps1`). The same code moves a ride up and down if its type falls: the tables for y
 are as far after those for x in both places it looks (`RD_UP`). It hangs on a chain and goes a tile higher than the cliff beside it, so there is
 time to step off. FARCODE (`$CE4C`), LOWCODE and the zero page are now full to within 2 bytes; `PIC_END` is `$8A00`. A level gained a byte.
+
+**Chasers and landings:** a bandit no longer waits right under a player who is well above him (`beh_chase`, `tests/chase.ps1`). Chasers now
+share the walkers' step (`e_stride`), which gave every level 100 bytes more after the engine: 951.
 
 Not done: wider ones (2 sprites: a raft, a hanging plank), and placing them in the editor (it shows
 them; distance and a level's own types come from `make.js`).

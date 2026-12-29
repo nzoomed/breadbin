@@ -166,7 +166,7 @@ eo:             .res 1
 eyo:            .res 1
 ecol:           .res 1
 eext:           .res 1
-eox:            .res 3      ; the last step e_move_x took (1/256 px, 3 bytes)
+eox:            .res 3      ; the last step e_stride took (1/256 px, 3 bytes)
 etx:            .res 2      ; enemies_update: px + PL_W - 1
 ekx:            .res 2      ; e_cell_key: the x in front of the enemy
 eside:          .res 1      ; e_side: 1 if that x is off the map (solid)

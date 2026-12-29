@@ -190,6 +190,9 @@ its times again.
 | colour | the sprite's own colour |
 | score | for a stomp, BCD (`$50` = 50 points) |
 
+A **chaser** walks towards the player within 128 pixels to the side. While the player is two tiles or more above it, it walks to and fro
+instead (turning at walls and ledges), so that it isn't always where the player lands.
+
 An object of a type with behaviour **ride** (`src/rides.inc`) goes to and fro between its tile and one further right, or, if its type falls
 (flag 1), further down (a lift, which starts at the top): bits 5-7 of its type byte say how far, x 2 tiles (1-7, never 0). It asks nothing of
 the map, so give it a free way, and a lift 2 free tiles above its highest place. The player can stand on

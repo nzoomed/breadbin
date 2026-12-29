@@ -47,7 +47,7 @@ function Clear-Enemies($vm) {
 # enemy slot e: alive and on the screen, its top-left at (x, y)
 function Set-Enemy($vm, [int]$e, [int]$x, [int]$y) {
     foreach ($t in @(@('e_type', 0), @('e_xl', ($x -band 255)), @('e_xh', ($x -shr 8)), @('e_yl', ($y -band 255)),
-            @('e_yh', ($y -shr 8)), @('e_vx', 0), @('e_vy', 0), @('e_hits', 0), @('e_flash', 0),
+            @('e_yh', ($y -shr 8)), @('e_vy', 0), @('e_hits', 0), @('e_flash', 0),
             @('e_act', 1), @('e_state', 1))) { Set-B $vm $t[0] $e $t[1] }
 }
 # an enemy on the player for 3 frames (it touches once it has been drawn), then gone

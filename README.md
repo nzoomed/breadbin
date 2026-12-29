@@ -159,6 +159,7 @@ From PowerShell, write `build.bat` for `.\build.ps1` and `tests\run.bat <name>` 
 .\tests\colours.ps1       # every colour on the screen against the map, frame by frame, in Sundown Gulch's ambushes (after make.ps1)
 .\tests\rides.ps1         # the ore cart in the Silver Mine (after make.ps1): on, over, a jump on it, off, and into the shaft without it
 .\tests\lift.ps1          # the timber lift in the Copper Mine: up, down, jumps on it, off onto the cliff, and under it
+.\tests\chase.ps1         # a bandit doesn't wait right where the sheriff lands (level 7)
 .\tests\hazards.ps1       # every cactus, campfire and spike in Sundown Gulch (after make.ps1): run into, a heart lost, and jumped over, none
 .\tests\camera.ps1        # the view on diagonal jumps and falls in Sundown Gulch (after make.ps1): it moves evenly, both ways at once
 .\tests\speed.ps1         # Sundown Gulch's ambushes (after make.ps1), the sheriff fighting in them: the frames the game misses; the music must not miss any

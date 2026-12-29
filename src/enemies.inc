@@ -9,13 +9,13 @@
 ;   0 walk   walks, turns at walls (and at ledges with ET_LEDGE)
 ;   1 hop    hops every E_HOP_FRAMES, moving sideways while in the air
 ;   2 fly    flies back and forth around its start, bobbing up and down
-;   3 chase  walks towards the player when close, stops at walls and ledges
+;   3 chase  walks towards the player when close, stops at walls and ledges; to and fro while he is well above
 ;   4 ride   carries the player to and fro (rides.inc)
 ;
 ; Each enemy is updated every 2nd frame (even ones on even frames), moving
 ; twice as far; touching the player is checked every frame.
 ; Positions: e_xh:e_xl:e_xf and e_yh:e_yl:e_yf (pixels + 1/256), top-left of a
-; 16x16 hitbox. Speeds e_vx/e_vy are signed, in 1/32 pixel per frame.
+; 16x16 hitbox. Speeds (et_speed, e_vy) are in 1/32 pixel per frame.
 ; ---------------------------------------------------------------------------
 
 
@@ -30,7 +30,6 @@ e_xf:    .res MAXE
 e_yl:    .res MAXE
 e_yh:    .res MAXE
 e_yf:    .res MAXE
-e_vx:    .res MAXE
 e_vy:    .res MAXE
 e_dir:   .res MAXE      ; 0 right, 1 left
 .popseg
@@ -663,7 +662,6 @@ e_spawn:
         lda #0
         sta e_xf,x
         sta e_yf,x
-        sta e_vx,x
         sta e_vy,x
         sta e_ground,x
         sta e_phase,x
@@ -879,9 +877,7 @@ beh_walk:
 beh_hop:
         lda e_ground,x
         beq @air
-        lda #0                  ; standing: wait for the next hop
-        sta e_vx,x
-        dec e_timer,x
+        dec e_timer,x           ; standing: wait for the next hop
         bne @fall
         lda e_hop_t
         sta e_timer,x
@@ -927,43 +923,47 @@ beh_fly:
         sta e_yh,x
         rts
 
+; Within E_CHASE_RANGE (128: the distance is a signed byte) to the side; one that came back (e_spawn) from any
+; distance. While the player is E_CHASE_UP or more above him he walks to and fro instead, or he would always be
+; right where the player lands.
+.assert E_CHASE_RANGE = 128, error, "beh_chase"
 beh_chase:
-        lda #0
-        sta e_vx,x
-        ; t16 = player x - enemy x (both left edges; centres differ by 2)
-        lda px
+        lda px                  ; player x - enemy x (both left edges; centres differ by 2)
         sec
         sbc e_xl,x
-        sta t16
+        tay
         lda px+1
         sbc e_xh,x
         sta t16+1
-        bmi @left
-        bne @far                ; 256+ pixels away
+        cpy #$80
+        adc #0
+        bne @far
+        lda e_yl,x              ; how far above him?
+        sec
+        sbc py
+        sta t16
+        lda e_yh,x
+        sbc py+1
+        bmi @near
+        bne @idle
         lda t16
-        cmp #E_CHASE_RANGE
-        bcs @far
-        cmp #4
+        cmp #E_CHASE_UP
+        bcs @idle
+@near:  cpy #4
         bcc @fall               ; right underneath: stay put
-        lda #0
-        beq @go
-@far:   lda e_phase,x           ; too far, but for one that came back (e_spawn)
+        bcs @go
+@idle:  lda eflags
+        ora #ET_LEDGE
+        sta eflags
+        jmp beh_walk
+@far:   lda e_phase,x
         beq @fall
+@go:    lda t16+1               ; to the left?
+        asl a
         lda #0
-        beq @go
-@left:  cmp #$ff
-        bne @farl
-        lda t16
-        cmp #<(-E_CHASE_RANGE)
-        bcs @l
-@farl:  lda e_phase,x
-        beq @fall
-@l:     lda #1
-@go:    sta e_dir,x
-        lda espeed
-        jsr e_set_vx
-        jsr e_move_x
-        jsr e_cell_key
+        rol a
+        sta e_dir,x
+        jsr e_stride
         beq @fall               ; same cell as last checked
         jsr e_wall
         bcs @stop
@@ -974,8 +974,6 @@ beh_chase:
 @ok:    jsr e_cell_ok
         jmp @fall
 @stop:  jsr e_restore_x
-        lda #0
-        sta e_vx,x
 @fall:  jmp e_fall
 
 ; ---------------------------------------------------------------------------
@@ -983,22 +981,29 @@ beh_chase:
 ; Carry set if it moved (no wall).
 ; The wall/ledge checks only run when the front edge enters a new cell (enew).
 e_walk_step:
+        jsr e_stride
+        beq @ok                 ; same cell as last checked: still clear
+        jsr e_wall
+        bcc @ok
+        jsr e_restore_x
+        jsr e_turn
+        clc
+        rts
+@ok:    sec
+        rts
+
+; A step at espeed in e_dir, then e_cell_key. The step stays in eox (3 bytes) for e_restore_x.
+e_stride:
         ldy e_type,x            ; the step for its type and direction (et_sr*,
-        lda e_dir,x             ; et_sl*: e_move_x for +/- espeed, made at setup)
+        lda e_dir,x             ; et_sl*: +/- espeed x 16, as it moves every 2nd frame, made at setup)
         bne @left
-        lda espeed
-        sta e_vx,x
         lda et_srl,y
         sta eox
         lda et_srh,y
         sta eox+1
         lda et_sre,y
         jmp @move
-@left:  lda #0
-        sec
-        sbc espeed
-        sta e_vx,x
-        lda et_sll,y
+@left:  lda et_sll,y
         sta eox
         lda et_slh,y
         sta eox+1
@@ -1014,16 +1019,7 @@ e_walk_step:
         lda e_xh,x
         adc eox+2
         sta e_xh,x
-        jsr e_cell_key
-        beq @ok                 ; same cell as last checked: still clear
-        jsr e_wall
-        bcc @ok
-        jsr e_restore_x
-        jsr e_turn
-        clc
-        rts
-@ok:    sec
-        rts
+        jmp e_cell_key
 
 ; The same for what heeds no ledges: the cell is remembered at once. Keeps the carry.
 .pushseg
@@ -1093,54 +1089,7 @@ e_turn:
         sta e_dir,x
         rts
 
-; e_vx = A (speed) in the facing direction
-e_set_vx:
-        ldy e_dir,x
-        beq :+
-        eor #$ff
-        clc
-        adc #1
-:       sta e_vx,x
-        rts
-
-; Move by e_vx (signed, 1/32 px; x 16 = 1/256 px, as it moves every 2nd
-; frame). The step stays in eox (3 bytes) for e_restore_x.
-e_move_x:
-        lda e_vx,x
-        bmi @neg
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        sta eox+1
-        lda #0
-        beq @lo
-@neg:   lsr a
-        lsr a
-        lsr a
-        lsr a
-        ora #$f0
-        sta eox+1
-        lda #$ff
-@lo:    sta eox+2
-        lda e_vx,x
-        asl a
-        asl a
-        asl a
-        asl a
-        sta eox
-        clc
-        adc e_xf,x
-        sta e_xf,x
-        lda e_xl,x
-        adc eox+1
-        sta e_xl,x
-        lda e_xh,x
-        adc eox+2
-        sta e_xh,x
-        rts
-
-; Undo the last e_move_x
+; Undo the last e_stride
 e_restore_x:
         lda e_xf,x
         sec
