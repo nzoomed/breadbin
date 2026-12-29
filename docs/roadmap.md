@@ -265,8 +265,8 @@ them; distance and a level's own types come from `make.js`).
 To suit a western: planks on ropes over the canyons, log rafts, a crate on a hoist in the towns.
 With them, animated scenery (the engine has it, 8 animations a level): a windmill, dripping water.
 
-**Waterfalls, on trial:** two pour from the cliffs into the Badlands' river, under the long bridge (`fall` in `variants.js`). Only
-drawing, no engine code: 168 bytes of the level's 850 (13 left there) and 7 characters, however many falls it has. A tile can share an
+**Waterfalls, on trial:** two pour from the cliffs into the Badlands' river, under the long bridge, and two in the Moonlit Canyon (`fall` in `variants.js`). Only
+drawing, no engine code: 168 bytes of the level's 951 (114 left in the Badlands, 86 in the canyon) and 7 characters, however many falls it has. A tile can share an
 animated tile's characters (`share`, `make.js`), so the foam and the bridge over the water cost little.
 
 ### F4. Springs and one-time breakable bricks (M)

@@ -82,6 +82,11 @@ function fall(colour, foam, bridge) {
     });
     return out;
 }
+function withFalls(symbols) {
+    var F = { '(': 'fall left', ')': 'fall right', '{': 'fall foam left', '}': 'fall foam right', '<': 'fall bridge left', '>': 'fall bridge right' };
+    for (var k in F) symbols[k] = F[k];
+    return symbols;
+}
 var OPEN_KEY = [{ name: 'open key', colour: C.YELLOW, attr: 'key', rows: P.KEY }];
 // a mine's barred mouth in the rock, 1 x 2 tiles: a way out of a canyon
 var MOUTH = [
@@ -103,8 +108,7 @@ SG.variant('Canyon', 'Badlands', {
     recolour: [[/^dusk/, all(C.CYAN)], [/^dusk 3/, redraw('b', '.')], [/^streak/, function (t) { t.colour = C.CYAN; t.rows = rep('YYYYYYYY', 16); }],
                [/^canteen/, all(C.WHITE)], [/^deep/, all(C.BLUE)]],
     extra: flow('river', C.BLUE).concat(fall(C.BLUE, C.WHITE, C.YELLOW), OPEN_KEY, MOUTH),
-    symbols: { L: 'river top', N: 'river', '(': 'fall left', ')': 'fall right', '{': 'fall foam left', '}': 'fall foam right', '<': 'fall bridge left', '>': 'fall bridge right',
-        k: 'open key', G: 'mouth top', J: 'mouth' }
+    symbols: withFalls({ L: 'river top', N: 'river', k: 'open key', G: 'mouth top', J: 'mouth' })
 });
 // a copper mine: green ore in brown caves
 SG.variant('Mine', 'Copper Mine', {
@@ -157,7 +161,7 @@ SG.variant('Canyon', 'Moonlit Canyon', {
     recolour: [[/^(top|shelf|bridge$)/, map(C.YELLOW, C.CYAN)], [/^(top|rock)/, map(C.RED, C.BLUE)], [/^dusk 3/, redraw('b', '.')], [/^dusk/, all(C.BLACK)],
                [/^streak/, function (t) { t.colour = C.BLACK; t.rows = rep('YYYYYYYY', 16); }], [/^(hills|deep)/, all(C.BLACK)],
                [/^(boulder|spire|stones)/, all(C.BLUE)]],
-    extra: flow('river', C.CYAN).concat(OPEN_KEY), symbols: { L: 'river top', N: 'river', k: 'open key' }
+    extra: flow('river', C.CYAN).concat(fall(C.CYAN, C.WHITE, C.CYAN), OPEN_KEY), symbols: withFalls({ L: 'river top', N: 'river', k: 'open key' })
 });
 // a mine that broke through into fire
 SG.variant('Mine', 'Furnace', {
