@@ -268,7 +268,7 @@ SG.make = function () {
     var STANDS = /^(cactus|spikes|bones|ribs|scrub|fire|campfire|fence|rail|trough .*|wheel|boulder|dead tree|pine|spire|stones|tools|ore|wheelbarrow|crate|barrel|cart .*|rails|tunnel|lamp post|coach wheel .*|coach under)$/;
     // something to ride on, in place of one of the enemies that the level doesn't have
     function rideType(r) {
-        return { behaviour: LF.EB_RIDE, gravity: false, ledge: false, stomp: false, speed: r.speed, colour: r.colour, score: 0, hits: 0, shoots: false,
+        return { behaviour: LF.EB_RIDE, gravity: !!r.down, ledge: false, stomp: false, speed: 16, colour: r.colour, score: 0, hits: 0, shoots: false,
                  frames: r.frames.map(function (f, i) { return sprite(f, r.name + ' frame ' + (i + 1)); }) };
     }
     function level(L) {
@@ -288,11 +288,12 @@ SG.make = function () {
                 } else if (L.rides && c in L.rides) {               // (what he rides on: art.js, SG.rides)
                     var ride = SG.rides[L.rides[c]];
                     var far = 0;                                            // (from there to the wall, or as far as it is told)
-                    while ((r[x + far + 1] || '#') === '.') far++;
-                    if (far % 2 || far < 2 || far > 14) throw new Error(L.name + ': the ' + L.rides[c] + ' at column ' + x + ' goes ' + far + ' tiles to the right (an even number, 2-14)');
+                    if (ride.down) while (text[y + far + 1] && text[y + far + 1][x] === ride.behind) far++;     // (a lift: to the end of its chain)
+                    else while ((r[x + far + 1] || '#') === '.') far++;
+                    if (far % 2 || far < 2 || far > 14) throw new Error(L.name + ': the ' + L.rides[c] + ' at column ' + x + ' goes ' + far + ' tiles ' + (ride.down ? 'down' : 'to the right') + ' (an even number, 2-14)');
                     objects.push({ type: ENEMY[ride.as], x: x, y: y, travel: far / 2 });
                     (types = types || {})[ENEMY[ride.as]] = rideType(ride);
-                    c = null;
+                    c = ride.behind || null;
                 } else if (c in ENEMY) {
                     objects.push({ type: ENEMY[c], x: x, y: y }); c = null;
                 }

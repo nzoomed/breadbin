@@ -121,9 +121,9 @@ dbg_wtype:      .res 6      ; waits: diagonal remainder / prep unfinished / wron
 dbg_tmax:       .res 2      ; most raster lines from the flip to the end of the logic
 dbg_drops:      .res 2      ; sprites the multiplexer had to leave out
 dbg_late:       .res 2      ; coarse steps whose last colour RAM row came after the beam read it
-auto_pos:       .res 1
-auto_left:      .res 1
-auto_joy:       .res 1
+rd_on:          .res 1      ; rides.inc: not 0: there has been a ride near the screen in this level
+rider:          .res 1      ; the slot of the one the player stands on, or jumped from ($FF: none)
+rd_was:         .res 1      ; ... in the last frame
 
 next_spr_ptr:   .res 1      ; player animation frame
 cam_reset:      .res 1      ; jump the camera to the player (after respawn)
@@ -403,6 +403,10 @@ setup:
         .assert zp_end - zp_start < 256, error, "zero page variables overflow"
         .assert zp_end <= MUSIC_ZP, error, "zero page variables run into the music's ($F0-$FF)"
 
+.ifdef AUTOPILOT
+        sta auto_pos            ; (A = 0; in BSS4)
+        sta auto_left
+.endif
         ldx #0                  ; clear BSS (level tables, multiplexer, enemies)
 @bss:
 .repeat 4, i
@@ -1510,6 +1514,12 @@ set_prep:
 ; Read joystick port 2 and W/A/S/D/SPACE into joy (active low, joystick bits).
 read_input:
 .ifdef AUTOPILOT
+.pushseg
+.segment "BSS4"
+auto_pos:       .res 1
+auto_left:      .res 1
+auto_joy:       .res 1
+.popseg
         ; scripted input for testing: (frames, joystick bits) pairs
         lda auto_left
         bne @run

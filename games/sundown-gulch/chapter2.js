@@ -360,20 +360,22 @@ v2
 ##NN|=|N|NN|=|NN|N|=|NN###
 ##NN|.|N|NN|.|NN|N|.|NN###
 `,
+// a cliff too high to jump: a timber lift (M) goes up and down on its chain, a tile higher than the cliff, so there is time to step off
 `
 ################
 ################
 ################
-...l.......#####
-.............###
-................
-......$$........
-................
-........##......
-.......####.....
-.....######..osx
+..l...../.......
+......../.......
+........M..s....
+......$$/####$$.
+......../####...
+......../######.
+......../######.
+......../######x
+########/#######
 ################
-v2
+################
 `,
 // the hall of the side tunnel
 `
@@ -426,7 +428,7 @@ v2
 `.replace('##########LL|.|LL|.|LL########', '##########L|=|LL|=|LL#########').replace('##########NN|=|NN|=|NN########', '##########N|.|NN|.|NN#########').replace('##########NN|.|NN|.|NN########', '##########N|=|NN|=|NN#########')
 ], at = SG.columns(map);
 SG.levels.push({
-    name: 'The Copper Mine', tileSet: 'Copper Mine', song: 3,
+    name: 'The Copper Mine', tileSet: 'Copper Mine', song: 3, rides: { M: 'timber lift' },
     rooms: [at[8]], doors: [{ x: at[6] + 15, y: 10, tx: at[8] + 2, ty: 10 }],
     ambush: { from: at[7], to: at[8], times: [1, 6, 1, 5] },
     backdrop: SG.mine.backdrop, map: SG.mine.place(SG.joinSegments(14, '.', map, []))

@@ -16,7 +16,7 @@ clear them out, and free the people they've locked up. Each level ends with an a
 
 5. **The Border Town**: at sunset the gang is in the bank. The key is up in the hotel.
 6. **Badlands**: over a river and its cliffs at noon.
-7. **The Copper Mine**: flooded shafts and low tunnels. The gate's key is in a side tunnel.
+7. **The Copper Mine**: flooded shafts, low tunnels, and a timber lift up a cliff. The gate's key is in a side tunnel.
 8. **Pine Ridge**: a camp in the pines at dawn, and a key in the cabin with the open door.
 
 *Winter:* north after him, over the mountains.

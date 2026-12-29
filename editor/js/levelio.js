@@ -17,7 +17,7 @@
 //                                             for a multicolour cell, 0-7 for hires
 //   map: {width, height, rows: [[tile, ...], ...]}
 //   objects: [{type, x, y, again}, ...] (again: how often it comes back once beaten, left out for never;
-//       travel, for behaviour ride: how far it goes to the right, x 2 tiles)
+//       travel, for behaviour ride: how far it goes to the right, or down if the type falls, x 2 tiles)
 //   enemyTypes: [{behaviour, gravity, ledge, stomp, speed, colour, score}, ...]
 //   sprites: {player: [hex x 4], enemies: [[hex, hex], ...], squash: hex}
 //   physics: {accel, friction, maxRun, gravity, jumpVel, jumpCut, maxFall,
@@ -385,7 +385,9 @@ var LevelIO = (function () {
         });
         p.objects.forEach(function (ob, i) {
             if (!inRange(ob.type, 0, nTypes - 1)) err('Enemy ' + (i + 1) + ' is of a type that does not exist.');
-            if (!inRange(ob.travel || 0, 0, LF.MAX_AGAIN)) err('Enemy ' + (i + 1) + ' can go 0-' + LF.MAX_AGAIN + ' x 2 tiles to the right.');
+            if (!inRange(ob.travel || 0, 0, LF.MAX_AGAIN)) err('Enemy ' + (i + 1) + ' can go 0-' + LF.MAX_AGAIN + ' x 2 tiles.');
+            var rt = p.enemyTypes[ob.type];
+            if (rt && rt.behaviour === LF.EB_RIDE && rt.gravity && ob.y + (ob.travel || 1) * 2 >= m.height) err('Enemy ' + (i + 1) + ' (a lift) goes down out of the map.');
             if (!inRange(ob.again || 0, 0, LF.MAX_AGAIN)) err('Enemy ' + (i + 1) + ' can come back 0-' + LF.MAX_AGAIN + ' times.');
             if (!inRange(ob.x, 0, m.width - 1) || !inRange(ob.y, 0, m.height - 1)) err('Enemy ' + (i + 1) + ' is outside the map.');
         });
@@ -610,7 +612,8 @@ var LevelIO = (function () {
         for (k = 0; k < 4; k++) p.tiles.forEach(function (t) { tiles.push(t.colours[k]); });
 
         o = out.length;
-        p.objects.forEach(function (ob) { out.push(ob.type + ((ob.travel || ob.again || 0) << 5), ob.x & 255, ob.x >> 8, ob.y); });
+        p.objects.forEach(function (ob) { var ride = p.enemyTypes[ob.type].behaviour === LF.EB_RIDE;   // (a ride goes at least 2 tiles: src/rides.inc)
+            out.push(ob.type + ((ride ? ob.travel || 1 : ob.again || 0) << 5), ob.x & 255, ob.x >> 8, ob.y); });
         out.push(0xff);
         ofs(LF.OFS_OBJECTS, o);
 

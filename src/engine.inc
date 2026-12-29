@@ -58,9 +58,9 @@ SCR_ROWS        = 23  ; rows kept up to date: rows 23-24 are always under the st
 ; $C400-$C6FF  stream.inc: a column being filled, the code that copies it
 ; $C700-$C83F  BSS2: the streamer's variables, the level's enemy list (enemies.inc)
 ; $C840-$C9FF  EXCODE: what a life lost brings back (stream.inc), the player's outline (c64.cfg, main.s boot)
-; $CA00-$CE53  BSS: level tables (character behaviour, physics, enemy types),
+; $CA00-$CE4B  BSS: level tables (character behaviour, physics, enemy types),
 ;              multiplexer lists + enemy tables
-; $CE54-$CFFF  FARCODE: the far ridge (far.inc), what the player rides on (rides.inc; c64.cfg, main.s boot)
+; $CE4C-$CFFF  FARCODE: the far ridge (far.inc), what the player rides on (rides.inc; c64.cfg, main.s boot)
 ; $E000-$F6BA  generated colour shift routine (right / down), under KERNAL ROM
 ; $F6BB-$FFF9  HICODE: the code that only sets a level up (c64.cfg, main.s boot)
 ; $7E10-$7FFE  BSS3: shots, enemy hits and some enemy tables (cleared at each level)

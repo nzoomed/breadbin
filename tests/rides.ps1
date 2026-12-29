@@ -39,7 +39,7 @@ function Step([int]$bits) {
     $z = Get-Mem $vm 0 256 -Hold                       # (one read of the zero page)
     $a = $lbl['px']; $script:x = $z[$a] + 256 * $z[$a + 1]; $a = $lbl['py']; $script:y = $z[$a] + 256 * $z[$a + 1]
     $a = $lbl['camx']; $script:cam = $z[$a] + 256 * $z[$a + 1]; $script:on = $z[$lbl['on_ground']]
-    $e = Get-Mem $vm $lbl['e_xl'] ($lbl['rider'] - $lbl['e_xl'] + 1) -Hold; $script:r = $e[$e.Length - 1]
+    $script:r = $z[$lbl['rider']]; $e = Get-Mem $vm $lbl['e_xl'] 32 -Hold
     if ($slot -ge 0) { $script:c = $e[$slot] + 256 * $e[$lbl['e_xh'] - $lbl['e_xl'] + $slot] }
 }
 # a checkpoint that counts and doesn't stop; its hits so far

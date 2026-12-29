@@ -42,9 +42,9 @@ e_timer: .res MAXE
 e_phase: .res MAXE
 e_hxl:   .res MAXE      ; start position (flyers turn / bob around it)
 e_hxh:   .res MAXE
-e_hyl:   .res MAXE
-e_hyh:   .res MAXE
 e_ccol:  .res MAXE      ; last front cell that passed the wall/ledge checks
+e_hyl:   .res MAXE      ; (as far after e_hxl as e_yl is after e_xl: rides.inc)
+e_hyh:   .res MAXE
 e_crow:  .res MAXE
 e_hits:  .res MAXE      ; shots taken (shots.inc)
 e_flash: .res MAXE      ; frames left showing white after a hit

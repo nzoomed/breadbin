@@ -18,7 +18,8 @@ SG.unreachable = function (v) {
     var types = LevelIO.ownTypes(v).enemyTypes;
     v.objects.forEach(function (o) {
         if (types[o.type].behaviour !== LF.EB_RIDE) return;
-        for (var a = o.x * 2; a < (o.x + o.travel * 2 + 1) * 2; a++) attr[o.y][0][a] |= LF.ATTR_ONEWAY;
+        var down = types[o.type].gravity;
+        for (var n = 0; n <= o.travel * 2; n++) [0, 1].forEach(function (k) { attr[o.y + (down ? n : 0)][0][(o.x + (down ? 0 : n)) * 2 + k] |= LF.ATTR_ONEWAY; });
     });
     function at(cx, cy) {
         if (cx < 0 || cx >= W * 2) return LF.ATTR_SOLID;

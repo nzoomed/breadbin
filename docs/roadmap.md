@@ -253,9 +253,13 @@ carries the player. Riding, with the view moving, loses no frame on PAL or NTSC.
 grew by moving variables to `$0398`; it costs each level 31 bytes after the engine (level 7 has 21 left). A level can have enemy types of its own in the
 project (`types`, `LevelIO.ownTypes`): the cart takes the vulture's place in the mines, which have none.
 
-Not done: up and down (a lift, a hoist), wider ones (2 sprites: a raft, a hanging plank), and placing them in the editor (it shows
+**On trial: a timber lift in the Copper Mine** (`tests/lift.ps1`). The same code moves a ride up and down if its type falls: the tables for y
+are as far after those for x in both places it looks (`RD_UP`). It hangs on a chain and goes a tile higher than the cliff beside it, so there is
+time to step off. FARCODE (`$CE4C`), LOWCODE and the zero page are now full to within 2 bytes; `PIC_END` is `$8A00`. A level gained a byte.
+
+Not done: wider ones (2 sprites: a raft, a hanging plank), and placing them in the editor (it shows
 them; distance and a level's own types come from `make.js`).
-To suit a western: ore carts and timber lifts in the mines, planks on ropes over the canyons, log rafts, a crate on a hoist in the towns.
+To suit a western: planks on ropes over the canyons, log rafts, a crate on a hoist in the towns.
 With them, animated scenery (the engine has it, 8 animations a level): a windmill, dripping water.
 
 **Waterfalls, on trial:** two pour from the cliffs into the Badlands' river, under the long bridge (`fall` in `variants.js`). Only

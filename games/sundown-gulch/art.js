@@ -186,7 +186,8 @@ SG.enemies = [
     ] }
 ];
 // What the sheriff rides on (src/rides.inc): it goes to and fro, from where the map has it to the wall on the right. It takes the place of an enemy
-// (as) in a level without those: its `rides` names the symbol. Speed 16: a pixel a frame
+// (as) in a level without those: its `rides` names the symbol. A lift (down) hangs on a chain: it starts at the top and goes down
+// as far as the chain does (`behind`, the symbol of its tile)
 var CART_TOP = [BLANK, BLANK, BLANK,
     '....KRRK....',
     '..KKRSRRKK..',
@@ -201,11 +202,29 @@ var CART_TOP = [BLANK, BLANK, BLANK,
     '..KRRRRRRK..',
     '..KKKKKKKK..',
     '.KKKKKKKKKK.'];
+var TIMBER_LIFT = [
+    '.....RR.....',
+    '....RKKR....',
+    '...RK..KR...',
+    '..RK....KR..',
+    '.RK......KR.',
+    'RRRRRRRRRRRR',
+    'RSRKRRSRKRSR',
+    'SSSKSSSSKSSS',
+    'KKKKKKKKKKKK',
+    'KRRRRRRRRRRK',
+    'KSSKSSSSKSSK',
+    'KKKKKKKKKKKK',
+    '.KRSK..KSRK.',
+    '.KRSK..KSRK.',
+    '.KKKK..KKKK.', BLANK, BLANK, BLANK, BLANK, BLANK, BLANK];
 SG.rides = {
-    'ore cart': { name: 'Ore cart', as: 'v', speed: 16, colour: 12, frames: [
+    'ore cart': { name: 'Ore cart', as: 'v', colour: 12, frames: [
         CART_TOP.concat(['.KKRKKKKRKK.', '.KRRRKKRRRK.', '.KRSRKKRSRK.', '.KRRRKKRRRK.', '..KRK..KRK..']),
         CART_TOP.concat(['.KRKRKKRKRK.', '.KKRKKKKRKK.', '.KRSRKKRSRK.', '.KKRKKKKRKK.', '..KRK..KRK..'])
-    ] }
+    ] },
+    // planks on a beam, hung by its corners (he stands on the 6th row)
+    'timber lift': { name: 'Timber lift', as: 'v', colour: 7, down: true, behind: '/', frames: [TIMBER_LIFT, TIMBER_LIFT] }
 };
 // a beaten enemy: a puff of dust
 SG.squash = [BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK,

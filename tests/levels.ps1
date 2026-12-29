@@ -122,7 +122,8 @@ foreach ($l in $Levels.Split(',') | ForEach-Object { [int]$_ }) {
         Hold $vm 0 10
         $n = Get-B $vm 'ob_n'
         $ol = Get-Mem $vm $lbl['ob_xl'] $n -Hold; $oh = Get-Mem $vm $lbl['ob_xh'] $n -Hold; $ot = Get-Mem $vm $lbl['ob_t'] $n -Hold
-        $list = @(0..($n - 1) | Where-Object { $ot[$_] -band 0xe0 })
+        $beh = Get-Mem $vm $lbl['et_beh'] 4 -Hold                # (a ride's bits say how far it goes: rides.inc)
+        $list = @(0..($n - 1) | Where-Object { ($ot[$_] -band 0xe0) -and $beh[$ot[$_] -band 3] -ne 4 })
         $was = @{}; $down = @{}; $beaten = 0; $came = @(); $wait = 0; $slow = 0; $idle = 0; $most = 0; $was10 = -1; $jump = 0
         for ($t = 0; $t -lt 3000; $t++) {
             $idle++
